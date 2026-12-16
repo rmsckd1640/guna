@@ -1,0 +1,176 @@
+# 그랬구나 개발 규칙
+
+- 문서 상태: 초안 (2026-12-16). 대조 검토를 한 번 거쳤습니다.
+- 함께 보는 문서: [기술 설계서](03-tech-design.md), [작업 목록](04-tasks.md)
+- 이 문서는 "어떻게 짜나"를 정합니다. 무엇을 만드는지는 기획서, 명세서, 설계서를 따릅니다.
+- AI가 자주 틀릴 만한 줄만 `CLAUDE.md`에 옮기고, 나머지는 이 문서에 둡니다.
+- 버전과 라이브러리 이름은 2026-12-16에 공식 문서로 확인했습니다.
+
+## 1. 버전과 도구
+
+| 자리 | 선택 | 비고 |
+|---|---|---|
+| 자바 | 25 (LTS) | Gradle toolchain으로 25를 고정합니다. |
+| 스프링 부트 | 4.2.0 | 2026-12 기준 최신 GA입니다. |
+| 빌드 | Gradle, Kotlin DSL | 프로젝트는 스프링 이니셜라이저로 만들었습니다 (2026-12-16, Gradle 9.9.4). |
+| 웹 | `spring-boot-starter-webmvc`, 입력 확인 `spring-boot-starter-validation` | 부트 4에서 `starter-web`의 이름이 바뀌었습니다. |
+| DB | PostgreSQL | |
+| DB 접근 | `JdbcClient` (`spring-boot-starter-jdbc`) | 테이블이 다섯 개이고 서로 관계가 없으며, 상태 변경이 조건 붙은 UPDATE라 SQL을 직접 보고 검토하는 쪽이 쉽습니다. JPA와 Spring Data JDBC는 쓰지 않습니다. |
+| 스키마 변경 | Flyway | `spring-boot-starter-flyway`와 `flyway-database-postgresql`이 함께 필요합니다. |
+| 포매터 | Spotless + palantir-java-format | 자바 25에서 `./gradlew spotlessCheck`가 도는지 T-10에서 확인합니다. 안 되면 google-java-format으로 바꿉니다. |
+| 테스트 | JUnit Jupiter(부트가 정한 버전), AssertJ, Testcontainers 2.x(`testcontainers-postgresql`), `spring-boot-testcontainers` | 테스트 스타터는 `spring-boot-starter-webmvc-test`처럼 기술별로 나뉘어 있습니다. |
+| AI 호출 | Anthropic 공식 자바 SDK `com.anthropic:anthropic-java` | Spring AI는 쓰지 않습니다. |
+
+라이브러리 버전은 `build.gradle.kts` 한 곳에서만 정합니다.
+
+## 2. 프로젝트 구조
+
+기본 패키지는 `com.guna`입니다. 기능별로 나누고, 기능 안에서 역할별 클래스를 둡니다.
+
+```
+com.guna
+├── session      세션 만들기, 조회, B 글 받기, 다시 시도 (A-01~A-04), 멈춘 생성 복구 (설계서 5.4)
+├── interpret    AI 호출, 지시문 읽기, 결과 처리, 생성 실행기 (설계서 5), 예시 결과 모드 (설계서 9)
+├── feedback     "맞아요 / 달라요" (A-05)
+├── ops          상태 확인 (A-06), 요청 제한, 하루 상한, 접속 기록, 삭제 작업, 하루 집계
+└── common       오류 응답, 설정 값, 화면 주소 연결
+```
+
+- 클래스 이름은 `SessionController`, `SessionService`, `SessionRepository`처럼 기능 이름 + 역할입니다.
+- 요청과 응답 모양은 `record`로 만들고 `CreateSessionRequest`, `SessionResponse`처럼 이름 붙입니다.
+- 다른 기능의 `Repository`를 직접 부르지 않습니다. 그 기능의 `Service`를 거칩니다.
+  - 예외: `ops`의 삭제 작업과 하루 집계는 여러 테이블에 직접 SQL을 씁니다. 어느 테이블을 건드리는지 클래스 주석에 적습니다.
+- 지시문은 `src/main/resources/prompts/interpret-prompt.md`, 화면 파일은 `src/main/resources/static/`에 둡니다.
+
+저장소 맨 위에는 다음을 둡니다.
+
+| 파일 | 용도 |
+|---|---|
+| `CLAUDE.md` | AI 규칙 (짧게) |
+| `README.md` | 소개와 실행 방법 |
+| `compose.yaml` | 로컬 Postgres |
+| `.env.example` | 환경 변수 이름만 (값 없음) |
+| `.claude/settings.json` | AI가 읽지 못할 파일, 묻고 할 명령 |
+| `.github/workflows/ci.yml` | CI |
+| `docs/` | 기획 문서, 이 문서, `STATE.md`, `LOG.md` |
+
+## 3. 코드 스타일
+
+- 의존성은 생성자로 받고 필드는 `final`로 둡니다. 필드에 `@Autowired`를 쓰지 않습니다.
+- Lombok은 쓰지 않습니다.
+- 숫자 제한(글자 수, 기한, 횟수, 상한)은 코드에 적지 않고 `application.yml`과 `@ConfigurationProperties`로 읽습니다.
+- `Optional`은 메서드 반환에만 씁니다.
+- 지금 시각은 `Instant.now()`로 바로 얻지 않고, 주입받은 `Clock`으로 얻습니다. 기한과 하루 경계를 테스트하기 위해서입니다.
+- 주석은 "왜 이렇게 했는지"만 적습니다. 규칙 번호(R-xx)가 있으면 함께 적습니다.
+
+## 4. API
+
+- 주소는 `/api/`로 시작하고 설계서 4장에 적힌 것만 씁니다.
+- JSON 이름은 camelCase입니다 (`aName`, `bName`).
+- 성공 응답은 설계서 4.2의 모양을 그대로 씁니다. 감싸는 껍데기(`{ "data": ... }`)를 두지 않습니다. 성공과 실패는 HTTP 상태 코드로 나눕니다.
+- 응답 record의 칸은 항상 보내고, 값이 없으면 `null`입니다. 예외로 `mock`은 local 환경에서만 넣습니다.
+- 시각을 API에 넣게 되면 ISO 8601 UTC(`2026-12-17T00:00:00Z`, `Instant`)로 보냅니다. 지금 API에는 시각 칸이 없습니다.
+- 오류 응답은 항상 `{ "error": "한국어 문장" }` 하나입니다.
+  - 문장은 명세서 1.7과 S-11에서 가져옵니다.
+  - 1.7에 없는 경우(알 수 없는 `/api` 주소, 405, 415, 500, 503)는 "요청을 처리하지 못했어요."를 씁니다.
+- A-02 응답의 `error` 칸은 오류 응답이 아니라 정상 응답의 일부입니다. S-07의 두 문장만 씁니다.
+- 본문이 없는 요청(A-04)에는 `@RequestBody`를 두지 않습니다.
+- API 응답과 화면 파일은 모두 `Cache-Control: no-store`입니다. 글꼴 파일은 캐시해도 됩니다.
+
+화면 주소는 다음과 같습니다 (설계서 4.1, T-13).
+
+| 주소 | 주는 것 |
+|---|---|
+| `/privacy` | `privacy.html` |
+| `/api/`로 시작하지 않는 그 밖의 GET (`/`, `/s/{id}`, `/s/{id}/` 포함) | `index.html` |
+| 알 수 없는 `/api/**` | `404 { "error": ... }`. `index.html`로 넘기지 않습니다. |
+
+## 5. 오류 처리
+
+- 예상한 오류는 `ApiException(상태 코드, 문장)` 하나로 던집니다.
+- 전역 처리기(`@RestControllerAdvice`) 하나가 컨트롤러에서 난 모든 예외를 `{ "error": ... }`로 바꿉니다. 스프링이 만드는 알 수 없는 주소, 405, 깨진 JSON도 여기서 처리합니다.
+- 전역 처리기가 잡지 못하는 곳은 따로 맞춥니다.
+  - 필터(요청 제한 `429`, 본문 64KB 초과 `400`)는 응답에 `{ "error": ... }`를 직접 씁니다. 스프링에는 JSON 본문 크기를 막는 설정이 없어서 64KB 제한은 필터로 만듭니다.
+  - `/error`는 `ErrorController`를 직접 만들어 같은 모양으로 답하게 합니다. `server.error.whitelabel.enabled=false`로 둡니다.
+- 예상하지 못한 오류는 `500`과 "요청을 처리하지 못했어요."로 답합니다.
+- `ProblemDetail`(RFC 9457)은 쓰지 않습니다. 문장이 `detail` 칸에 들어가서 `index.html`이 읽지 못하기 때문입니다.
+
+## 6. 로그
+
+- 남기는 것: 세션 번호, 상태, 글 길이, 토큰 수, 걸린 시간, 예외 클래스 이름, 상태 코드.
+- 남기지 않는 것: 글, 별칭, 한 줄, 관계, 요청 본문, `e.getMessage()`(본문 일부가 섞일 수 있음).
+- 주소의 세션 번호와 IP는 가려서 남기고, 보관은 90일 이하입니다 (R-22, R-23).
+- 오류 추적 도구에도 본문을 보내지 않습니다.
+
+## 7. DB
+
+- 테이블과 열 이름은 snake_case입니다. 테이블 이름은 설계서 3장을 그대로 씁니다 (`sessions`, `feedback`, `llm_calls`, `access_logs`, `daily_stats`).
+- 시각 열은 `timestamptz`이고 UTC로 저장합니다. 하루 경계(R-51, `daily_stats.day`)만 `Asia/Seoul`로 계산합니다.
+- 조건 붙은 UPDATE의 `generating_since`는 DB에서 읽은 값을 그대로 다시 넘깁니다. 자바의 시각은 나노초, Postgres는 마이크로초까지 담아서 새로 만든 값은 맞지 않을 수 있습니다.
+- Flyway 파일 이름은 `V{번호}__{설명}.sql`입니다 (예: `V1__create_sessions.sql`).
+- 한 번 적용한 Flyway 파일은 고치지 않습니다. 바꿀 것이 있으면 새 파일을 만듭니다.
+- 마이그레이션은 배포 때 앱이 뜨면서 Flyway가 자동으로 적용합니다. 사람은 PR에서 `V*.sql`을 직접 읽고 합칩니다.
+- 열을 지우거나 이름을 바꾸는 변경은 이전 코드에서도 돌아가도록 두 번에 나눠 합니다 (설계서 11).
+
+## 8. 테스트
+
+- `./gradlew check`가 포맷 검사와 모든 테스트를 돌립니다. 이것이 "끝났다"의 기준이고, T-10부터 적용합니다.
+- 입력 다듬기, 결과 처리 같은 규칙은 단위 테스트로 확인합니다.
+- DB가 걸린 동작은 `@SpringBootTest`와 Testcontainers로 실제 PostgreSQL에 붙여 확인합니다. DB를 가짜로 바꾸지 않습니다. 로컬과 CI 모두 Docker가 필요합니다.
+- AI 호출은 테스트에서 가짜로 바꿉니다. 실제 호출 시험(설계서 10의 지시문 시험)은 따로 돌리고 CI에서는 돌리지 않습니다.
+- 모든 API에 공통으로 확인하는 것이 세 가지 있습니다.
+  1. 오류 응답 모양: 알 수 없는 주소 404, 405, 깨진 JSON, 64KB 초과, 429가 모두 `{ "error": "한국어 문장" }`이다.
+  2. 어떤 응답에도 `text`(글)와 `relation`(관계)이 없다 (R-20, R-24).
+  3. `view_until`이 지난 세션은 모든 세션 API에서 `404`다 (R-44, R-48).
+- JSON 칸 이름(`aName` 등)이 그대로 나가는지 확인하는 테스트를 하나 둡니다.
+- 테스트 이름은 `@DisplayName`에 한국어로 적습니다 (예: "B가 동시에 두 번 보내도 생성은 한 번만 시작한다").
+- 새 테스트는 구현을 잠깐 망가뜨려 실패하는지 한 번 확인합니다.
+
+## 9. 작업 흐름
+
+| 단계 | 규칙 |
+|---|---|
+| 작업 단위 | 작업 목록의 T-번호 하나 = GitHub 이슈 하나 |
+| 브랜치 | `t21-create-session`처럼 작업 번호와 짧은 영어 설명 |
+| 커밋 | `T-21 세션 만들기: 요청 다듬기와 저장`처럼 작업 번호 + 한국어 한 줄. 브랜치 안의 중간 커밋은 자유롭게 합니다 |
+| PR | 올리기 전에 `./gradlew check`를 통과시킵니다. 제목은 `T-21 세션 만들기`, 본문에 `Closes #이슈번호`와 바꾼 이유 |
+| 합치기 | CI가 통과하고 변경 내용을 다 읽은 뒤 사람이 합칩니다. 커밋을 하나로 묶습니다 (squash) |
+| `main` | 항상 `./gradlew check`가 통과하는 상태를 유지합니다. 직접 커밋하거나 푸시하지 않습니다 |
+
+GitHub 무료 요금제의 비공개 저장소는 보호 브랜치를 쓸 수 없어서, `main` 보호를 다음으로 대신합니다.
+
+- `.claude/settings.json`에서 `git push`는 묻게 하고, `main`으로 푸시는 막습니다.
+- 로컬 pre-push 훅이 `main`으로의 푸시를 거부합니다.
+- 합치기 전에 `gh pr checks`로 CI가 통과했는지 확인합니다.
+- 유료 요금제로 올리면 보호 브랜치를 켭니다.
+
+CI(`.github/workflows/ci.yml`)는 push와 PR마다 자바 25로 `./gradlew check`를 돌립니다.
+
+세션 기록은 두 파일로 잇습니다.
+
+- `docs/STATE.md`: 지금 되는 것, 진행 중인 것, 다음 할 것, 아직 확인 안 한 것. 세션이 끝날 때 덮어씁니다.
+- `docs/LOG.md`: 날짜와 한 일 한 줄. 쌓기만 합니다.
+
+## 10. 로컬 실행
+
+- 로컬 DB는 `compose.yaml`의 Postgres로 띄웁니다.
+- 실행은 `./gradlew bootRun`입니다.
+- 프로필은 `local`, `prod` 두 개입니다.
+- 환경 변수는 `application.yml`에서 `${...}`로 이어 줍니다. 필요한 이름은 `.env.example`에 적습니다.
+- `/api/health`는 액추에이터가 아니라 `ops`의 컨트롤러로 만듭니다. DB에 `SELECT 1`이 되면 `200 { "ok": true }`, 안 되면 `503 { "error": ... }`입니다. Anthropic은 부르지 않습니다.
+
+## 11. AI와 일할 때
+
+- 한 번에 작업 하나만 맡깁니다.
+- 새 의존성 추가와 `build.gradle.kts` 수정은 먼저 묻게 합니다.
+- 테스트를 지우거나 건너뛰게 하지 않습니다.
+- `.env`와 운영 설정은 AI가 읽지 못하게 `.claude/settings.json`에서 막습니다.
+- AI는 운영 DB 접속 정보를 갖지 않고, 운영 DB에 직접 명령을 보내지 않습니다. 배포를 되돌리는 일은 사람이 합니다.
+- `prompts/interpret-prompt.md`는 사람이 바꿀 문장을 승인한 뒤에만 고칩니다. 고친 뒤 지시문 시험(T-35)을 돌립니다.
+- 사용자 글을 AI 코딩 도구 대화에 붙여 넣지 않습니다.
+- AI가 같은 실수를 두 번 하면 `CLAUDE.md`의 "틀렸던 것"에 한 줄 더합니다.
+
+## 12. 하면서 정할 것
+
+- 패키지 안이 커졌을 때 하위 패키지로 나눌 기준
+- PR·이슈 템플릿 (필요해지면)

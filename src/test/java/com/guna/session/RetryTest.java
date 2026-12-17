@@ -109,6 +109,7 @@ class RetryTest {
 
     assertThat(statuses).containsOnly(200, 409).filteredOn(s -> s == 200).hasSize(1);
     assertThat(RecordingAnswerJobs.started(id)).containsExactly(id + ":2");
+    assertThat(row(id)).containsEntry("generation", 2).containsEntry("state", "generating");
   }
 
   @Test
@@ -124,6 +125,14 @@ class RetryTest {
     assertThat(detail(res)).isEqualTo(SessionService.NOT_FOUND);
     assertThat(row(expired)).containsEntry("state", "error");
     assertThat(RecordingAnswerJobs.started(expired)).isEmpty();
+  }
+
+  @Test
+  @DisplayName("기한이 지났으면 오류 상태가 아니어도 409가 아니라 404다")
+  void notFoundBeforeConflict() throws Exception {
+    var res = retry(insert("done", null, NOW));
+    assertThat(res.statusCode()).isEqualTo(404);
+    assertThat(detail(res)).isEqualTo(SessionService.NOT_FOUND);
   }
 
   private String insert(String state, String errorCode, Instant viewUntil) {

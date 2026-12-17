@@ -6,7 +6,7 @@
 - 초기 설정 끝 (T-01, 02, 04~07, 12). DB 스키마는 `V1__create_tables.sql` (T-11). `./gradlew check`가 로컬, pre-push, CI에서 돈다.
 - `GET /api/health` (T-10). 오류는 `ApiException`과 전역 처리기로 `ProblemDetail`.
 - 다시 시도 `POST /api/sessions/{id}/retry` (T-24). `error`일 때만 되고 기한은 늘리지 않는다.
-- B의 글 받기 `POST /api/sessions/{id}/b` (T-23). 답 만들기는 자리(`AnswerJobs`)만 있고 아무것도 안 한다. 그래서 로컬에서 B가 쓰면 `generating`에 머문다. 멈춘 생성 복구(T-34)도 아직 없어 `error`로도 바뀌지 않으니, T-24는 테스트에서 상태를 직접 넣어 확인한다. T-31에서 채운다.
+- B의 글 받기 `POST /api/sessions/{id}/b` (T-23). 답 만들기는 자리(`AnswerJobs`)만 있고 아무것도 안 한다. 그래서 로컬에서 B가 쓰면 `generating`에 머문다. 멈춘 생성 복구(T-34)도 아직 없어 `error`로도 바뀌지 않는다. 그래서 로컬에서는 다시 시도(T-24)를 화면으로 해 볼 수 없다. T-31에서 채운다.
 - 상태 조회 `GET /api/sessions/{id}` (T-22). 링크 기한이 지나면 `404`. `mock` 칸은 T-32에서.
 - 세션 만들기 `POST /api/sessions` (T-21). 하루 상한(T-43), 요청 제한(T-42), 접속 기록(T-41)은 아직 없다. 시각은 `Clock` 빈에서 얻는다.
 - 입력 다듬기와 확인 (T-20). `InputRules`가 R-01~R-06을 맡고, 세션 API(T-21~)가 이것을 쓴다. 본문 64KB 초과는 필터가 `413`. 깨진 JSON, 415, `/error`까지 모든 오류가 한국어 `ProblemDetail`.

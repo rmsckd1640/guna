@@ -1,6 +1,7 @@
 package com.guna.session;
 
 import com.guna.common.ApiException;
+import com.guna.interpret.AnswerJobs;
 import java.time.Clock;
 import java.time.Instant;
 import org.springframework.http.HttpStatus;
@@ -13,23 +14,29 @@ public class SessionService {
   /** 세션이 없거나 기한이 지남 (명세서 1.7). 이유와 상관없이 같은 문장이다. */
   public static final String NOT_FOUND = "페이지를 찾을 수 없어요. 주소가 맞는지 확인해주세요.";
 
+  /** B가 이미 씀 (명세서 1.7). */
+  public static final String ALREADY_SUBMITTED = "이미 두 사람 모두 작성을 마쳤어요.";
+
   private final InputRules rules;
   private final SessionIds ids;
   private final SessionRepository sessions;
   private final SessionLimits limits;
   private final Clock clock;
+  private final AnswerJobs answers;
 
   public SessionService(
       InputRules rules,
       SessionIds ids,
       SessionRepository sessions,
       SessionLimits limits,
-      Clock clock) {
+      Clock clock,
+      AnswerJobs answers) {
     this.rules = rules;
     this.ids = ids;
     this.sessions = sessions;
     this.limits = limits;
     this.clock = clock;
+    this.answers = answers;
   }
 
   /** A의 글로 세션을 만들고 번호를 돌려준다 (A-01). */
@@ -42,11 +49,40 @@ public class SessionService {
     return id;
   }
 
+  /**
+   * B의 글을 받고 답 만들기를 시작한다 (A-03). 오류는 404, 별칭·글(400), 409 순서로 확인한다. 별칭을 A와 비교하려면 세션을 먼저 읽어야 하고, 글을
+   * 고치면 되는 오류를 이미 쓴 세션보다 먼저 알려 주기 위해서다.
+   */
+  public SessionResponse submitB(String id, String rawName, String rawText) {
+    SessionRow session = findOpen(id);
+    InputRules.Statement b = rules.b(session.aName(), rawName, rawText);
+    Instant now = clock.instant();
+    int generation =
+        sessions
+            .submitB(
+                id, b.name(), b.text(), now, now.plus(limits.analysis()), limits.keep().toDays())
+            .orElseThrow(() -> notSubmitted(id));
+    answers.start(id, generation);
+    return get(id);
+  }
+
+  // 바뀐 줄이 없으면 그사이 기한이 지났는지, 다른 요청이 먼저 썼는지 다시 본다.
+  private ApiException notSubmitted(String id) {
+    return sessions.findOpen(id, clock.instant()).isPresent()
+        ? new ApiException(HttpStatus.CONFLICT, ALREADY_SUBMITTED)
+        : notFound();
+  }
+
+  private SessionRow findOpen(String id) {
+    return sessions.findOpen(id, clock.instant()).orElseThrow(SessionService::notFound);
+  }
+
+  private static ApiException notFound() {
+    return new ApiException(HttpStatus.NOT_FOUND, NOT_FOUND);
+  }
+
   /** 세션 상태를 읽는다 (A-02). */
   public SessionResponse get(String id) {
-    return sessions
-        .findOpen(id, clock.instant())
-        .map(SessionResponse::from)
-        .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, NOT_FOUND));
+    return SessionResponse.from(findOpen(id));
   }
 }

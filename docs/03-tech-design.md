@@ -7,25 +7,26 @@
 
 ## 1. 전체 구조
 
+```mermaid
+flowchart TB
+    browser["A·B의 브라우저<br/>index.html, privacy.html"]
+    subgraph server["스프링 부트 서버 1대 (상시 실행)"]
+        screens["화면 파일<br/>/, /s/{id}, /privacy"]
+        api["API<br/>/api/sessions..., /api/health"]
+        worker["답 만들기<br/>요청과 분리된 작업"]
+        jobs["예약 작업<br/>삭제, 멈춘 생성 복구, 하루 집계"]
+    end
+    db[("Postgres<br/>sessions, feedback, llm_calls,<br/>access_logs, daily_stats")]
+    ai["Anthropic API<br/>지시문 + 두 글 → 정해진 형식의 답"]
+    browser -- HTTPS --> server
+    api --> db
+    worker --> db
+    jobs --> db
+    worker --> ai
 ```
-[A·B의 브라우저]  index.html 한 장, privacy.html
-      │  HTTPS
-      ▼
-[스프링 부트 서버 1대]  (상시 실행)
-   ├─ 화면 파일 내려주기        /, /s/{id}, /privacy
-   ├─ API                      /api/sessions..., /api/health
-   ├─ 답 만들기 (요청과 분리된 작업)
-   └─ 예약 작업                 삭제, 멈춘 생성 복구, 하루 집계
-      │                                  │
-      ▼                                  ▼
-[Postgres]                        [Anthropic API]
- sessions, feedback,               지시문 + 두 글 → 정해진 형식의 답
- llm_calls, access_logs,
- daily_stats
 
-[바깥]  오류 추적 도구 · 외부 상태 확인 · Anthropic 월 한도 설정
-[개발]  GitHub (main + 짧은 브랜치) → Actions (빌드·테스트) → 호스팅 자동 배포
-```
+- 바깥: 오류 추적 도구, 외부 상태 확인, Anthropic 월 한도 설정
+- 개발: GitHub (main + 짧은 브랜치) → Actions (빌드·테스트) → 호스팅 자동 배포
 
 - 세션의 모든 상태는 DB에 있습니다. 서버 메모리에는 요청 횟수 제한의 카운터만 둡니다. 서버가 재시작되면 카운터가 초기화되어도 괜찮습니다.
 - 화면은 지금의 `index.html`, `privacy.html`을 그대로 쓰고 스프링이 정적 파일로 내려줍니다. 기능 명세서 5번의 화면 쪽 차이만 고칩니다.
@@ -54,13 +55,18 @@ sequenceDiagram
     S->>W: 작업 넘김 (generation)
     S-->>B: generating
     W->>D: 하루 상한 확인
-    W->>AI: 지시문 + 두 글 (트랜잭션 밖)
-    AI-->>W: 정해진 형식의 답
-    W->>D: generation이 같을 때만 저장 (done 또는 error), llm_calls 한 줄
+    alt 상한 안
+        W->>AI: 지시문 + 두 글 (트랜잭션 밖)
+        AI-->>W: 정해진 형식의 답
+        W->>D: llm_calls 한 줄 (부르면 늘)
+        W->>D: generation이 같을 때만 done 또는 error 저장
+    else 상한에 닿음
+        W->>D: generation이 같을 때만 error(capacity) 저장, llm_calls 없음
+    end
     A->>S: A-02 상태 조회 (2~3초마다)
     S-->>A: 결과 (글은 넣지 않음)
     opt 결과가 정상이면
-        A->>S: A-05 맞아요 / 달라요
+        A->>S: A-05 맞아요 / 달라요, A와 B 각자 (who)
     end
     opt error이면
         A->>S: A-04 다시 시도, A나 B 누구든 (generating, generation +1)
@@ -84,7 +90,7 @@ sequenceDiagram
 
 ## 3. 데이터
 
-테이블 사이의 관계입니다. 칸 전체는 3.1~3.5의 표에 있고, 그림에는 기본 키와 다른 테이블을 가리키는 칸만 적었습니다. 점선은 외래 키를 걸지 않은 관계입니다 (3.2).
+테이블 사이의 관계입니다. 칸 전체는 3.1~3.5의 표에 있고, 그림에는 기본 키, 다른 테이블을 가리키는 칸, 흐름을 이해하는 데 필요한 칸만 적었습니다. 점선은 외래 키를 걸지 않은 관계입니다 (3.2).
 
 ```mermaid
 erDiagram

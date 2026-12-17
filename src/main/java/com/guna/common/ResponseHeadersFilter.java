@@ -9,20 +9,26 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** API 응답은 브라우저와 중간 서버가 저장하지 않게 한다. 오류 응답도 포함한다. */
+/**
+ * 모든 응답(화면, API, 오류)에 설계서 4.3의 헤더를 붙인다. 응답을 만들기 전에 붙이므로 오류 응답에도 남는다.
+ *
+ * <p>HSTS는 prod에서만, CSP 전체는 T-58에서 붙인다.
+ */
 @Component
-public class NoStoreFilter extends OncePerRequestFilter {
-
-  @Override
-  protected boolean shouldNotFilter(HttpServletRequest request) {
-    return !request.getRequestURI().startsWith("/api/");
-  }
+public class ResponseHeadersFilter extends OncePerRequestFilter {
 
   @Override
   protected void doFilterInternal(
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
     response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+    response.setHeader("X-Content-Type-Options", "nosniff");
+    response.setHeader("Content-Security-Policy", "frame-ancestors 'self'");
+    response.setHeader("Referrer-Policy", "no-referrer");
+    String path = request.getRequestURI();
+    if (path.startsWith("/s/") || path.startsWith("/api/")) {
+      response.setHeader("X-Robots-Tag", "noindex");
+    }
     chain.doFilter(request, response);
   }
 }

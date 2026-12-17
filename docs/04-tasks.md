@@ -25,7 +25,7 @@
 | T-14 | 설계서 고치기 | 크로스체크에서 나온 아홉 가지가 기능 명세서와 기술 설계서에 반영되어 있다: SQL의 `now()` 대신 `Clock`, `generation` 칸, V1 스키마(identity, UNIQUE, 인덱스, CHECK), 보안 헤더, 결과 링크 보호(`robots.txt`, `noindex`, `SecureRandom`), structured outputs, SDK 재시도와 시간 제한, 예외 로그 규칙, AI 호출은 트랜잭션 밖에서. structured outputs와 SDK는 공식 문서를 확인하고 쓴다. T-11보다 먼저 한다. | 설계서 3, 5 | ✅ |
 | T-11 | 로컬 DB와 스키마 | 로컬 Postgres에 다섯 테이블이 스키마 변경 도구로 만들어진다. | 설계서 3 |  |
 | T-12 | CI | 올릴 때마다 빌드와 테스트가 자동으로 돈다. | 설계서 11 | ✅ |
-| T-13 | 화면 파일 옮기기 | `/`, `/s/{id}`, `/privacy`가 지금과 같은 화면을 준다. 그 밖의 화면 주소는 `index.html`로 넘어간다. 화면 파일은 `Cache-Control: no-store`로 나간다. 모든 응답에 설계서 4.3의 헤더(HSTS와 CSP 전체 제외)가 붙고, `robots.txt`가 `/s/`와 `/api/`를 막는다. | F-09, F-10, S-01, S-09, S-10, 설계서 4.3 |  |
+| T-13 | 화면 파일 옮기기 | `/`, `/s/{id}`, `/privacy`가 지금과 같은 화면을 준다. 그 밖의 화면 주소는 `index.html`로 넘어간다. 화면 파일은 `Cache-Control: no-store`로 나간다. 모든 응답에 설계서 4.3의 헤더(HSTS와 CSP 전체 제외)가 붙고, `robots.txt`가 `/api/`를 막는다. | F-09, F-10, S-01, S-09, S-10, 설계서 4.3 |  |
 
 ## M2. 핵심 흐름
 

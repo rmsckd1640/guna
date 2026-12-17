@@ -18,6 +18,7 @@
 
 ## 다음
 1. 위 PR을 하나씩 합친다(사람). 앞 PR이 합쳐지면 다음 브랜치를 `main` 위로 다시 맞춰 올린다.
+   - CI(T-12)가 합쳐지면 ruleset "main 보호"에 "PR로만 합치기"와 "CI 통과해야 합치기"를 더한다.
 2. 본작업: `/api/health`부터. `local`/`prod` 프로필은 환경 변수가 처음 필요해질 때 나눈다.
 3. CD는 서버를 정한 뒤(D-2) 배포 작업에서 붙인다.
 4. 크로스체크에서 나온 설계 문서 수정(첫 PR 뒤 새 브랜치): SQL `now()`를 `Clock`으로, `generation` 칸, V1 스키마(identity, UNIQUE, 인덱스, CHECK), 보안 헤더 표, 결과 링크 막기(`robots.txt`, `noindex`, `SecureRandom`), structured outputs, SDK 재시도·시간 제한, 예외 로그 규칙, AI 호출은 트랜잭션 밖에서. structured outputs와 SDK 내용은 원문을 확인한 뒤 쓴다.

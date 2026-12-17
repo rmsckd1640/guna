@@ -106,10 +106,12 @@ class CreateSessionTest {
     assertThat(row.get("relation")).isNull();
   }
 
-  @Test
-  @DisplayName("관계 자리에 배열이 오면 요청 형식 오류(400)다")
-  void relationArray() throws Exception {
-    assertThat(post("{\"text\":\"글\",\"relation\":[\"couple\"]}").statusCode()).isEqualTo(400);
+  @ParameterizedTest
+  @ValueSource(strings = {"[\"couple\"]", "{\"v\":\"couple\"}", "true"})
+  @DisplayName("관계 자리에 문자열이 아닌 값이 와도 글은 받고 관계는 비운다 (R-07)")
+  void relationNotString(String relation) throws Exception {
+    var row = row(createdId("{\"text\":\"글\",\"relation\":" + relation + "}"));
+    assertThat(row.get("relation")).isNull();
   }
 
   @Test

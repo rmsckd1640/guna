@@ -16,14 +16,11 @@ public class SessionController {
     this.sessions = sessions;
   }
 
-  /** A-01. 응답에는 번호만 넣는다. 글과 관계는 돌려주지 않는다 (R-20, R-24). */
+  /** A-01. */
   @PostMapping("/api/sessions")
   @ResponseStatus(HttpStatus.CREATED)
-  CreatedResponse create(@RequestBody CreateRequest request) {
-    return new CreatedResponse(sessions.create(request.name(), request.text(), request.relation()));
+  CreateSessionResponse create(@RequestBody CreateSessionRequest request) {
+    return new CreateSessionResponse(
+        sessions.create(request.name(), request.text(), request.relationText()));
   }
-
-  record CreateRequest(String text, String name, String relation) {}
-
-  record CreatedResponse(String id) {}
 }

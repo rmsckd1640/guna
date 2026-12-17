@@ -392,7 +392,7 @@ SET state = 'done', result_status = :resultStatus, a_feeling = :aFeeling, b_feel
 WHERE id = :id AND state = 'generating' AND generation = :generation AND view_until > :now;
 ```
 
-- `:generation`에는 A-03·A-04가 돌려받은 값을 넣습니다. 바뀐 줄이 0개면 결과를 버립니다. `error`로 바꿀 때도 같은 조건을 씁니다.
+- `:generation`에는 A-03·A-04가 돌려받은 값을 넣습니다. 바뀐 줄이 0개면 결과를 버립니다. `error`로 바꿀 때도 `state = 'generating' AND generation = :generation` 조건을 씁니다. 기한(`view_until`)은 보지 않습니다. 링크는 어차피 닫혀 있고, 멈춘 생성 복구(5.4)도 기한을 보지 않으므로 상태를 정리해 두는 쪽에 맞춥니다.
 - `view_until > :now`는 이미 닫힌 링크가 늦게 온 답으로 다시 열리지 않게 합니다 (R-44, R-48). 기한 직전에 다시 시도하고 기한이 지난 뒤 답이 오면 그 답은 버립니다.
 - `:resultUntil`은 `:now + guna.session.result-view`(7일)입니다. 분석 기간(`guna.session.analysis`)과 따로 바꿀 수 있게 설정을 나눕니다. 답이 늦게 와도 결과를 7일 볼 수 있게 기한을 다시 잡습니다 (R-48). `error`로 바꿀 때는 기한을 바꾸지 않습니다.
 - 시각을 같은지 비교하지 않고 정수를 비교합니다. 자바와 Postgres의 시각 정밀도가 달라 생기는 문제를 피하기 위해서입니다.

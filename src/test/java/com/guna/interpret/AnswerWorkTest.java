@@ -24,6 +24,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** 설계서 5.3의 경우를 가짜 AI로 확인한다. 실제 Anthropic은 부르지 않는다. */
@@ -50,7 +51,9 @@ class AnswerWorkTest {
 
   @TestConfiguration(proxyBeanMethods = false)
   static class FakeAi {
+    // 셸에 키가 있으면 진짜 AI 빈도 생기므로, 둘 중 이것을 쓰게 한다.
     @Bean
+    @Primary
     ScriptedInterpreter scriptedInterpreter() {
       return new ScriptedInterpreter();
     }

@@ -83,6 +83,15 @@ class SchemaTest {
             "llm_calls_session_id_idx",
             "llm_calls_created_at_idx",
             "access_logs_created_at_idx");
+
+    // 부분 인덱스는 이름만으로는 모른다. 칸과 조건까지 본다.
+    String generating =
+        jdbc.sql("SELECT indexdef FROM pg_indexes WHERE indexname = 'sessions_generating_idx'")
+            .query(String.class)
+            .single();
+    assertThat(generating)
+        .contains("(generating_since)")
+        .contains("WHERE (state = 'generating'::text)");
   }
 
   @Test

@@ -96,10 +96,10 @@
 | session_id | text | 외래 키를 걸지 않습니다. |
 | model | text | 호출한 모델 이름 |
 | prompt_version | text | 지시문 파일 내용의 해시 앞 8자 |
-| input_tokens, output_tokens | 정수 | |
-| cache_read_tokens, cache_write_tokens | 정수 | |
+| input_tokens, output_tokens | 정수, 비어 있을 수 있음 | 응답을 받지 못한 호출(연결 오류 등)은 비워 둡니다. 0과 "모름"을 구분하기 위해서입니다. |
+| cache_read_tokens, cache_write_tokens | 정수, 비어 있을 수 있음 | 위와 같습니다. |
 | latency_ms | 정수 | 걸린 시간 |
-| stop_reason | text | 종료 사유 |
+| stop_reason | text, 비어 있을 수 있음 | 종료 사유. 응답을 받지 못했으면 비어 있음 |
 | outcome | text | `ok`, `insufficient`, `refusal`, `error` |
 | created_at | 시각 | |
 
@@ -135,7 +135,7 @@
 | input_tokens, output_tokens | 토큰 합계 |
 | cache_read_tokens, cache_write_tokens | 캐시 토큰 합계. 건당 비용을 계산하려면 네 가지 토큰 수가 모두 필요합니다. |
 | model | 그날 쓴 모델 이름. 비용을 계산할 때 단가를 찾는 데 씁니다. 모델을 바꾼 날의 비용은 `llm_calls`에서 직접 계산합니다. |
-| relation_counts | 그날 만들어진 세션 수를 관계별로 센 값 (고르지 않은 것 포함). 알릴 곳을 정할 때 씁니다 (D-11). |
+| rel_couple, rel_family, rel_friend, rel_coworker, rel_other, rel_none | 그날 만들어진 세션 수를 관계별로 센 값. 고르지 않은 것은 `rel_none`입니다. 관계 값이 다섯 개로 정해져 있어 칸으로 두고, 기간 합계를 `SUM`으로 바로 구합니다. 알릴 곳을 정할 때 씁니다 (D-11). |
 
 - `generations`와 `generation_errors`는 실제로 Anthropic을 부른 횟수만 셉니다. 하루 상한에 걸려 부르지 않은 건은 넣지 않습니다.
 
@@ -160,6 +160,10 @@ V1 스키마에 함께 넣습니다. 한 번 적용한 Flyway 파일은 고치�
   - `feedback (session_id)`는 UNIQUE가 대신합니다. `feedback (created_at)`: 응답 삭제
   - `llm_calls (session_id)`: 세션 삭제와 삭제 요청 조회. `llm_calls (created_at)`: 호출 기록 삭제와 하루 상한 세기
   - `access_logs (created_at)`: 접속 기록 삭제
+  - `sessions (generating_since) WHERE state = 'generating'`: 멈춘 생성 복구(5.4). 생성 중인 줄만 담는 부분 인덱스입니다.
+    복구 조회는 `state = 'generating'`을 SQL에 글자로 적습니다. `:state`처럼 값으로 넘기면 반복 실행 중에 이 인덱스를 쓰지 않을 수 있습니다.
+- 기준은 "반복 작업이 한 칸으로 골라내는 조회"입니다. 지금 규모에서는 인덱스가 없어도 빠르지만, 같은 기준으로 처음부터 둡니다.
+- 하루 집계는 세션을 만든 날, B가 쓴 날, 끝난 날처럼 여러 칸으로 세므로 인덱스 하나로 덮이지 않습니다. 표를 한 번 읽어 셉니다.
 
 ## 4. API
 

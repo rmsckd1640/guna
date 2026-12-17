@@ -31,15 +31,19 @@ git config core.hooksPath .githooks
 ## 구조
 
 ```
-src/main/java/com/guna/       서버 코드. 패키지 구조는 개발 규칙 2장
-src/main/resources/static/    화면 (index.html, privacy.html)
-src/main/resources/prompts/   AI 지시문
-src/test/                     테스트
-docs/                         기획 문서, 개발 규칙, 진행 상태
-compose.yaml                  로컬 Postgres
-CLAUDE.md                     AI 코딩 도구용 규칙
-.claude/                      AI 코딩 도구의 권한 설정과 훅
-.githooks/                    git 훅 (pre-push)
+guna/
+├── src/main/
+│   ├── java/com/guna/          서버 코드. 패키지 구조는 개발 규칙 2장
+│   └── resources/
+│       ├── static/             화면 (index.html, privacy.html)
+│       └── prompts/            AI 지시문
+├── src/test/                   테스트
+├── docs/                       기획 문서, 개발 규칙, 진행 상태
+├── .github/                    CI, 이슈·PR 양식
+├── .claude/                    AI 코딩 도구의 권한 설정과 훅
+├── .githooks/                  git 훅 (pre-push)
+├── CLAUDE.md                   AI 코딩 도구용 규칙
+└── compose.yaml                로컬 Postgres
 ```
 
 ## 문서

@@ -53,7 +53,7 @@ com.guna
 | `.claude/settings.json` | AI가 읽지 못할 파일, 묻고 할 명령 |
 | `.github/workflows/ci.yml` | CI |
 | `.github/dependabot.yml` | Gradle 의존성과 Actions 버전 갱신 PR (주 1회) |
-| `docs/` | 기획 문서, 이 문서, `STATE.md`, `LOG.md` |
+| `docs/` | 기획 문서, 이 문서, `STATE.md` |
 
 ## 3. 코드 스타일
 
@@ -71,7 +71,7 @@ com.guna
 - 성공 응답은 설계서 4.2의 모양을 그대로 씁니다. 감싸는 껍데기(`{ "data": ... }`)를 두지 않습니다. 성공과 실패는 HTTP 상태 코드로 나눕니다.
 - 응답 record의 칸은 항상 보내고, 값이 없으면 `null`입니다. 예외로 `mock`은 local 환경에서만 넣습니다.
 - 시각을 API에 넣게 되면 ISO 8601 UTC(`2026-12-17T00:00:00Z`, `Instant`)로 보냅니다. 지금 API에는 시각 칸이 없습니다.
-- 오류 응답은 항상 `{ "error": "한국어 문장" }` 하나입니다.
+- 오류 응답은 항상 RFC 9457 `ProblemDetail`(`Content-Type: application/problem+json`)입니다. 한국어 문장은 `detail`에 넣고, 화면은 `detail`만 읽습니다.
   - 문장은 명세서 1.7과 S-11에서 가져옵니다.
   - 1.7에 없는 경우(알 수 없는 `/api` 주소, 405, 415, 500, 503)는 "요청을 처리하지 못했어요."를 씁니다.
 - A-02 응답의 `error` 칸은 오류 응답이 아니라 정상 응답의 일부입니다. S-07의 두 문장만 씁니다.
@@ -84,17 +84,17 @@ com.guna
 |---|---|
 | `/privacy` | `privacy.html` |
 | `/api/`로 시작하지 않는 그 밖의 GET (`/`, `/s/{id}`, `/s/{id}/` 포함) | `index.html` |
-| 알 수 없는 `/api/**` | `404 { "error": ... }`. `index.html`로 넘기지 않습니다. |
+| 알 수 없는 `/api/**` | `404` 오류 응답(`ProblemDetail`). `index.html`로 넘기지 않습니다. |
 
 ## 5. 오류 처리
 
-- 예상한 오류는 `ApiException(상태 코드, 문장)` 하나로 던집니다.
-- 전역 처리기(`@RestControllerAdvice`) 하나가 컨트롤러에서 난 모든 예외를 `{ "error": ... }`로 바꿉니다. 스프링이 만드는 알 수 없는 주소, 405, 깨진 JSON도 여기서 처리합니다.
+- 예상한 오류는 `ApiException(상태 코드, 문장)` 하나로 던집니다. 스프링의 `ErrorResponseException`을 이어받습니다.
+- 전역 처리기(`@RestControllerAdvice`) 하나가 컨트롤러에서 난 모든 예외를 `ProblemDetail`로 바꿉니다. 스프링이 만드는 알 수 없는 주소, 405, 깨진 JSON도 여기서 처리하고, 영어로 채워진 `detail`을 한국어 문장으로 바꿉니다.
 - 전역 처리기가 잡지 못하는 곳은 따로 맞춥니다.
-  - 필터(요청 제한 `429`, 본문 64KB 초과 `400`)는 응답에 `{ "error": ... }`를 직접 씁니다. 스프링에는 JSON 본문 크기를 막는 설정이 없어서 64KB 제한은 필터로 만듭니다.
+  - 필터(요청 제한 `429`, 본문 64KB 초과 `400`)는 같은 `ProblemDetail` 모양을 직접 씁니다. 스프링에는 JSON 본문 크기를 막는 설정이 없어서 64KB 제한은 필터로 만듭니다.
   - `/error`는 `ErrorController`를 직접 만들어 같은 모양으로 답하게 합니다. `server.error.whitelabel.enabled=false`로 둡니다.
 - 예상하지 못한 오류는 `500`과 "요청을 처리하지 못했어요."로 답합니다.
-- `ProblemDetail`(RFC 9457)은 쓰지 않습니다. 문장이 `detail` 칸에 들어가서 `index.html`이 읽지 못하기 때문입니다.
+- `instance` 칸에 요청 주소(세션 번호 포함)가 자동으로 들어가는지 구현할 때 확인하고, 들어가면 뺍니다.
 
 ## 6. 로그
 
@@ -120,37 +120,35 @@ com.guna
 - DB가 걸린 동작은 `@SpringBootTest`와 Testcontainers로 실제 PostgreSQL에 붙여 확인합니다. DB를 가짜로 바꾸지 않습니다. 로컬과 CI 모두 Docker가 필요합니다.
 - AI 호출은 테스트에서 가짜로 바꿉니다. 실제 호출 시험(설계서 10의 지시문 시험)은 따로 돌리고 CI에서는 돌리지 않습니다.
 - 모든 API에 공통으로 확인하는 것이 세 가지 있습니다.
-  1. 오류 응답 모양: 알 수 없는 주소 404, 405, 깨진 JSON, 64KB 초과, 429가 모두 `{ "error": "한국어 문장" }`이다.
+  1. 오류 응답 모양: 알 수 없는 주소 404, 405, 깨진 JSON, 64KB 초과, 429가 모두 `ProblemDetail`이고 `detail`이 한국어 문장이다.
   2. 어떤 응답에도 `text`(글)와 `relation`(관계)이 없다 (R-20, R-24).
   3. `view_until`이 지난 세션은 모든 세션 API에서 `404`다 (R-44, R-48).
 - JSON 칸 이름(`aName` 등)이 그대로 나가는지 확인하는 테스트를 하나 둡니다.
 - 테스트 이름은 `@DisplayName`에 한국어로 적습니다 (예: "B가 동시에 두 번 보내도 생성은 한 번만 시작한다").
-- 새 테스트는 구현을 잠깐 망가뜨려 실패하는지 한 번 확인합니다.
 
 ## 9. 작업 흐름
 
 | 단계 | 규칙 |
 |---|---|
-| 작업 단위 | 작업 목록의 T-번호 하나 = GitHub 이슈 하나 |
-| 브랜치 | `t21-create-session`처럼 작업 번호와 짧은 영어 설명 |
-| 커밋 | `T-21 세션 만들기: 요청 다듬기와 저장`처럼 작업 번호 + 한국어 한 줄. 브랜치 안의 중간 커밋은 자유롭게 합니다 |
-| PR | 올리기 전에 `./gradlew check`를 통과시킵니다. 제목은 `T-21 세션 만들기`, 본문에 `Closes #이슈번호`와 바꾼 이유 |
+| 작업 단위 | 작업 목록의 T-번호 하나 = GitHub 이슈 하나. 오타나 의존성 갱신(Dependabot) 같은 작은 수정은 이슈 없이 PR만 엽니다 |
+| 이슈 | 제목은 `[feat] T-21 세션 만들기`처럼 `[종류] T-번호 작업 이름`입니다. 양식(`.github/ISSUE_TEMPLATE/task.yml`)은 작업(작업 목록의 T-번호), 배경, 할 일 세 칸입니다. 완료 조건과 관련 문서는 작업 목록에만 두고 이슈에 옮겨 적지 않습니다. 빈 이슈도 열 수 있습니다. 종류 라벨을 하나 붙입니다 |
+| 브랜치 | `feat/t21-create-session`처럼 `종류/t번호-영어-설명`입니다. 소문자, 숫자, 하이픈만 씁니다 |
+| 커밋 | [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)을 따릅니다. `feat: 세션 만들기`처럼 종류, 콜론과 빈칸, 한국어 한 줄입니다. 설명은 짧게, 명사형으로 끝내고 마침표를 찍지 않습니다. 필요하면 빈 줄 뒤 본문에 무엇을, 왜 바꿨는지 적습니다. 브랜치 안의 커밋도 이 형식을 지킵니다. T-번호는 넣지 않습니다. 작업과의 연결은 브랜치 이름과 PR의 `Closes #이슈번호`가 맡습니다. 종류는 `feat`(기능), `fix`(버그), `refactor`, `test`, `docs`, `build`(빌드·의존성), `ci`, `chore`(그 밖) |
+| PR | 올리기 전에 `./gradlew check`를 통과시킵니다. 제목은 커밋과 같은 형식(`feat: 세션 만들기`)이고, 합칠 때 이 제목이 `main`의 커밋 한 줄이 됩니다. 본문은 양식(`.github/pull_request_template.md`)의 요약, 변경 사항, 확인한 것, 관련 이슈(`Closes #이슈번호`)를 채웁니다 |
+| 라벨 | 커밋 종류와 같은 8개(`feat`, `fix`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`)만 씁니다. 이슈와 PR에 하나씩 붙입니다 |
 | 합치기 | CI가 통과하고 변경 내용을 다 읽은 뒤 사람이 합칩니다. 커밋을 하나로 묶습니다 (squash) |
 | `main` | 항상 `./gradlew check`가 통과하는 상태를 유지합니다. 직접 커밋하거나 푸시하지 않습니다 |
 
-GitHub 무료 요금제의 비공개 저장소는 보호 브랜치를 쓸 수 없어서, `main` 보호를 다음으로 대신합니다.
+`main`은 다음으로 지킵니다.
 
+- GitHub ruleset "main 보호"가 `main` 삭제와 강제 푸시를 막고, PR로만(squash) 합치게 하며, CI의 `check`가 통과해야 합치게 합니다. 저장소 주인도 예외가 없습니다.
 - `.claude/settings.json`에서 `git push`는 묻게 하고, `main`으로 푸시, 강제 푸시, `--no-verify`, 훅 폴더 설정 변경은 막습니다.
 - `.githooks/pre-push`가 `main`으로의 푸시를 거부하고, 푸시 전에 `./gradlew check`를 돌립니다. 처음 받은 뒤 `git config core.hooksPath .githooks`를 한 번 실행합니다.
 - 합치기 전에 `gh pr checks`로 CI가 통과했는지 확인합니다.
-- 유료 요금제로 올리면 보호 브랜치를 켭니다.
 
 CI(`.github/workflows/ci.yml`)는 PR과 `main`에서 자바 25로 `./gradlew check`를 돌립니다. Gradle 캐시는 `main`에서만 저장되고 PR은 그것을 읽으므로, `main` 실행을 빼지 않고 중간에 취소하지도 않습니다. 실패하면 `build/reports/`를 결과물로 올립니다. Gradle 배포판은 `gradle-wrapper.properties`의 체크섬으로 확인하므로, Gradle을 올릴 때는 `./gradlew wrapper --gradle-version <버전> --gradle-distribution-sha256-sum <값>`으로 체크섬도 같이 바꿉니다. CD는 서버를 정한 뒤(D-2) 배포 작업에서 붙입니다. 그때부터 `main`에 합치는 것이 곧 배포입니다.
 
-세션 기록은 두 파일로 잇습니다.
-
-- `docs/STATE.md`: 지금 되는 것, 진행 중인 것, 다음 할 것, 아직 확인 안 한 것. 세션이 끝날 때 덮어씁니다.
-- `docs/LOG.md`: 날짜와 한 일 한 줄. 쌓기만 합니다.
+세션은 `docs/STATE.md`로 잇습니다. 지금 되는 것, 진행 중인 것, 다음 할 것, 아직 확인 안 한 것을 적고, 세션이 끝날 때 덮어씁니다. 한 일의 기록은 커밋 메시지와 PR 본문으로 남깁니다.
 
 ## 10. 로컬 실행
 
@@ -158,7 +156,7 @@ CI(`.github/workflows/ci.yml`)는 PR과 `main`에서 자바 25로 `./gradlew che
 - 실행은 `./gradlew bootRun`입니다.
 - 프로필은 `local`, `prod` 두 개입니다.
 - 환경 변수는 `application.yml`에서 `${...}`로 이어 줍니다. 필요한 이름은 `.env.example`에 적습니다.
-- `/api/health`는 액추에이터가 아니라 `ops`의 컨트롤러로 만듭니다. DB에 `SELECT 1`이 되면 `200 { "ok": true }`, 안 되면 `503 { "error": ... }`입니다. Anthropic은 부르지 않습니다.
+- `/api/health`는 액추에이터가 아니라 `ops`의 컨트롤러로 만듭니다. DB에 `SELECT 1`이 되면 `200 { "ok": true }`, 안 되면 `503` 오류 응답입니다. Anthropic은 부르지 않습니다.
 
 ## 11. AI와 일할 때
 
@@ -170,9 +168,8 @@ CI(`.github/workflows/ci.yml`)는 PR과 `main`에서 자바 25로 `./gradlew che
 - AI는 운영 DB 접속 정보를 갖지 않고, 운영 DB에 직접 명령을 보내지 않습니다. 배포를 되돌리는 일은 사람이 합니다.
 - `prompts/interpret-prompt.md`는 사람이 바꿀 문장을 승인한 뒤에만 고칩니다. 고친 뒤 지시문 시험(T-35)을 돌립니다.
 - 사용자 글을 AI 코딩 도구 대화에 붙여 넣지 않습니다.
-- AI가 같은 실수를 두 번 하면 `CLAUDE.md`의 "틀렸던 것"에 한 줄 더합니다.
+- AI가 같은 실수를 두 번 하면 `CLAUDE.md`의 "함정"에 한 줄 더합니다.
 
 ## 12. 하면서 정할 것
 
 - 패키지 안이 커졌을 때 하위 패키지로 나눌 기준
-- PR·이슈 템플릿 (필요해지면)

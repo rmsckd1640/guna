@@ -1,0 +1,20 @@
+name: 작업
+description: 작업 목록(docs/04-tasks.md)의 T-번호 하나
+title: "[feat] T-"
+body:
+  - type: input
+    id: task
+    attributes:
+      label: 작업
+      description: 완료 조건과 관련 문서는 작업 목록에 있습니다
+      value: "docs/04-tasks.md T-"
+  - type: textarea
+    id: background
+    attributes:
+      label: 배경
+      description: 왜 하는지
+  - type: textarea
+    id: todo
+    attributes:
+      label: 할 일
+      value: "- [ ] "

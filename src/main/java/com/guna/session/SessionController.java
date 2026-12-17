@@ -1,6 +1,8 @@
 package com.guna.session;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -22,5 +24,11 @@ public class SessionController {
   CreateSessionResponse create(@RequestBody CreateSessionRequest request) {
     return new CreateSessionResponse(
         sessions.create(request.name(), request.text(), request.relationText()));
+  }
+
+  /** A-02. */
+  @GetMapping("/api/sessions/{id}")
+  SessionResponse get(@PathVariable String id) {
+    return sessions.get(id);
   }
 }

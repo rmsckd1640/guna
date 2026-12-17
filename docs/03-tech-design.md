@@ -12,7 +12,6 @@
 flowchart TB
     browser["A·B의 브라우저<br/>index.html, privacy.html"]
     subgraph server["스프링 부트 서버 1대 (상시 실행)"]
-        direction TB
         screens["화면 파일<br/>/, /s/{id}, /privacy"]
         api["API<br/>/api/sessions...<br/>/api/health"]
         jobs["예약 작업<br/>삭제, 멈춘 생성 복구,<br/>하루 집계"]

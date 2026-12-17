@@ -48,6 +48,14 @@ class InputRulesTest {
       assertRejected(() -> rules.text(raw), InputRules.EMPTY_TEXT);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"\u00A0", "\u202F", "\uFEFF", "\u3000", "\u2028"})
+    @DisplayName("화면의 trim()이 빼는 공백만 있으면 빈 글로 본다")
+    void jsWhitespace(String space) {
+      assertRejected(() -> rules.text(space + space), InputRules.EMPTY_TEXT);
+      assertThat(rules.text(space + "안녕" + space)).isEqualTo("안녕");
+    }
+
     @Test
     @DisplayName("2,000자는 받는다")
     void max() {
@@ -135,6 +143,12 @@ class InputRulesTest {
     void fallback(String raw) {
       assertThat(rules.name(raw, "A")).isEqualTo("A");
       assertThat(rules.name(raw, "B")).isEqualTo("B");
+    }
+
+    @Test
+    @DisplayName("전각 공백, 줄바꿈 없는 공백도 하나로 줄이고 앞뒤에서 뺀다")
+    void unicodeSpaces() {
+      assertThat(rules.name("\u3000민\u3000\u3000수\u00A0", "A")).isEqualTo("민 수");
     }
 
     @Test

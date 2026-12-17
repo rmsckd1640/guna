@@ -12,6 +12,8 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -19,9 +21,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 /**
  * 요청 본문이 설정 크기를 넘으면 {@code 413}으로 답한다. 스프링에는 JSON 본문 크기를 막는 설정이 없다.
  *
- * <p>{@code Content-Length} 없이 나눠 보내는 요청도 있어서, 한도까지만 읽어 보고 넘으면 막는다.
+ * <p>{@code Content-Length} 없이 나눠 보내는 요청도 있어서, 한도까지만 읽어 보고 넘으면 막는다. 본문을 한도 없이 읽는 스프링 필터({@code
+ * FormContentFilter})보다 먼저, 헤더 필터 바로 다음에 돈다.
  */
 @Component
+@Order(Ordered.HIGHEST_PRECEDENCE + 1)
 public class BodySizeFilter extends OncePerRequestFilter {
 
   private final int max;

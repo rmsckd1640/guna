@@ -18,7 +18,11 @@ public class InputRules {
   private static final Pattern STATEMENT_TAG =
       Pattern.compile("</?[ab]_statement>", Pattern.CASE_INSENSITIVE);
   private static final Pattern NAME_DROP = Pattern.compile("[\\r\\n\\t<>]");
-  private static final Pattern SPACES = Pattern.compile("\\s+");
+  // 화면(JS trim)과 같은 공백: 유니코드 공백 문자, 탭 등, 줄 끝, BOM.
+  private static final String JS_SPACE = "\\p{Zs}\\t\\n\\u000B\\f\\r\\u2028\\u2029\\uFEFF";
+  private static final Pattern SPACES = Pattern.compile("[" + JS_SPACE + "]+");
+  private static final Pattern EDGE_SPACES =
+      Pattern.compile("^[" + JS_SPACE + "]+|[" + JS_SPACE + "]+$");
 
   private final InputLimits limits;
 
@@ -28,7 +32,7 @@ public class InputRules {
 
   /** 글을 다듬고 확인한다. 태그를 지운 뒤 앞뒤 공백을 빼고 센다 (R-01, R-05). */
   public String text(String raw) {
-    String text = removeTags(raw == null ? "" : raw).strip();
+    String text = trim(removeTags(raw == null ? "" : raw));
     if (text.isEmpty()) {
       throw new ApiException(HttpStatus.BAD_REQUEST, EMPTY_TEXT);
     }
@@ -45,8 +49,8 @@ public class InputRules {
       return fallback;
     }
     String name = NAME_DROP.matcher(raw).replaceAll("");
-    name = SPACES.matcher(name).replaceAll(" ").strip();
-    name = cut(name, limits.nameMax()).strip();
+    name = trim(SPACES.matcher(name).replaceAll(" "));
+    name = trim(cut(name, limits.nameMax()));
     return name.isEmpty() ? fallback : name;
   }
 
@@ -55,7 +59,7 @@ public class InputRules {
     if (raw == null) {
       return null;
     }
-    String note = cut(raw.strip(), limits.noteMax()).strip();
+    String note = trim(cut(trim(raw), limits.noteMax()));
     return note.isEmpty() ? null : note;
   }
 
@@ -77,6 +81,11 @@ public class InputRules {
 
   /** 다듬은 별칭과 글. */
   public record Statement(String name, String text) {}
+
+  /** 앞뒤 공백을 화면의 {@code trim()}과 같게 뺀다. */
+  static String trim(String s) {
+    return EDGE_SPACES.matcher(s).replaceAll("");
+  }
 
   // 지운 자리에서 태그가 새로 생길 수 있어(<a_<a_statement>statement>) 더 바뀌지 않을 때까지 지운다.
   private static String removeTags(String text) {

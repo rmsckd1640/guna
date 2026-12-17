@@ -202,6 +202,18 @@ class ErrorResponseTest {
     assertThat(send(req).statusCode()).isEqualTo(200);
   }
 
+  @Test
+  @DisplayName("폼 형식 PUT도 길이를 알리지 않고 64KB를 넘으면 413")
+  void chunkedFormTooLarge() throws Exception {
+    byte[] bytes = ("a=" + "b".repeat(MAX)).getBytes(StandardCharsets.UTF_8);
+    var req =
+        request("/api/health")
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .PUT(BodyPublishers.ofInputStream(() -> new ByteArrayInputStream(bytes)))
+            .build();
+    assertProblem(send(req), 413, ApiException.DEFAULT_DETAIL);
+  }
+
   // 정확히 size 바이트인 JSON. 글은 짧고 나머지는 공백이다.
   private static String padded(int size) {
     String head = "{\"text\":\"안녕\"}";

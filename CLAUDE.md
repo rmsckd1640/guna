@@ -10,6 +10,7 @@
 
 # 규칙
 - 시작할 때 `docs/STATE.md`와 `git log --oneline -10`을 읽고 할 일 하나를 제안한다. 끝날 때 `docs/STATE.md`를 고쳐 쓴다. 한 일의 기록은 커밋 메시지로 남긴다.
+- 작업을 시작할 때 기획서 11장(D 목록)에 그 작업에 걸리는 미정 항목이 있으면 먼저 묻는다.
 - 작업은 `docs/04-tasks.md`의 T-번호 하나씩, 그 번호의 브랜치에서 한다. `main`에 직접 커밋하지 않는다.
 - 이슈 제목은 `[feat] T-21 세션 만들기`, 브랜치는 `feat/t21-create-session`, 커밋과 PR 제목은 Conventional Commits로 `feat: 세션 만들기`처럼 쓰고 T-번호는 넣지 않는다. 종류는 `feat`, `fix`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`이고 라벨도 같다. PR 본문은 `.github/pull_request_template.md`를 채운다.
 - 자세한 규칙은 `docs/05-conventions.md`, 동작 기준은 `docs/02-functional-spec.md`와 `docs/03-tech-design.md`.

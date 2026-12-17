@@ -1,3 +1,15 @@
 spring:
   application:
     name: guna
+
+server:
+  error:
+    whitelabel:
+      enabled: false
+
+guna:
+  input:
+    text-max: 2000
+    name-max: 8
+    note-max: 300
+    body-max: 64KB

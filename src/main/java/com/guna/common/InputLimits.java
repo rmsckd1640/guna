@@ -1,0 +1,15 @@
+package com.guna.common;
+
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.util.unit.DataSize;
+
+/**
+ * 입력 크기 제한. 글자 수는 화면(JS {@code length}, {@code maxlength})과 같게 UTF-16 단위로 센다.
+ *
+ * @param textMax 글 최대 글자 수 (R-01)
+ * @param nameMax 별칭 최대 글자 수 (R-02)
+ * @param noteMax 한 줄 최대 글자 수 (R-06)
+ * @param bodyMax 요청 본문 최대 크기
+ */
+@ConfigurationProperties("guna.input")
+public record InputLimits(int textMax, int nameMax, int noteMax, DataSize bodyMax) {}

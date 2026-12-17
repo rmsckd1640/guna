@@ -27,7 +27,7 @@ public class HealthController {
       jdbc.sql("SELECT 1").query(Integer.class).single();
     } catch (DataAccessException e) {
       log.warn("상태 확인에서 DB 조회 실패: {}", e.getClass().getName());
-      throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, ApiException.DEFAULT_DETAIL);
+      throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, ApiException.SERVER_DETAIL);
     }
     return new HealthResponse(true);
   }

@@ -2,10 +2,12 @@ package com.guna.common;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -21,15 +23,21 @@ public class ApiExceptionHandler {
     return respond(e.getStatusCode(), e.getBody().getDetail());
   }
 
+  /** 깨진 JSON, 숫자 자리에 글자 같은 요청 문제. 스프링이 상태 코드를 붙이지 않는 예외라 따로 잡는다. */
+  @ExceptionHandler({HttpMessageNotReadableException.class, TypeMismatchException.class})
+  ResponseEntity<ProblemDetail> handleUnreadable(Exception e) {
+    return respond(HttpStatus.BAD_REQUEST, ApiException.DEFAULT_DETAIL);
+  }
+
   /** 스프링이 만든 오류(알 수 없는 주소, 405, 415 등)와 예상하지 못한 오류. */
   @ExceptionHandler(Exception.class)
   ResponseEntity<ProblemDetail> handleOther(Exception e) {
     if (e instanceof ErrorResponse spring) {
-      return respond(spring.getStatusCode(), ApiException.DEFAULT_DETAIL);
+      return respond(spring.getStatusCode(), ApiException.defaultDetail(spring.getStatusCode()));
     }
     // 메시지에 사용자 글이 섞일 수 있어 예외 클래스 이름만 남긴다 (R-22).
     log.error("예상하지 못한 오류: {}", e.getClass().getName());
-    return respond(HttpStatus.INTERNAL_SERVER_ERROR, ApiException.DEFAULT_DETAIL);
+    return respond(HttpStatus.INTERNAL_SERVER_ERROR, ApiException.SERVER_DETAIL);
   }
 
   private static ResponseEntity<ProblemDetail> respond(HttpStatusCode status, String detail) {

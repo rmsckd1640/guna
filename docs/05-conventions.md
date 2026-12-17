@@ -125,16 +125,17 @@ com.guna
   3. `view_until`이 지난 세션은 모든 세션 API에서 `404`다 (R-44, R-48).
 - JSON 칸 이름(`aName` 등)이 그대로 나가는지 확인하는 테스트를 하나 둡니다.
 - 테스트 이름은 `@DisplayName`에 한국어로 적습니다 (예: "B가 동시에 두 번 보내도 생성은 한 번만 시작한다").
-- 새 테스트는 구현을 잠깐 망가뜨려 실패하는지 한 번 확인합니다.
 
 ## 9. 작업 흐름
 
 | 단계 | 규칙 |
 |---|---|
-| 작업 단위 | 작업 목록의 T-번호 하나 = GitHub 이슈 하나. 이슈 제목은 `T-21 세션 만들기`처럼 T-번호로 시작합니다 |
-| 브랜치 | `t21-create-session`처럼 작업 번호와 짧은 영어 설명 |
-| 커밋 | [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)을 따릅니다. `feat: 세션 만들기`처럼 종류, 콜론과 빈칸, 한국어 한 줄. T-번호는 넣지 않습니다. 작업과의 연결은 브랜치 이름과 PR의 `Closes #이슈번호`가 맡습니다. 종류는 `feat`(기능), `fix`(버그), `refactor`, `test`, `docs`, `build`(빌드·의존성), `ci`, `chore`(그 밖) |
-| PR | 올리기 전에 `./gradlew check`를 통과시킵니다. 제목은 커밋과 같은 형식(`feat: 세션 만들기`)이고, 합칠 때 이 제목이 `main`의 커밋 한 줄이 됩니다. 본문에 `Closes #이슈번호`와 바꾼 이유 |
+| 작업 단위 | 작업 목록의 T-번호 하나 = GitHub 이슈 하나. 오타나 의존성 갱신(Dependabot) 같은 작은 수정은 이슈 없이 PR만 엽니다 |
+| 이슈 | 제목은 `[feat] T-21 세션 만들기`처럼 `[종류] T-번호 작업 이름`입니다. 양식(`.github/ISSUE_TEMPLATE/task.yml`)은 배경, 할 일, 완료 조건, 관련 네 칸이고, 빈 이슈도 열 수 있습니다. 종류 라벨을 하나 붙입니다 |
+| 브랜치 | `feat/t21-create-session`처럼 `종류/t번호-영어-설명`입니다. 소문자, 숫자, 하이픈만 씁니다 |
+| 커밋 | [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)을 따릅니다. `feat: 세션 만들기`처럼 종류, 콜론과 빈칸, 한국어 한 줄입니다. 설명은 짧게, 명사형으로 끝내고 마침표를 찍지 않습니다. 필요하면 빈 줄 뒤 본문에 무엇을, 왜 바꿨는지 적습니다. 브랜치 안의 커밋도 이 형식을 지킵니다. T-번호는 넣지 않습니다. 작업과의 연결은 브랜치 이름과 PR의 `Closes #이슈번호`가 맡습니다. 종류는 `feat`(기능), `fix`(버그), `refactor`, `test`, `docs`, `build`(빌드·의존성), `ci`, `chore`(그 밖) |
+| PR | 올리기 전에 `./gradlew check`를 통과시킵니다. 제목은 커밋과 같은 형식(`feat: 세션 만들기`)이고, 합칠 때 이 제목이 `main`의 커밋 한 줄이 됩니다. 본문은 양식(`.github/pull_request_template.md`)의 요약, 변경 사항, 확인한 것, 관련 이슈(`Closes #이슈번호`)를 채웁니다 |
+| 라벨 | 커밋 종류와 같은 8개(`feat`, `fix`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`)만 씁니다. 이슈와 PR에 하나씩 붙입니다 |
 | 합치기 | CI가 통과하고 변경 내용을 다 읽은 뒤 사람이 합칩니다. 커밋을 하나로 묶습니다 (squash) |
 | `main` | 항상 `./gradlew check`가 통과하는 상태를 유지합니다. 직접 커밋하거나 푸시하지 않습니다 |
 
@@ -172,4 +173,3 @@ CI(`.github/workflows/ci.yml`)는 PR과 `main`에서 자바 25로 `./gradlew che
 ## 12. 하면서 정할 것
 
 - 패키지 안이 커졌을 때 하위 패키지로 나눌 기준
-- PR·이슈 템플릿 (필요해지면)

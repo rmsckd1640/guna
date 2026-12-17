@@ -3,15 +3,16 @@
 마지막으로 고친 날: 2026-12-17
 
 ## 되는 것
-- 초기 설정 끝 (T-01, 02, 04~07, 12). `./gradlew check`가 로컬, pre-push, CI에서 돈다.
+- 초기 설정 끝 (T-01, 02, 04~07, 12). Flyway 파일은 아직 없어서 시작할 때 경고가 하나 뜬다. `./gradlew check`가 로컬, pre-push, CI에서 돈다.
+- `GET /api/health` (T-10). 오류는 `ApiException`과 전역 처리기로 `ProblemDetail`, `/api` 응답은 `Cache-Control: no-store`.
 - `main`은 ruleset으로 보호한다. PR로만(squash) 합치고, CI가 통과해야 합칠 수 있다.
 
 ## 진행 중
 - 없음
 
 ## 다음
-1. T-10 `/api/health`. 이슈부터 만든다.
-2. T-14 설계서 고치기. T-11보다 먼저 한다.
+1. T-14 설계서 고치기. T-11보다 먼저 한다.
+2. T-11 로컬 DB와 스키마.
 
 ## 아직 확인 안 한 것
 - 실제 AI 호출은 아직 안 해 봤다. API 키 파일은 이 폴더에 없고, 호출할 때 직접 넣는다.

@@ -139,8 +139,8 @@ com.guna
 
 GitHub 무료 요금제의 비공개 저장소는 보호 브랜치를 쓸 수 없어서, `main` 보호를 다음으로 대신합니다.
 
-- `.claude/settings.json`에서 `git push`는 묻게 하고, `main`으로 푸시는 막습니다.
-- 로컬 pre-push 훅이 `main`으로의 푸시를 거부합니다.
+- `.claude/settings.json`에서 `git push`는 묻게 하고, `main`으로 푸시, 강제 푸시, `--no-verify`, 훅 폴더 설정 변경은 막습니다.
+- `.githooks/pre-push`가 `main`으로의 푸시를 거부하고, 푸시 전에 `./gradlew check`를 돌립니다. 처음 받은 뒤 `git config core.hooksPath .githooks`를 한 번 실행합니다.
 - 합치기 전에 `gh pr checks`로 CI가 통과했는지 확인합니다.
 - 유료 요금제로 올리면 보호 브랜치를 켭니다.
 
@@ -164,7 +164,8 @@ CI(`.github/workflows/ci.yml`)는 push와 PR마다 자바 25로 `./gradlew check
 - 한 번에 작업 하나만 맡깁니다.
 - 새 의존성 추가와 `build.gradle.kts` 수정은 먼저 묻게 합니다.
 - 테스트를 지우거나 건너뛰게 하지 않습니다.
-- `.env`와 운영 설정은 AI가 읽지 못하게 `.claude/settings.json`에서 막습니다.
+- `.env`는 AI가 읽거나 고치지 못하게 `.claude/settings.json`에서 막습니다. 셸 명령은 `.claude/hooks/block-env.sh`가 막는데, 명령 글자에 `.env`가 들어가기만 해도 막습니다. 문서에 `.env`를 적을 때는 파일 편집 도구를 씁니다.
+- `.claude/settings.json`, 훅 파일, `build.gradle.kts`는 AI가 고치기 전에 묻게 되어 있습니다.
 - AI는 운영 DB 접속 정보를 갖지 않고, 운영 DB에 직접 명령을 보내지 않습니다. 배포를 되돌리는 일은 사람이 합니다.
 - `prompts/interpret-prompt.md`는 사람이 바꿀 문장을 승인한 뒤에만 고칩니다. 고친 뒤 지시문 시험(T-35)을 돌립니다.
 - 사용자 글을 AI 코딩 도구 대화에 붙여 넣지 않습니다.

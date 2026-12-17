@@ -8,7 +8,13 @@ Java 25, Spring Boot 4.2, Gradle (Kotlin DSL), PostgreSQL, Flyway, Anthropic API
 
 ## 실행
 
-준비물: JDK 25, Docker
+준비물: JDK 25, Docker, jq (AI 코딩 도구의 훅이 씁니다. 없으면 훅이 모든 셸 명령을 막습니다)
+
+처음 받은 뒤 한 번, git이 저장소의 훅 폴더를 쓰도록 연결합니다. `main`으로 직접 푸시하는 것을 막고, 푸시 전에 `./gradlew check`를 돌립니다.
+
+```bash
+git config core.hooksPath .githooks
+```
 
 ```bash
 ./gradlew bootRun
@@ -32,6 +38,8 @@ src/test/                     테스트
 docs/                         기획 문서, 개발 규칙, 진행 상태
 compose.yaml                  로컬 Postgres
 CLAUDE.md                     AI 코딩 도구용 규칙
+.claude/                      AI 코딩 도구의 권한 설정과 훅
+.githooks/                    git 훅 (pre-push)
 ```
 
 ## 문서

@@ -33,6 +33,33 @@ public class SessionRepository {
         .update();
   }
 
+  /**
+   * B의 글을 넣고 {@code generating}으로 바꾼다. {@code waiting}이고 기한 안일 때만 바뀌므로, 동시에 두 번 와도 한 번만 바뀐다 (R-10).
+   *
+   * @return 바뀌었으면 새 {@code generation}, 아니면 빈 값
+   */
+  public Optional<Integer> submitB(
+      String id, String bName, String bText, Instant now, Instant viewUntil, long keepDays) {
+    return jdbc.sql(
+            """
+            UPDATE sessions
+            SET state = 'generating', b_name = :bName, b_text = :bText, b_submitted_at = :now,
+                generating_since = :now, generation = generation + 1,
+                expires_at = created_at + make_interval(days => :keepDays),
+                view_until = :viewUntil
+            WHERE id = :id AND state = 'waiting' AND view_until > :now
+            RETURNING generation
+            """)
+        .param("id", id)
+        .param("bName", bName)
+        .param("bText", bText)
+        .param("now", Timestamp.from(now))
+        .param("viewUntil", Timestamp.from(viewUntil))
+        .param("keepDays", Math.toIntExact(keepDays))
+        .query(Integer.class)
+        .optional();
+  }
+
   /** 링크가 열려 있는 세션을 읽는다. 기한이 지났으면 삭제 전이라도 없는 것으로 본다 (R-44, R-48). */
   public Optional<SessionRow> findOpen(String id, Instant now) {
     return jdbc.sql(

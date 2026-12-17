@@ -152,7 +152,7 @@ erDiagram
 | generation | 정수, 기본 0 | 생성을 시작할 때마다 1 올립니다. 결과를 저장할 때 이 값이 같은지 봐서, 늦게 끝난 이전 작업의 결과를 버립니다 (5.1, R-13) |
 | completed_at | 시각, 비어 있을 수 있음 | `done`이 된 때 |
 | expires_at | 시각 | 삭제 기한. 만들 때 `created_at + 3일`, B가 쓰면 `created_at + 90일`로 바꿉니다. (R-40, R-41) 일수는 설정 값입니다. |
-| view_until | 시각 | 링크가 열리는 기한. 만들 때 `created_at + 3일`, B가 쓰면 그때부터 7일로 바꿉니다. (R-48) |
+| view_until | 시각 | 링크가 열리는 기한. 만들 때 `created_at + 3일`, B가 쓰면 그때부터 7일, 답이 오면 그때부터 7일로 바꿉니다. (R-48) |
 
 - AI가 준 "글 부족" 사유 문장은 저장하지 않습니다. 화면에서 쓰지 않기 때문입니다 (S-06).
 
@@ -388,11 +388,13 @@ RETURNING generation;
 ```sql
 UPDATE sessions
 SET state = 'done', result_status = :resultStatus, a_feeling = :aFeeling, b_feeling = :bFeeling,
-    suggestion = :suggestion, completed_at = :now
-WHERE id = :id AND state = 'generating' AND generation = :generation;
+    suggestion = :suggestion, completed_at = :now, view_until = :resultUntil
+WHERE id = :id AND state = 'generating' AND generation = :generation AND view_until > :now;
 ```
 
-- `:generation`에는 A-03·A-04가 돌려받은 값을 넣습니다. 바뀐 줄이 0개면 결과를 버립니다. `error`로 바꿀 때도 같은 조건을 씁니다.
+- `:generation`에는 A-03·A-04가 돌려받은 값을 넣습니다. 바뀐 줄이 0개면 결과를 버립니다. `error`로 바꿀 때도 `state = 'generating' AND generation = :generation` 조건을 씁니다. 기한(`view_until`)은 보지 않습니다. 링크는 어차피 닫혀 있고, 멈춘 생성 복구(5.4)도 기한을 보지 않으므로 상태를 정리해 두는 쪽에 맞춥니다.
+- `view_until > :now`는 이미 닫힌 링크가 늦게 온 답으로 다시 열리지 않게 합니다 (R-44, R-48). 기한 직전에 다시 시도하고 기한이 지난 뒤 답이 오면 그 답은 버립니다.
+- `:resultUntil`은 `:now + guna.session.result-view`(7일)입니다. 분석 기간(`guna.session.analysis`)과 따로 바꿀 수 있게 설정을 나눕니다. 답이 늦게 와도 결과를 7일 볼 수 있게 기한을 다시 잡습니다 (R-48). `error`로 바꿀 때는 기한을 바꾸지 않습니다.
 - 시각을 같은지 비교하지 않고 정수를 비교합니다. 자바와 Postgres의 시각 정밀도가 달라 생기는 문제를 피하기 위해서입니다.
 
 ### 5.2 호출 내용

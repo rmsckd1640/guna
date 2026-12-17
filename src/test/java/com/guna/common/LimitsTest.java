@@ -35,10 +35,22 @@ class LimitsTest {
   @Test
   @DisplayName("세션 기한 설정이 없거나 0 이하이면 앱이 뜨지 않는다")
   void sessionWait() {
-    assertThatThrownBy(() -> new SessionLimits(null)).isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> new SessionLimits(Duration.ZERO))
-        .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> new SessionLimits(Duration.ofDays(-1)))
+    Duration day = Duration.ofDays(1);
+    for (Duration bad : new Duration[] {null, Duration.ZERO, Duration.ofDays(-1)}) {
+      assertThatThrownBy(() -> new SessionLimits(bad, day, day))
+          .isInstanceOf(IllegalArgumentException.class);
+      assertThatThrownBy(() -> new SessionLimits(day, bad, day))
+          .isInstanceOf(IllegalArgumentException.class);
+      assertThatThrownBy(() -> new SessionLimits(day, day, bad))
+          .isInstanceOf(IllegalArgumentException.class);
+    }
+  }
+
+  @Test
+  @DisplayName("보관 기간이 하루 단위가 아니면 앱이 뜨지 않는다")
+  void keepInDays() {
+    Duration day = Duration.ofDays(1);
+    assertThatThrownBy(() -> new SessionLimits(day, day, Duration.ofHours(36)))
         .isInstanceOf(IllegalArgumentException.class);
   }
 }

@@ -15,3 +15,5 @@ guna:
     body-max: 64KB
   session:
     wait-for-b: 3d
+    analysis: 7d
+    keep: 90d

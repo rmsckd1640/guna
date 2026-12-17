@@ -26,6 +26,12 @@ public class SessionController {
         sessions.create(request.name(), request.text(), request.relationText()));
   }
 
+  /** A-03. */
+  @PostMapping("/api/sessions/{id}/b")
+  SessionResponse submitB(@PathVariable String id, @RequestBody SubmitBRequest request) {
+    return sessions.submitB(id, request.name(), request.text());
+  }
+
   /** A-02. */
   @GetMapping("/api/sessions/{id}")
   SessionResponse get(@PathVariable String id) {

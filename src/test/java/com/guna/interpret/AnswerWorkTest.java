@@ -6,9 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.guna.FixedClockConfiguration;
 import com.guna.TestcontainersConfiguration;
 import com.guna.interpret.AiCallFailed.Kind;
-import com.guna.session.SessionLimits;
 import java.sql.Timestamp;
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
@@ -19,7 +17,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -44,14 +41,11 @@ class AnswerWorkTest {
   @Autowired AnswerJobs jobs;
   @Autowired ScriptedInterpreter ai;
   @Autowired AnswerStore store;
-  @Autowired AnswerRules rules;
-  @Autowired SessionLimits limits;
-  @Autowired Clock clock;
   @Autowired JdbcClient jdbc;
 
   @TestConfiguration(proxyBeanMethods = false)
   static class FakeAi {
-    // 셸에 키가 있으면 진짜 AI 빈도 생기므로, 둘 중 이것을 쓰게 한다.
+    // 앱이 만든 AI 빈(테스트에서는 예시 결과)이 늘 있으므로, 둘 중 이것을 쓰게 한다.
     @Bean
     @Primary
     ScriptedInterpreter scriptedInterpreter() {
@@ -329,18 +323,6 @@ class AnswerWorkTest {
     assertThat(row(id))
         .containsEntry("state", "error")
         .containsEntry("view_until", Timestamp.from(NOW));
-  }
-
-  @Test
-  @DisplayName("키가 없어 AI가 없으면 잠시 뒤 다시 할 오류다")
-  void noInterpreter() {
-    var none = new StaticListableBeanFactory().getBeanProvider(Interpreter.class);
-    var noAi = new AnswerWork(store, none, rules, limits, clock);
-    String id = generating(1, LONG_A, LONG_B);
-
-    noAi.run(id, 1);
-
-    assertThat(row(id)).containsEntry("state", "error").containsEntry("error_code", "temporary");
   }
 
   @Test

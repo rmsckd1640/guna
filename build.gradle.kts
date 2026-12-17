@@ -48,6 +48,8 @@ tasks.withType<org.springframework.boot.gradle.tasks.run.BootRun> {
 tasks.withType<Test> {
 	useJUnitPlatform()
 	systemProperty("spring.profiles.active", "local")
+	// 테스트의 앱은 셸에 키가 있어도 진짜 AI를 만들지 않는다.
+	systemProperty("guna.ai.api-key", "")
 }
 
 spotless {

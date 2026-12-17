@@ -2,6 +2,7 @@ package com.guna.session;
 
 import com.guna.common.ApiException;
 import com.guna.interpret.AnswerJobs;
+import com.guna.interpret.Interpreter;
 import java.time.Clock;
 import java.time.Instant;
 import org.springframework.http.HttpStatus;
@@ -26,6 +27,7 @@ public class SessionService {
   private final SessionLimits limits;
   private final Clock clock;
   private final AnswerJobs answers;
+  private final Interpreter ai;
 
   public SessionService(
       InputRules rules,
@@ -33,13 +35,15 @@ public class SessionService {
       SessionRepository sessions,
       SessionLimits limits,
       Clock clock,
-      AnswerJobs answers) {
+      AnswerJobs answers,
+      Interpreter ai) {
     this.rules = rules;
     this.ids = ids;
     this.sessions = sessions;
     this.limits = limits;
     this.clock = clock;
     this.answers = answers;
+    this.ai = ai;
   }
 
   /** A의 글로 세션을 만들고 번호를 돌려준다 (A-01). */
@@ -94,6 +98,6 @@ public class SessionService {
 
   /** 세션 상태를 읽는다 (A-02). */
   public SessionResponse get(String id) {
-    return SessionResponse.from(findOpen(id));
+    return SessionResponse.from(findOpen(id), ai.example());
   }
 }

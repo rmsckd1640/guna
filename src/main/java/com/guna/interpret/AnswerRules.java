@@ -8,10 +8,12 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *
  * @param minText 두 글 모두 공백을 뺀 글자가 이만큼은 있어야 AI를 부른다 (R-67)
  * @param regenerations 형식이 깨진 답을 다시 만드는 횟수
+ * @param exampleDelay 예시 결과 모드에서 답하기 전에 기다리는 시간 (설계서 9)
  * @param regenerateWithin 생성을 시작한 때부터 이 시간 안일 때만 다시 만든다. 다시 만들어도 멈춘 생성 복구(5분) 전에 끝나게 하기 위해서다.
  */
 @ConfigurationProperties("guna.answer")
-public record AnswerRules(int minText, int regenerations, Duration regenerateWithin) {
+public record AnswerRules(
+    int minText, int regenerations, Duration regenerateWithin, Duration exampleDelay) {
 
   // 설정이 빠지거나 틀리면 첫 요청이 아니라 앱이 뜰 때 실패하게 한다.
   public AnswerRules {
@@ -23,6 +25,9 @@ public record AnswerRules(int minText, int regenerations, Duration regenerateWit
     }
     if (regenerateWithin == null || regenerateWithin.isNegative()) {
       throw new IllegalArgumentException("guna.answer.regenerate-within은 0 이상이어야 합니다.");
+    }
+    if (exampleDelay == null || exampleDelay.isNegative()) {
+      throw new IllegalArgumentException("guna.answer.example-delay는 0 이상이어야 합니다.");
     }
   }
 }

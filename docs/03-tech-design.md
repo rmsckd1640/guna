@@ -15,7 +15,7 @@ flowchart TB
         screens["화면 파일"]
         api["API"]
         jobs["예약 작업"]
-        worker["답 만들기"]
+        worker["답 만들기 (가상 스레드)"]
     end
     db[("Postgres")]
     ai["Anthropic API"]
@@ -34,7 +34,8 @@ flowchart TB
 - 바깥: 오류 추적 도구, 외부 상태 확인, Anthropic 월 한도 설정
 - 개발: GitHub (main + 짧은 브랜치) → Actions (빌드·테스트) → 호스팅 자동 배포
 
-- 세션의 모든 상태는 DB에 있습니다. 서버 메모리에는 요청 횟수 제한의 카운터만 둡니다. 서버가 재시작되면 카운터가 초기화되어도 괜찮습니다.
+- 세션의 모든 상태는 DB에 있습니다. 서버 메모리에는 요청 횟수 제한의 카운터와 진행 중인 답 만들기 작업만 둡니다. 서버가 재시작되면 둘 다 사라져도 괜찮습니다. 카운터는 처음부터 다시 세고, 끊긴 작업은 세션이 `generating`으로 남아 멈춘 생성 복구(5.4)가 `error`로 바꿉니다.
+- local에서 API 키가 없으면 답 만들기는 Anthropic을 부르지 않고 예시 결과를 줍니다 (9장).
 - 화면은 지금의 `index.html`, `privacy.html`을 그대로 쓰고 스프링이 정적 파일로 내려줍니다. 기능 명세서 5번의 화면 쪽 차이만 고칩니다.
 - 두 화면은 지금 글꼴(Pretendard)을 외부 CDN에서 불러옵니다. 글꼴 파일을 서버에 함께 두는 것으로 가정합니다 (D-9).
 
@@ -60,14 +61,20 @@ sequenceDiagram
     S->>D: waiting이면 generating으로, generation +1 (한 문장, 바로 커밋)
     S->>W: 작업 넘김 (generation)
     S-->>B: generating
-    W->>D: 하루 상한 확인
-    alt 상한 안
+    alt 두 글 중 하나라도 공백을 뺀 글자가 10자 미만 (R-67)
+        W->>D: generation이 같을 때만 done(insufficient) 저장, llm_calls 없음
+    else 하루 상한에 닿음 (R-51)
+        W->>D: generation이 같을 때만 error(capacity) 저장, llm_calls 없음
+    else 그 밖
         W->>AI: 지시문 + 두 글 (트랜잭션 밖)
         AI-->>W: 정해진 형식의 답
         W->>D: llm_calls 한 줄 (부르면 늘)
+        opt 칸 안에 괄호·태그가 섞이는 등 형식이 깨졌고 시작한 지 2분 안 (5.3)
+            W->>AI: 한 번 더 부름
+            AI-->>W: 답
+            W->>D: llm_calls 한 줄
+        end
         W->>D: generation이 같을 때만 done 또는 error 저장
-    else 상한에 닿음
-        W->>D: generation이 같을 때만 error(capacity) 저장, llm_calls 없음
     end
     A->>S: A-02 상태 조회 (2~3초마다)
     S-->>A: 결과 (글은 넣지 않음)

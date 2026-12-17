@@ -23,7 +23,6 @@
       "Bash(git config core.hooksPath *)"
     ],
     "ask": [
-      "Bash(git push *)",
       "Edit(./.claude/settings.json)",
       "Edit(./.claude/hooks/**)",
       "Edit(./.githooks/**)",

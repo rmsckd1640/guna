@@ -8,21 +8,24 @@
 ## 1. 전체 구조
 
 ```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 70, "rankSpacing": 70, "padding": 20}}}%%
 flowchart TB
     browser["A·B의 브라우저<br/>index.html, privacy.html"]
     subgraph server["스프링 부트 서버 1대 (상시 실행)"]
+        direction TB
         screens["화면 파일<br/>/, /s/{id}, /privacy"]
-        api["API<br/>/api/sessions..., /api/health"]
+        api["API<br/>/api/sessions...<br/>/api/health"]
+        jobs["예약 작업<br/>삭제, 멈춘 생성 복구,<br/>하루 집계"]
         worker["답 만들기<br/>요청과 분리된 작업"]
-        jobs["예약 작업<br/>삭제, 멈춘 생성 복구, 하루 집계"]
     end
-    db[("Postgres<br/>sessions, feedback, llm_calls,<br/>access_logs, daily_stats")]
-    ai["Anthropic API<br/>지시문 + 두 글 → 정해진 형식의 답"]
-    browser -- HTTPS --> server
+    db[("Postgres<br/>sessions, feedback,<br/>llm_calls, access_logs,<br/>daily_stats")]
+    ai["Anthropic API<br/>지시문 + 두 글<br/>→ 정해진 형식의 답"]
+    browser -- HTTPS --> screens
+    browser -- HTTPS --> api
     api -- 작업 넘김 --> worker
     api --> db
-    worker --> db
     jobs --> db
+    worker --> db
     worker --> ai
     style server fill:none
 ```

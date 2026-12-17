@@ -52,6 +52,7 @@ com.guna
 | `.env.example` | 환경 변수 이름만 (값 없음) |
 | `.claude/settings.json` | AI가 읽지 못할 파일, 묻고 할 명령 |
 | `.github/workflows/ci.yml` | CI |
+| `.github/dependabot.yml` | Gradle 의존성과 Actions 버전 갱신 PR (주 1회) |
 | `docs/` | 기획 문서, 이 문서, `STATE.md`, `LOG.md` |
 
 ## 3. 코드 스타일
@@ -144,7 +145,7 @@ GitHub 무료 요금제의 비공개 저장소는 보호 브랜치를 쓸 수 �
 - 합치기 전에 `gh pr checks`로 CI가 통과했는지 확인합니다.
 - 유료 요금제로 올리면 보호 브랜치를 켭니다.
 
-CI(`.github/workflows/ci.yml`)는 push와 PR마다 자바 25로 `./gradlew check`를 돌립니다. Gradle 배포판은 `gradle-wrapper.properties`의 체크섬으로 확인하므로, Gradle을 올릴 때는 `./gradlew wrapper --gradle-version <버전> --gradle-distribution-sha256-sum <값>`으로 체크섬도 같이 바꿉니다.
+CI(`.github/workflows/ci.yml`)는 PR과 `main`에서 자바 25로 `./gradlew check`를 돌립니다. Gradle 캐시는 `main`에서만 저장되고 PR은 그것을 읽으므로, `main` 실행을 빼지 않고 중간에 취소하지도 않습니다. 실패하면 `build/reports/`를 결과물로 올립니다. Gradle 배포판은 `gradle-wrapper.properties`의 체크섬으로 확인하므로, Gradle을 올릴 때는 `./gradlew wrapper --gradle-version <버전> --gradle-distribution-sha256-sum <값>`으로 체크섬도 같이 바꿉니다. CD는 서버를 정한 뒤(D-2) 배포 작업에서 붙입니다. 그때부터 `main`에 합치는 것이 곧 배포입니다.
 
 세션 기록은 두 파일로 잇습니다.
 

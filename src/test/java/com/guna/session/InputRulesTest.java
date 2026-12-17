@@ -152,6 +152,7 @@ class InputRulesTest {
       assertThat(rules.name("민\r\n수", "A")).isEqualTo("민수");
       assertThat(rules.name("민\t수", "A")).isEqualTo("민수");
       assertThat(rules.name("민\u2028수", "A")).isEqualTo("민수");
+      assertThat(rules.name("민\u0085수", "A")).isEqualTo("민수");
     }
 
     @ParameterizedTest

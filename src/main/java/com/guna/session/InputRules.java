@@ -17,8 +17,8 @@ public class InputRules {
 
   private static final Pattern STATEMENT_TAG =
       Pattern.compile("</?[ab]_statement>", Pattern.CASE_INSENSITIVE);
-  // 줄바꿈(화면이 줄 끝으로 보는 LF, CR, U+2028, U+2029), 탭, 꺾쇠 (R-02)
-  private static final Pattern NAME_DROP = Pattern.compile("[\\r\\n\\u2028\\u2029\\t<>]");
+  // 줄바꿈(LF, CR, U+2028, U+2029, 화면에서 줄바꿈처럼 보일 수 있는 U+0085), 탭, 꺾쇠 (R-02)
+  private static final Pattern NAME_DROP = Pattern.compile("[\\r\\n\\u2028\\u2029\\u0085\\t<>]");
   // 화면(JS trim)과 같은 공백: 유니코드 공백 문자, 탭 등, 줄 끝, BOM.
   private static final String JS_SPACE = "\\p{Zs}\\t\\n\\u000B\\f\\r\\u2028\\u2029\\uFEFF";
   private static final Pattern SPACES = Pattern.compile("[" + JS_SPACE + "]+");

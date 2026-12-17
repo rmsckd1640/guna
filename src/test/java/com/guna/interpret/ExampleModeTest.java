@@ -35,9 +35,10 @@ class ExampleModeTest {
   @DisplayName("기다리는 동안은 만드는 중이고, 그 뒤 두 이름이 든 예시 결과와 mock이 나온다")
   void exampleResult() throws Exception {
     String id = create("민준", "약속에 늦어서 많이 서운했어요");
-    submitB(id, "지수", "일이 늦게 끝나서 어쩔 수 없었어요");
+    JsonNode submitted = submitB(id, "지수", "일이 늦게 끝나서 어쩔 수 없었어요");
 
-    assertThat(get(id).get("state").asString()).isEqualTo("generating");
+    // 제출 응답은 상태를 바꾼 직후에 만들어지므로 지연과 상관없이 만드는 중이다.
+    assertThat(submitted.get("state").asString()).isEqualTo("generating");
     JsonNode done = waitUntilDone(id);
 
     assertThat(done.get("mock").asBoolean()).isTrue();
@@ -65,10 +66,11 @@ class ExampleModeTest {
     return json.readTree(res.body()).get("id").asString();
   }
 
-  private void submitB(String id, String name, String text) throws Exception {
+  private JsonNode submitB(String id, String name, String text) throws Exception {
     String body = json.writeValueAsString(java.util.Map.of("name", name, "text", text));
     var res = http.send(post("/api/sessions/" + id + "/b", body), BodyHandlers.ofString());
     assertThat(res.statusCode()).isEqualTo(200);
+    return json.readTree(res.body());
   }
 
   private JsonNode waitUntilDone(String id) throws Exception {

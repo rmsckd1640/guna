@@ -6,8 +6,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 public class GunaApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(GunaApplication.class, args);
-	}
-
+  public static void main(String[] args) {
+    SpringApplication.run(GunaApplication.class, args);
+  }
 }

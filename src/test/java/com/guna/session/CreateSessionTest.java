@@ -2,6 +2,7 @@ package com.guna.session;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.guna.FixedClockConfiguration;
 import com.guna.TestcontainersConfiguration;
 import java.io.IOException;
 import java.net.URI;
@@ -9,10 +10,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -23,29 +22,17 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-@Import({TestcontainersConfiguration.class, CreateSessionTest.FixedClock.class})
+@Import({TestcontainersConfiguration.class, FixedClockConfiguration.class})
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 class CreateSessionTest {
 
-  static final Instant NOW = Instant.parse("2026-12-17T03:00:00Z");
-
-  @TestConfiguration(proxyBeanMethods = false)
-  static class FixedClock {
-    @Bean
-    @Primary
-    Clock fixedClock() {
-      return Clock.fixed(NOW, ZoneOffset.UTC);
-    }
-  }
+  static final Instant NOW = FixedClockConfiguration.NOW;
 
   @LocalServerPort int port;
   @Autowired JdbcClient jdbc;

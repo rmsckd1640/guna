@@ -248,6 +248,18 @@ class AnthropicInterpreterTest {
   }
 
   @Test
+  @DisplayName("호출 기록의 모델은 설정 값, 지시문 버전은 지시문 파일 SHA-256의 앞 8자다 (설계서 3.3)")
+  void modelAndPromptVersion() throws Exception {
+    byte[] hash =
+        java.security.MessageDigest.getInstance("SHA-256")
+            .digest(prompt().getBytes(StandardCharsets.UTF_8));
+    assertThat(interpreter.model()).isEqualTo("claude-sonnet-5-5");
+    assertThat(interpreter.promptVersion())
+        .isEqualTo(java.util.HexFormat.of().formatHex(hash).substring(0, 8));
+    assertThat(AnthropicInterpreter.version("다른 지시문")).isNotEqualTo(interpreter.promptVersion());
+  }
+
+  @Test
   @DisplayName("키가 없으면 만들지 않는다")
   void needsKey() {
     var noKey =

@@ -56,7 +56,7 @@ class SchemaTest {
           sessions    | error_code    | temporary capacity
           feedback    | who           | a b
           feedback    | answer        | yes no
-          llm_calls   | outcome       | ok insufficient refusal error
+          llm_calls   | outcome       | ok insufficient refusal format_error error
           """)
   @DisplayName("값이 정해진 칸은 정해진 값만 받는다")
   void checkConstraints(String table, String column, String allowed) {

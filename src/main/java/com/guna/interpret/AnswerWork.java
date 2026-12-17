@@ -21,14 +21,21 @@ class AnswerWork {
   private static final Logger log = LoggerFactory.getLogger(AnswerWork.class);
 
   private final AnswerStore store;
+  private final CallLog calls;
   private final Interpreter ai;
   private final AnswerRules rules;
   private final SessionLimits limits;
   private final Clock clock;
 
   AnswerWork(
-      AnswerStore store, Interpreter ai, AnswerRules rules, SessionLimits limits, Clock clock) {
+      AnswerStore store,
+      CallLog calls,
+      Interpreter ai,
+      AnswerRules rules,
+      SessionLimits limits,
+      Clock clock) {
     this.store = store;
+    this.calls = calls;
     this.ai = ai;
     this.rules = rules;
     this.limits = limits;
@@ -61,10 +68,12 @@ class AnswerWork {
     Statements statements = new Statements(job.aName(), job.aText(), job.bName(), job.bText());
     int regenerated = 0;
     while (true) {
+      long started = System.nanoTime();
       AiReply reply;
       try {
         reply = ai.interpret(statements);
       } catch (AiCallFailed e) {
+        record(id, null, started, "error");
         log.warn(
             "AI 호출 실패: session={} generation={} kind={} status={} cause={}",
             id,
@@ -74,28 +83,33 @@ class AnswerWork {
             e.causeClass());
         fail(id, generation, e.kind());
         return;
+      } catch (RuntimeException e) {
+        // 부른 뒤 응답을 읽다 실패했을 수 있다. 돈이 나갔을 수 있으므로 기록은 남기고, 처리는 run()에 맡긴다.
+        record(id, null, started, "error");
+        throw e;
       }
+      String outcome = outcome(reply);
+      record(id, reply, started, outcome);
       log.info(
-          "AI 답: session={} generation={} stop={} formatFailed={} in={} out={} took={}ms",
+          "AI 답: session={} generation={} stop={} outcome={} in={} out={} took={}ms",
           id,
           generation,
           reply.stopReason(),
-          reply.formatFailed(),
+          outcome,
           reply.inputTokens(),
           reply.outputTokens(),
           reply.took().toMillis());
-      switch (reply.stopReason()) {
+      switch (outcome) {
+        case "ok", "insufficient" -> {
+          save(id, generation, outcome, reply.answer(), outcome);
+          return;
+        }
         case "refusal" -> {
           // 거절도 글 부족과 같은 화면이다 (S-06).
           save(id, generation, "insufficient", null, "refusal");
           return;
         }
-        case "end_turn" -> {
-          if (!reply.formatFailed() && AnswerCheck.wellFormed(reply.answer())) {
-            String status = AnswerCheck.status(reply.answer());
-            save(id, generation, status, reply.answer(), status);
-            return;
-          }
+        case "format_error" -> {
           if (regenerated < rules.regenerations() && withinRegenerateTime(job)) {
             regenerated++;
             log.warn("형식이 깨져 다시 만듦: session={} generation={}", id, generation);
@@ -111,6 +125,47 @@ class AnswerWork {
           return;
         }
       }
+    }
+  }
+
+  /** 호출 하나의 결과. {@code llm_calls.outcome}에 그대로 들어간다 (설계서 3.3, 5.3). */
+  private static String outcome(AiReply reply) {
+    return switch (reply.stopReason()) {
+      case "refusal" -> "refusal";
+      case "end_turn" ->
+          !reply.formatFailed() && AnswerCheck.wellFormed(reply.answer())
+              ? AnswerCheck.status(reply.answer())
+              : "format_error";
+      default -> "error";
+    };
+  }
+
+  /**
+   * 실제로 부른 호출을 기록한다 (R-70). 예시 결과 모드는 부른 것이 아니라 남기지 않는다. 기록이 실패해도 답 저장은 막지 않는다.
+   *
+   * @param reply 응답을 받지 못했으면 {@code null}
+   */
+  private void record(String id, AiReply reply, long startedNanos, String outcome) {
+    if (ai.example()) {
+      return;
+    }
+    long latencyMs = (System.nanoTime() - startedNanos) / 1_000_000;
+    try {
+      calls.add(
+          new CallLog.Call(
+              id,
+              ai.model(),
+              ai.promptVersion(),
+              reply == null ? null : reply.inputTokens(),
+              reply == null ? null : reply.outputTokens(),
+              reply == null ? null : reply.cacheReadTokens(),
+              reply == null ? null : reply.cacheWriteTokens(),
+              latencyMs,
+              reply == null ? null : reply.stopReason(),
+              outcome,
+              clock.instant()));
+    } catch (RuntimeException e) {
+      log.error("호출 기록 실패: session={} cause={}", id, e.getClass().getName());
     }
   }
 

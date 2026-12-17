@@ -15,7 +15,7 @@ flowchart TB
         screens["화면 파일"]
         api["API"]
         jobs["예약 작업"]
-        worker["답 만들기"]
+        worker["답 만들기 (가상 스레드)"]
     end
     db[("Postgres")]
     ai["Anthropic API"]
@@ -34,7 +34,8 @@ flowchart TB
 - 바깥: 오류 추적 도구, 외부 상태 확인, Anthropic 월 한도 설정
 - 개발: GitHub (main + 짧은 브랜치) → Actions (빌드·테스트) → 호스팅 자동 배포
 
-- 세션의 모든 상태는 DB에 있습니다. 서버 메모리에는 요청 횟수 제한의 카운터만 둡니다. 서버가 재시작되면 카운터가 초기화되어도 괜찮습니다.
+- 세션의 모든 상태는 DB에 있습니다. 서버 메모리에는 요청 횟수 제한의 카운터와 진행 중인 답 만들기 작업만 둡니다. 서버가 재시작되면 둘 다 사라져도 괜찮습니다. 카운터는 처음부터 다시 세고, 끊긴 작업은 세션이 `generating`으로 남아 멈춘 생성 복구(5.4)가 `error`로 바꿉니다.
+- local에서 API 키가 없으면 답 만들기는 Anthropic을 부르지 않고 예시 결과를 줍니다 (9장).
 - 화면은 지금의 `index.html`, `privacy.html`을 그대로 쓰고 스프링이 정적 파일로 내려줍니다. 기능 명세서 5번의 화면 쪽 차이만 고칩니다.
 - 두 화면은 지금 글꼴(Pretendard)을 외부 CDN에서 불러옵니다. 글꼴 파일을 서버에 함께 두는 것으로 가정합니다 (D-9).
 
@@ -60,14 +61,20 @@ sequenceDiagram
     S->>D: waiting이면 generating으로, generation +1 (한 문장, 바로 커밋)
     S->>W: 작업 넘김 (generation)
     S-->>B: generating
-    W->>D: 하루 상한 확인
-    alt 상한 안
+    alt 두 글 중 하나라도 공백을 뺀 글자가 10자 미만 (R-67)
+        W->>D: generation이 같을 때만 done(insufficient) 저장, llm_calls 없음
+    else 하루 상한에 닿음 (R-51)
+        W->>D: generation이 같을 때만 error(capacity) 저장, llm_calls 없음
+    else 그 밖
         W->>AI: 지시문 + 두 글 (트랜잭션 밖)
         AI-->>W: 정해진 형식의 답
         W->>D: llm_calls 한 줄 (부르면 늘)
+        opt 칸 안에 괄호·태그가 섞이는 등 형식이 깨졌고 시작한 지 2분 안 (5.3)
+            W->>AI: 한 번 더 부름
+            AI-->>W: 답
+            W->>D: llm_calls 한 줄
+        end
         W->>D: generation이 같을 때만 done 또는 error 저장
-    else 상한에 닿음
-        W->>D: generation이 같을 때만 error(capacity) 저장, llm_calls 없음
     end
     A->>S: A-02 상태 조회 (2~3초마다)
     S-->>A: 결과 (글은 넣지 않음)
@@ -178,15 +185,18 @@ erDiagram
 | id | identity, 기본 키 | |
 | session_id | text | 외래 키를 걸지 않습니다. |
 | model | text | 호출한 모델 이름 |
-| prompt_version | text | 지시문 파일 내용의 해시 앞 8자 |
+| prompt_version | text | 지시문 파일 내용의 SHA-256 앞 8자. 지시문을 고치면 바뀝니다. |
 | input_tokens, output_tokens | 정수, 비어 있을 수 있음 | 응답을 받지 못한 호출(연결 오류 등)은 비워 둡니다. 0과 "모름"을 구분하기 위해서입니다. |
 | cache_read_tokens, cache_write_tokens | 정수, 비어 있을 수 있음 | 위와 같습니다. |
 | latency_ms | 정수 | 걸린 시간 |
 | stop_reason | text, 비어 있을 수 있음 | 종료 사유. 응답을 받지 못했으면 비어 있음 |
-| outcome | text | `ok`, `insufficient`, `refusal`, `error` |
+| outcome | text | `ok`, `insufficient`, `refusal`, `format_error`, `error`. `format_error`는 5.3의 형식 실패(칸 안의 괄호·태그, 깨진 JSON, 정해진 값이 아닌 `status`)이고, `error`는 그 밖의 실패(응답을 받지 못함, 길이 초과 등)입니다. `format_error`는 V2에서 더했습니다. |
 | created_at | 시각 | |
 
-- 실제로 Anthropic을 부른 경우에만 한 줄을 남깁니다. 하루 상한에 걸려 부르지 않은 경우는 남기지 않습니다.
+- 실제로 Anthropic을 부른 경우에만 한 줄을 남깁니다. 하루 상한에 걸려 부르지 않은 경우, 짧은 글(R-67), 예시 결과 모드(9장)는 남기지 않습니다.
+- 다시 만들기(5.3)도 한 번 부른 것이므로 한 줄을 따로 남깁니다. 그래서 다시 만들기 전의 형식 실패도 셀 수 있습니다.
+- `latency_ms`는 SDK의 재시도와 그 사이 대기를 포함한, 한 번 부르기의 전체 시간입니다.
+- 기록을 남기지 못해도 답 저장은 막지 않습니다. 로그에 예외 클래스 이름만 남깁니다.
 
 ### 3.4 access_logs
 
@@ -230,7 +240,7 @@ erDiagram
 
 ### 3.7 제약과 인덱스
 
-V1 스키마에 함께 넣습니다. 한 번 적용한 Flyway 파일은 고치지 않으므로 처음부터 넣습니다.
+V1 스키마에 함께 넣습니다. 한 번 적용한 Flyway 파일은 고치지 않으므로 처음부터 넣습니다. 나중에 바꾼 것은 새 파일로 둡니다 (V2: `llm_calls.outcome`에 `format_error`).
 
 - 자동 증가 기본 키는 `GENERATED ALWAYS AS IDENTITY`로 만듭니다. `serial`은 쓰지 않습니다.
 - 값이 정해진 칸은 `CHECK (칸 IN (...))`로 막습니다. Postgres `enum` 타입은 값을 빼거나 바꾸기 번거로워서 쓰지 않습니다.
@@ -382,7 +392,7 @@ RETURNING generation;
    - AI 호출은 트랜잭션 밖에서 합니다. 호출이 길어도 DB 연결을 잡고 있지 않게 하기 위해서입니다.
 2. 작업은 먼저 두 글의 길이를 봅니다. 하나라도 모든 공백을 뺀 글자가 10자 미만이면 AI를 부르지 않고 `done`(`insufficient`)로 끝냅니다 (R-67). 다음으로 하루 상한을 확인합니다 (R-51). 닿았으면 `error`(`capacity`)로 끝냅니다.
 3. Anthropic API를 부릅니다.
-4. 결과에 따라 세션을 고치고 `llm_calls`에 한 줄을 남깁니다.
+4. 부를 때마다(다시 만들기 포함) `llm_calls`에 한 줄을 남기고(3.3), 결과에 따라 세션을 고칩니다.
 
 결과를 저장할 때도 조건을 붙입니다. 멈춘 생성 복구(5.4) 뒤에 다시 시도한 경우, 늦게 끝난 이전 작업이 새 결과를 덮어쓰면 안 되기 때문입니다 (R-13).
 

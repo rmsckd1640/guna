@@ -3,9 +3,10 @@
 마지막으로 고친 날: 2026-12-18
 
 ## 되는 것
-- 초기 설정 끝 (T-01, 02, 04~07, 12). DB 스키마는 `V1__create_tables.sql` (T-11). `./gradlew check`가 로컬, pre-push, CI에서 돈다.
+- 초기 설정 끝 (T-01, 02, 04~07, 12). DB 스키마는 `V1__create_tables.sql` (T-11), `V2__llm_calls_format_error.sql` (T-33). `./gradlew check`가 로컬, pre-push, CI에서 돈다.
 - `GET /api/health` (T-10). 오류는 `ApiException`과 전역 처리기로 `ProblemDetail`.
 - 결과 처리 (T-31). B가 글을 내거나 다시 시도하면 `ExecutorAnswerJobs`가 가상 스레드에서 `AnswerWork`를 돌린다. 짧은 글(R-67)은 AI 없이 글 부족, 형식이 깨진 답은 시작 2분 안이면 1번 다시 만든다. 오류는 상태 코드로 `temporary`·`capacity`로 나눈다 (설계서 5.3). 저장은 같은 `generation`일 때만, 결과 기한은 답이 온 때부터 7일.
+- 호출 기록 (T-33). 실제로 부를 때마다(다시 만들기 포함) `llm_calls`에 한 줄. 형식 실패는 `format_error`로 따로 남는다 (V2). 응답을 못 받은 호출은 토큰이 비어 있다. 예시 결과 모드와 짧은 글은 남기지 않는다.
 - 예시 결과 모드 (T-32). 어떤 AI를 쓸지는 `AiConfig` 한 곳에서 정한다. 키가 있으면 실제 호출, 키가 없고 local(prod 아님)이면 `ExampleInterpreter`가 1.8초 뒤 고정 문장을 준다. 그 밖에는 앱이 뜨지 않는다. 예시 결과 모드면 A-02 응답에 `"mock": true`가 붙는다. 테스트의 앱은 셸에 키가 있어도 키 없이 뜬다 (`build.gradle.kts`).
 - Anthropic 호출 `AnthropicInterpreter` (T-30). `bootRun`과 `test`는 `local`을 고른다. 실제 호출 시간 재기는 `GUNA_REAL_CALL=1`일 때만 도는 `RealCallTimingTest`로 한다.
 - 응답 저장 `POST /api/sessions/{id}/feedback` (T-25). 같은 사람이 다시 보내면 고친다.
@@ -21,10 +22,10 @@
 - 없음
 
 ## 다음
-1. T-33 호출 기록. 호출마다 `llm_calls`에 한 줄을 남기고, 형식 실패를 따로 센다.
+1. T-34 멈춘 생성 복구. 5분 넘은 `generating`을 `error`로 바꾸고, 실행기를 부트의 것으로 바꿔 꺼질 때 도는 작업을 기다린다.
 
 ## 아직 확인 안 한 것
-- 하루 상한(R-51)은 아직 보지 않는다 (T-43). 호출 기록(`llm_calls`)도 아직 남기지 않는다 (T-33). 그때까지 결과와 형식 실패는 로그로만 본다.
+- 하루 상한(R-51)은 아직 보지 않는다 (T-43).
 - `capacity` 오류를 운영자에게 알리는 도구가 없다 (D-17). 지금은 경고 로그뿐이다.
 - 멈춘 생성 복구(T-34)가 아직 없다. 저장하지 못하고 끝난 작업(앱이 꺼짐, 기한이 지난 뒤 온 답)은 `generating`에 남는다.
 - 실제 호출은 지어낸 사례 3건만 해 봤다 (설계서 5.2의 측정). 칸 안에 괄호와 영어 문장이 섞인 것이 1건 있었고, 얼마나 자주 생기는지는 모른다 (T-35). 제한 시간 30초도 실제 긴 글로 다시 재 본다.

@@ -8,7 +8,6 @@ import java.time.Instant;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
 
 /**
@@ -22,19 +21,15 @@ class AnswerWork {
   private static final Logger log = LoggerFactory.getLogger(AnswerWork.class);
 
   private final AnswerStore store;
-  private final ObjectProvider<Interpreter> interpreter;
+  private final Interpreter ai;
   private final AnswerRules rules;
   private final SessionLimits limits;
   private final Clock clock;
 
   AnswerWork(
-      AnswerStore store,
-      ObjectProvider<Interpreter> interpreter,
-      AnswerRules rules,
-      SessionLimits limits,
-      Clock clock) {
+      AnswerStore store, Interpreter ai, AnswerRules rules, SessionLimits limits, Clock clock) {
     this.store = store;
-    this.interpreter = interpreter;
+    this.ai = ai;
     this.rules = rules;
     this.limits = limits;
     this.clock = clock;
@@ -61,13 +56,6 @@ class AnswerWork {
     if (InputRules.nonSpaceLength(job.aText()) < rules.minText()
         || InputRules.nonSpaceLength(job.bText()) < rules.minText()) {
       save(id, generation, "insufficient", null, "short");
-      return;
-    }
-    Interpreter ai = interpreter.getIfAvailable();
-    if (ai == null) {
-      // 키가 없는 local. 예시 결과 모드(T-32) 전까지는 오류로 둔다.
-      log.warn("AI 키가 없어 답을 만들지 않음: session={}", id);
-      fail(id, generation, Kind.TEMPORARY);
       return;
     }
     Statements statements = new Statements(job.aName(), job.aText(), job.bName(), job.bText());

@@ -49,11 +49,13 @@ class AnswerCheckTest {
   @DisplayName("답 만들기 설정이 틀리면 앱이 뜨지 않는다")
   void badRules() {
     Duration two = Duration.ofMinutes(2);
-    assertThatThrownBy(() -> new AnswerRules(0, 1, two))
+    assertThatThrownBy(() -> new AnswerRules(0, 1, two, two))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> new AnswerRules(10, -1, two))
+    assertThatThrownBy(() -> new AnswerRules(10, -1, two, two))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> new AnswerRules(10, 1, null))
+    assertThatThrownBy(() -> new AnswerRules(10, 1, null, two))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new AnswerRules(10, 1, two, Duration.ofSeconds(-1)))
         .isInstanceOf(IllegalArgumentException.class);
   }
 

@@ -34,3 +34,5 @@ guna:
     # 답에 괄호·태그가 섞이는 등 형식이 깨지면 다시 만드는 횟수와, 처음 시작한 때부터 다시 만들 수 있는 시간 (설계서 5.3).
     regenerations: 1
     regenerate-within: 2m
+    # 키가 없는 local의 예시 결과가 답하기 전에 기다리는 시간 (설계서 9)
+    example-delay: 1800ms

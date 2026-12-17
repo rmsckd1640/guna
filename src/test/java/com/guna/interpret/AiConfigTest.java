@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Configuration;
 class AiConfigTest {
 
   @Configuration(proxyBeanMethods = false)
-  @EnableConfigurationProperties(AiProperties.class)
+  @EnableConfigurationProperties({AiProperties.class, AnswerRules.class})
   static class Props {}
 
   private final ApplicationContextRunner runner =
@@ -24,24 +24,32 @@ class AiConfigTest {
               "guna.ai.timeout=60s",
               "guna.ai.max-retries=2",
               "guna.ai.max-tokens=16000",
-              "guna.ai.effort=medium");
+              "guna.ai.effort=medium",
+              "guna.answer.min-text=10",
+              "guna.answer.regenerations=1",
+              "guna.answer.regenerate-within=2m",
+              "guna.answer.example-delay=0s");
 
   @Test
   @DisplayName("키가 있으면 호출 객체를 만든다")
   void withKey() {
     runner
         .withPropertyValues("guna.ai.api-key=test-key")
-        .run(context -> assertThat(context).hasSingleBean(AnthropicInterpreter.class));
+        .run(context -> {
+          assertThat(context).hasSingleBean(Interpreter.class);
+          assertThat(context.getBean(Interpreter.class)).isInstanceOf(AnthropicInterpreter.class);
+        });
   }
 
   @Test
-  @DisplayName("local에서 키가 없으면 호출 객체 없이 뜬다")
+  @DisplayName("local에서 키가 없으면 예시 결과를 주는 객체로 뜬다")
   void withoutKeyLocal() {
     runner
         .withPropertyValues("guna.ai.api-key=", "spring.profiles.active=local")
         .run(context -> {
           assertThat(context).hasNotFailed();
-          assertThat(context).doesNotHaveBean(AnthropicInterpreter.class);
+          assertThat(context.getBean(Interpreter.class)).isInstanceOf(ExampleInterpreter.class);
+          assertThat(context.getBean(Interpreter.class).example()).isTrue();
         });
   }
 

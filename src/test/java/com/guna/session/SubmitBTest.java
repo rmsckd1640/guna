@@ -58,7 +58,8 @@ class SubmitBTest {
     assertThat(res.statusCode()).isEqualTo(200);
     JsonNode body = json.readTree(res.body());
     assertThat(body.propertyNames())
-        .containsExactly("id", "state", "aName", "bName", "error", "result");
+        // 테스트에는 키가 없어 예시 결과 모드라 mock이 붙는다 (설계서 9).
+        .containsExactly("id", "state", "aName", "bName", "error", "result", "mock");
     assertThat(body.get("state").asString()).isEqualTo("generating");
     assertThat(body.get("aName").asString()).isEqualTo("민수");
     assertThat(body.get("bName").asString()).isEqualTo("지영");

@@ -69,7 +69,7 @@ com.guna
 - 주소는 `/api/`로 시작하고 설계서 4장에 적힌 것만 씁니다.
 - JSON 이름은 camelCase입니다 (`aName`, `bName`).
 - 성공 응답은 설계서 4.2의 모양을 그대로 씁니다. 감싸는 껍데기(`{ "data": ... }`)를 두지 않습니다. 성공과 실패는 HTTP 상태 코드로 나눕니다.
-- 응답 record의 칸은 항상 보내고, 값이 없으면 `null`입니다. 예외로 `mock`은 local 환경에서만 넣습니다.
+- 응답 record의 칸은 항상 보내고, 값이 없으면 `null`입니다. 예외로 `mock`은 예시 결과 모드(local에서 키가 없을 때)에만 넣습니다.
 - 시각을 API에 넣게 되면 ISO 8601 UTC(`2026-12-17T00:00:00Z`, `Instant`)로 보냅니다. 지금 API에는 시각 칸이 없습니다.
 - 오류 응답은 항상 RFC 9457 `ProblemDetail`(`Content-Type: application/problem+json`)입니다. 한국어 문장은 `detail`에 넣고, 화면은 `detail`만 읽습니다.
   - 문장은 명세서 1.7과 S-11에서 가져옵니다.
@@ -123,6 +123,7 @@ com.guna
 - 입력 다듬기, 결과 처리 같은 규칙은 단위 테스트로 확인합니다.
 - DB가 걸린 동작은 `@SpringBootTest`와 Testcontainers로 실제 PostgreSQL에 붙여 확인합니다. DB를 가짜로 바꾸지 않습니다. 로컬과 CI 모두 Docker가 필요합니다.
 - AI 호출은 테스트에서 가짜로 바꿉니다. 실제 호출 시험(설계서 10의 지시문 시험)은 따로 돌리고 CI에서는 돌리지 않습니다.
+- 테스트의 앱은 키 없이 뜹니다. `build.gradle.kts`가 `guna.ai.api-key`를 빈 값으로 고정하므로, 셸에 키가 있어도 테스트 결과가 같습니다. 그래서 테스트 안의 앱은 예시 결과 모드이고, 응답에 `mock`이 붙습니다.
 - 모든 API에 공통으로 확인하는 것이 네 가지 있습니다.
   1. 오류 응답 모양: 알 수 없는 주소 404, 405, 깨진 JSON, 64KB 초과, 429가 모두 `ProblemDetail`이고 `detail`이 한국어 문장이다.
   2. 어떤 응답에도 `text`(글)와 `relation`(관계)이 없다 (R-20, R-24).

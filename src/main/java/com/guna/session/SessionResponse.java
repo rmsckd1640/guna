@@ -1,13 +1,22 @@
 package com.guna.session;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 /**
  * A-02 응답 (설계서 4.2). 칸은 항상 보내고 값이 없으면 {@code null}이다. 글, 한 줄, 관계는 넣지 않는다 (R-20, R-21, R-24).
  *
  * @param error {@code state}가 {@code error}일 때 화면에 보여 줄 문장 (S-07)
  * @param result {@code state}가 {@code done}일 때의 답
+ * @param mock 예시 결과 모드면 {@code true}. 아니면 칸을 넣지 않는다 (설계서 4.2)
  */
 public record SessionResponse(
-    String id, String state, String aName, String bName, String error, Result result) {
+    String id,
+    String state,
+    String aName,
+    String bName,
+    String error,
+    Result result,
+    @JsonInclude(JsonInclude.Include.NON_NULL) Boolean mock) {
 
   /** 일시적인 문제 (S-07). */
   public static final String TEMPORARY = "잠시 뒤 다시 시도해주세요. 두 사람의 글은 그대로 있어요.";
@@ -21,9 +30,15 @@ public record SessionResponse(
   /** 한 사람의 마음. */
   public record Feeling(String feeling) {}
 
-  static SessionResponse from(SessionRow row) {
+  static SessionResponse from(SessionRow row, boolean example) {
     return new SessionResponse(
-        row.id(), row.state(), row.aName(), row.bName(), error(row), result(row));
+        row.id(),
+        row.state(),
+        row.aName(),
+        row.bName(),
+        error(row),
+        result(row),
+        example ? Boolean.TRUE : null);
   }
 
   private static String error(SessionRow row) {

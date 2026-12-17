@@ -1,0 +1,28 @@
+package com.guna.interpret;
+
+import java.time.Duration;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+
+/**
+ * 답 만들기 규칙 (설계서 5.1, 5.3).
+ *
+ * @param minText 두 글 모두 공백을 뺀 글자가 이만큼은 있어야 AI를 부른다 (R-67)
+ * @param regenerations 형식이 깨진 답을 다시 만드는 횟수
+ * @param regenerateWithin 생성을 시작한 때부터 이 시간 안일 때만 다시 만든다. 다시 만들어도 멈춘 생성 복구(5분) 전에 끝나게 하기 위해서다.
+ */
+@ConfigurationProperties("guna.answer")
+public record AnswerRules(int minText, int regenerations, Duration regenerateWithin) {
+
+  // 설정이 빠지거나 틀리면 첫 요청이 아니라 앱이 뜰 때 실패하게 한다.
+  public AnswerRules {
+    if (minText <= 0) {
+      throw new IllegalArgumentException("guna.answer.min-text는 0보다 커야 합니다.");
+    }
+    if (regenerations < 0) {
+      throw new IllegalArgumentException("guna.answer.regenerations는 0 이상이어야 합니다.");
+    }
+    if (regenerateWithin == null || regenerateWithin.isNegative()) {
+      throw new IllegalArgumentException("guna.answer.regenerate-within은 0 이상이어야 합니다.");
+    }
+  }
+}

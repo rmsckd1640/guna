@@ -81,6 +81,11 @@ public class InputRules {
   /** 다듬은 별칭과 글. */
   public record Statement(String name, String text) {}
 
+  /** 가운데를 포함한 모든 공백(R-01과 같은 기준)을 뺀 글자 수 (R-67). */
+  public static int nonSpaceLength(String text) {
+    return SPACES.matcher(text).replaceAll("").length();
+  }
+
   /** 앞뒤 공백을 화면의 {@code trim()}과 같게 뺀다. */
   static String trim(String s) {
     int start = 0;

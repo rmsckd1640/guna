@@ -128,7 +128,9 @@ class AnswerWorkTest {
         .containsEntry("cache_read_tokens", null)
         .containsEntry("stop_reason", "end_turn")
         .containsEntry("outcome", "ok")
+        .containsEntry("cache_write_tokens", null)
         .containsEntry("created_at", Timestamp.from(NOW));
+    assertThat((Integer) calls.getFirst().get("latency_ms")).isNotNull().isGreaterThanOrEqualTo(0);
   }
 
   @Test
@@ -280,6 +282,8 @@ class AnswerWorkTest {
     work.run(id, 1);
 
     assertThat(row(id)).containsEntry("state", "error").containsEntry("error_code", "temporary");
+    // 부른 뒤의 실패일 수 있으므로 기록은 남긴다 (R-51, R-70).
+    assertThat(outcomes(id)).containsExactly("error");
   }
 
   @Test

@@ -83,6 +83,10 @@ class AnswerWork {
             e.causeClass());
         fail(id, generation, e.kind());
         return;
+      } catch (RuntimeException e) {
+        // 부른 뒤 응답을 읽다 실패했을 수 있다. 돈이 나갔을 수 있으므로 기록은 남기고, 처리는 run()에 맡긴다.
+        record(id, null, started, "error");
+        throw e;
       }
       String outcome = outcome(reply);
       record(id, reply, started, outcome);

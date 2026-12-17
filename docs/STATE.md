@@ -3,7 +3,7 @@
 마지막으로 고친 날: 2026-12-18
 
 ## 되는 것
-- 초기 설정 끝 (T-01, 02, 04~07, 12). DB 스키마는 `V1__create_tables.sql` (T-11). `./gradlew check`가 로컬, pre-push, CI에서 돈다.
+- 초기 설정 끝 (T-01, 02, 04~07, 12). DB 스키마는 `V1__create_tables.sql` (T-11), `V2__llm_calls_format_error.sql` (T-33). `./gradlew check`가 로컬, pre-push, CI에서 돈다.
 - `GET /api/health` (T-10). 오류는 `ApiException`과 전역 처리기로 `ProblemDetail`.
 - 결과 처리 (T-31). B가 글을 내거나 다시 시도하면 `ExecutorAnswerJobs`가 가상 스레드에서 `AnswerWork`를 돌린다. 짧은 글(R-67)은 AI 없이 글 부족, 형식이 깨진 답은 시작 2분 안이면 1번 다시 만든다. 오류는 상태 코드로 `temporary`·`capacity`로 나눈다 (설계서 5.3). 저장은 같은 `generation`일 때만, 결과 기한은 답이 온 때부터 7일.
 - 호출 기록 (T-33). 실제로 부를 때마다(다시 만들기 포함) `llm_calls`에 한 줄. 형식 실패는 `format_error`로 따로 남는다 (V2). 응답을 못 받은 호출은 토큰이 비어 있다. 예시 결과 모드와 짧은 글은 남기지 않는다.

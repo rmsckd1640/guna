@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 
 /**
- * 답 만들기를 부르지 않고, 불린 세션 번호와 generation만 적어 둔다. 통합 테스트가 모두 같은 설정 조합을 쓰면 스프링 컨텍스트와 DB 컨테이너를 한 번만 띄운다.
+ * 답 만들기를 부르지 않고, 불린 세션 번호와 generation만 적어 둔다. 세션 API 테스트끼리 같은 설정 조합을 써서 스프링 컨텍스트와 DB 컨테이너를 함께 쓴다.
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class RecordingAnswerJobs {

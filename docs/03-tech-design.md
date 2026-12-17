@@ -10,15 +10,15 @@
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 70, "rankSpacing": 70, "padding": 20}}}%%
 flowchart TB
-    browser["A·B의 브라우저<br/>index.html, privacy.html"]
+    browser["사용자 브라우저"]
     subgraph server["스프링 부트 서버 1대 (상시 실행)"]
-        screens["화면 파일<br/>/, /s/{id}, /privacy"]
-        api["API<br/>/api/sessions...<br/>/api/health"]
-        jobs["예약 작업<br/>삭제, 멈춘 생성 복구,<br/>하루 집계"]
-        worker["답 만들기<br/>요청과 분리된 작업"]
+        screens["화면 파일"]
+        api["API"]
+        jobs["예약 작업"]
+        worker["답 만들기"]
     end
-    db[("Postgres<br/>sessions, feedback,<br/>llm_calls, access_logs,<br/>daily_stats")]
-    ai["Anthropic API<br/>지시문 + 두 글<br/>→ 정해진 형식의 답"]
+    db[("Postgres")]
+    ai["Anthropic API"]
     browser -- HTTPS --> screens
     browser -- HTTPS --> api
     api -- 작업 넘김 --> worker
@@ -29,6 +29,7 @@ flowchart TB
     style server fill:none
 ```
 
+- 상자마다 자세한 내용은 3장(테이블), 4장(화면 주소와 API), 5장(답 만들기), 6장(예약 작업)에 있습니다.
 - 접속 기록(3.4)은 화면 첫 접속과 글을 보내는 API 요청에서 남깁니다 (상태 조회·health 제외).
 - 바깥: 오류 추적 도구, 외부 상태 확인, Anthropic 월 한도 설정
 - 개발: GitHub (main + 짧은 브랜치) → Actions (빌드·테스트) → 호스팅 자동 배포
@@ -76,8 +77,10 @@ sequenceDiagram
     opt error이면
         A->>S: A-04 다시 시도, A나 B 누구든 (generating, generation +1)
     end
-    Note over W,D: 1분마다 복구 작업이 5분 넘은 generating을 error로 바꿈 (5.4)
+    Note over W,D: 복구 작업이 오래 멈춘 generating을 error로 바꿈
 ```
+
+- 복구 작업이 도는 주기와 멈췄다고 보는 시간은 5.4에 있습니다.
 
 ## 2. 기술 선택
 

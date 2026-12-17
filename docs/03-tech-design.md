@@ -96,10 +96,10 @@
 | session_id | text | 외래 키를 걸지 않습니다. |
 | model | text | 호출한 모델 이름 |
 | prompt_version | text | 지시문 파일 내용의 해시 앞 8자 |
-| input_tokens, output_tokens | 정수 | |
-| cache_read_tokens, cache_write_tokens | 정수 | |
+| input_tokens, output_tokens | 정수, 비어 있을 수 있음 | 응답을 받지 못한 호출(연결 오류 등)은 비워 둡니다. 0과 "모름"을 구분하기 위해서입니다. |
+| cache_read_tokens, cache_write_tokens | 정수, 비어 있을 수 있음 | 위와 같습니다. |
 | latency_ms | 정수 | 걸린 시간 |
-| stop_reason | text | 종료 사유 |
+| stop_reason | text, 비어 있을 수 있음 | 종료 사유. 응답을 받지 못했으면 비어 있음 |
 | outcome | text | `ok`, `insufficient`, `refusal`, `error` |
 | created_at | 시각 | |
 
@@ -135,7 +135,7 @@
 | input_tokens, output_tokens | 토큰 합계 |
 | cache_read_tokens, cache_write_tokens | 캐시 토큰 합계. 건당 비용을 계산하려면 네 가지 토큰 수가 모두 필요합니다. |
 | model | 그날 쓴 모델 이름. 비용을 계산할 때 단가를 찾는 데 씁니다. 모델을 바꾼 날의 비용은 `llm_calls`에서 직접 계산합니다. |
-| relation_counts | 그날 만들어진 세션 수를 관계별로 센 값 (고르지 않은 것 포함). 알릴 곳을 정할 때 씁니다 (D-11). |
+| rel_couple, rel_family, rel_friend, rel_coworker, rel_other, rel_none | 그날 만들어진 세션 수를 관계별로 센 값. 고르지 않은 것은 `rel_none`입니다. 관계 값이 다섯 개로 정해져 있어 칸으로 두고, 기간 합계를 `SUM`으로 바로 구합니다. 알릴 곳을 정할 때 씁니다 (D-11). |
 
 - `generations`와 `generation_errors`는 실제로 Anthropic을 부른 횟수만 셉니다. 하루 상한에 걸려 부르지 않은 건은 넣지 않습니다.
 

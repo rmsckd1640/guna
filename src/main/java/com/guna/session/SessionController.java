@@ -32,6 +32,12 @@ public class SessionController {
     return sessions.submitB(id, request.name(), request.text());
   }
 
+  /** A-04. 본문은 읽지 않는다. */
+  @PostMapping("/api/sessions/{id}/retry")
+  SessionResponse retry(@PathVariable String id) {
+    return sessions.retry(id);
+  }
+
   /** A-02. */
   @GetMapping("/api/sessions/{id}")
   SessionResponse get(@PathVariable String id) {

@@ -3,6 +3,7 @@ package com.guna.session;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.guna.FixedClockConfiguration;
+import com.guna.RecordingAnswerJobs;
 import com.guna.TestcontainersConfiguration;
 import java.io.IOException;
 import java.net.URI;
@@ -28,7 +29,11 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-@Import({TestcontainersConfiguration.class, FixedClockConfiguration.class})
+@Import({
+  TestcontainersConfiguration.class,
+  FixedClockConfiguration.class,
+  RecordingAnswerJobs.class
+})
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 class CreateSessionTest {
 

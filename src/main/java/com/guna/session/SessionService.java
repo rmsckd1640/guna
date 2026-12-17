@@ -17,6 +17,9 @@ public class SessionService {
   /** B가 이미 씀 (명세서 1.7). */
   public static final String ALREADY_SUBMITTED = "이미 두 사람 모두 작성을 마쳤어요.";
 
+  /** 오류 상태가 아닌데 다시 시도 (명세서 1.7). */
+  public static final String CANNOT_RETRY = "지금은 다시 시도할 수 없어요.";
+
   private final InputRules rules;
   private final SessionIds ids;
   private final SessionRepository sessions;
@@ -61,15 +64,23 @@ public class SessionService {
         sessions
             .submitB(
                 id, b.name(), b.text(), now, now.plus(limits.analysis()), limits.keep().toDays())
-            .orElseThrow(() -> notSubmitted(id));
+            .orElseThrow(() -> conflictOrNotFound(id, ALREADY_SUBMITTED));
     answers.start(id, generation);
     return get(id);
   }
 
-  // 바뀐 줄이 없으면 그사이 기한이 지났는지, 다른 요청이 먼저 썼는지 다시 본다.
-  private ApiException notSubmitted(String id) {
+  /** 오류로 끝난 세션의 답 만들기를 다시 시작한다 (A-04). */
+  public SessionResponse retry(String id) {
+    int generation =
+        sessions.retry(id, clock.instant()).orElseThrow(() -> conflictOrNotFound(id, CANNOT_RETRY));
+    answers.start(id, generation);
+    return get(id);
+  }
+
+  // 바뀐 줄이 없으면 세션이 열려 있는지 다시 본다. 열려 있으면 상태가 맞지 않은 것이다.
+  private ApiException conflictOrNotFound(String id, String conflict) {
     return sessions.findOpen(id, clock.instant()).isPresent()
-        ? new ApiException(HttpStatus.CONFLICT, ALREADY_SUBMITTED)
+        ? new ApiException(HttpStatus.CONFLICT, conflict)
         : notFound();
   }
 

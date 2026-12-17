@@ -7,29 +7,80 @@
 
 ## 1. 전체 구조
 
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 70, "rankSpacing": 70, "padding": 20}}}%%
+flowchart TB
+    browser["사용자 브라우저"]
+    subgraph server["스프링 부트 서버 1대 (상시 실행)"]
+        screens["화면 파일"]
+        api["API"]
+        jobs["예약 작업"]
+        worker["답 만들기"]
+    end
+    db[("Postgres")]
+    ai["Anthropic API"]
+    browser -- HTTPS --> screens
+    browser -- HTTPS --> api
+    api -- 작업 넘김 --> worker
+    api --> db
+    jobs --> db
+    worker --> db
+    worker --> ai
+    style server fill:none
 ```
-[A·B의 브라우저]  index.html 한 장, privacy.html
-      │  HTTPS
-      ▼
-[스프링 부트 서버 1대]  (상시 실행)
-   ├─ 화면 파일 내려주기        /, /s/{id}, /privacy
-   ├─ API                      /api/sessions..., /api/health
-   ├─ 답 만들기 (요청과 분리된 작업)
-   └─ 예약 작업                 삭제, 멈춘 생성 복구, 하루 집계
-      │                                  │
-      ▼                                  ▼
-[Postgres]                        [Anthropic API]
- sessions, feedback,               지시문 + 두 글 → 정해진 형식의 답
- llm_calls, access_logs,
- daily_stats
 
-[바깥]  오류 추적 도구 · 외부 상태 확인 · Anthropic 월 한도 설정
-[개발]  GitHub (main + 짧은 브랜치) → Actions (빌드·테스트) → 호스팅 자동 배포
-```
+- 상자마다 자세한 내용은 3장(테이블), 4장(화면 주소와 API), 5장(답 만들기), 6장(예약 작업)에 있습니다.
+- 접속 기록(3.4)은 화면 첫 접속과 글을 보내는 API 요청에서 남깁니다 (상태 조회·health 제외).
+- 바깥: 오류 추적 도구, 외부 상태 확인, Anthropic 월 한도 설정
+- 개발: GitHub (main + 짧은 브랜치) → Actions (빌드·테스트) → 호스팅 자동 배포
 
 - 세션의 모든 상태는 DB에 있습니다. 서버 메모리에는 요청 횟수 제한의 카운터만 둡니다. 서버가 재시작되면 카운터가 초기화되어도 괜찮습니다.
 - 화면은 지금의 `index.html`, `privacy.html`을 그대로 쓰고 스프링이 정적 파일로 내려줍니다. 기능 명세서 5번의 화면 쪽 차이만 고칩니다.
 - 두 화면은 지금 글꼴(Pretendard)을 외부 CDN에서 불러옵니다. 글꼴 파일을 서버에 함께 두는 것으로 가정합니다 (D-9).
+
+### 한 세션의 흐름
+
+A가 쓰고, B가 쓰고, 답이 나오기까지입니다. 화면은 2~3초마다 상태를 다시 읽습니다(A-02). 자세한 처리는 4장(API)과 5장(답 만들기)에 있습니다.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor A as A의 브라우저
+    actor B as B의 브라우저
+    participant S as 서버
+    participant W as 생성 작업
+    participant D as DB
+    participant AI as Anthropic
+
+    A->>S: A-01 A의 글
+    S->>D: 세션 만들기 (waiting)
+    S-->>A: 세션 번호
+    Note over A,B: A가 링크를 B에게 전함 (서비스 밖)
+    B->>S: A-03 B의 글
+    S->>D: waiting이면 generating으로, generation +1 (한 문장, 바로 커밋)
+    S->>W: 작업 넘김 (generation)
+    S-->>B: generating
+    W->>D: 하루 상한 확인
+    alt 상한 안
+        W->>AI: 지시문 + 두 글 (트랜잭션 밖)
+        AI-->>W: 정해진 형식의 답
+        W->>D: llm_calls 한 줄 (부르면 늘)
+        W->>D: generation이 같을 때만 done 또는 error 저장
+    else 상한에 닿음
+        W->>D: generation이 같을 때만 error(capacity) 저장, llm_calls 없음
+    end
+    A->>S: A-02 상태 조회 (2~3초마다)
+    S-->>A: 결과 (글은 넣지 않음)
+    opt 결과가 정상이면
+        A->>S: A-05 맞아요 / 달라요, A와 B 각자 (who)
+    end
+    opt error이면
+        A->>S: A-04 다시 시도, A나 B 누구든 (generating, generation +1)
+    end
+    Note over W,D: 복구 작업이 오래 멈춘 generating을 error로 바꿈
+```
+
+- 복구 작업이 도는 주기와 멈췄다고 보는 시간은 5.4에 있습니다.
 
 ## 2. 기술 선택
 
@@ -46,6 +97,38 @@
 | 저장소와 CI | GitHub, GitHub Actions | 확정 (`guna` 저장소) |
 
 ## 3. 데이터
+
+테이블 사이의 관계입니다. 칸 전체는 3.1~3.5의 표에 있고, 그림에는 기본 키, 다른 테이블을 가리키는 칸, 흐름을 이해하는 데 필요한 칸만 적었습니다. 점선은 외래 키를 걸지 않은 관계입니다 (3.2).
+
+```mermaid
+erDiagram
+    sessions ||..o{ feedback : "session_id (사람마다 한 줄, 최대 2줄)"
+    sessions ||..o{ llm_calls : "session_id (호출마다 한 줄)"
+    sessions {
+        text id PK "링크에 들어가는 번호"
+        text state "waiting, generating, done, error"
+        integer generation "생성을 시작할 때마다 +1"
+        timestamptz expires_at "삭제 기한"
+        timestamptz view_until "링크가 열리는 기한"
+    }
+    feedback {
+        bigint id PK
+        text session_id "UNIQUE (session_id, who)"
+        text who "a, b"
+    }
+    llm_calls {
+        bigint id PK
+        text session_id
+        text outcome "글 내용은 없음"
+    }
+    access_logs {
+        bigint id PK
+        timestamptz created_at "세션과 잇지 않음"
+    }
+    daily_stats {
+        date day PK "세션과 잇지 않음. 세션이 지워져도 남음"
+    }
+```
 
 ### 3.1 sessions
 

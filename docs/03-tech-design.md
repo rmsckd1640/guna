@@ -19,12 +19,14 @@ flowchart TB
     db[("Postgres<br/>sessions, feedback, llm_calls,<br/>access_logs, daily_stats")]
     ai["Anthropic API<br/>지시문 + 두 글 → 정해진 형식의 답"]
     browser -- HTTPS --> server
+    api -- 작업 넘김 --> worker
     api --> db
     worker --> db
     jobs --> db
     worker --> ai
 ```
 
+- 접속 기록(3.4)은 화면과 API 요청을 받을 때 공통으로 남깁니다.
 - 바깥: 오류 추적 도구, 외부 상태 확인, Anthropic 월 한도 설정
 - 개발: GitHub (main + 짧은 브랜치) → Actions (빌드·테스트) → 호스팅 자동 배포
 

@@ -17,3 +17,11 @@ guna:
     wait-for-b: 3d
     analysis: 7d
     keep: 90d
+  ai:
+    # 키와 모델은 환경 변수로 받는다 (설계서 9). 키가 없으면 실제 호출을 하지 않는다.
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${MODEL:claude-sonnet-5-5}
+    timeout: 60s
+    max-retries: 2
+    max-tokens: 16000
+    effort: medium

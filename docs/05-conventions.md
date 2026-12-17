@@ -141,7 +141,7 @@ com.guna
 
 `main`은 다음으로 지킵니다.
 
-- GitHub ruleset "main 보호"가 `main` 삭제와 강제 푸시를 막습니다. CI가 `main`에 들어간 뒤 "PR로만 합치기"와 "CI 통과해야 합치기"를 더합니다.
+- GitHub ruleset "main 보호"가 `main` 삭제와 강제 푸시를 막고, PR로만(squash) 합치게 하며, CI의 `check`가 통과해야 합치게 합니다. 저장소 주인도 예외가 없습니다.
 - `.claude/settings.json`에서 `git push`는 묻게 하고, `main`으로 푸시, 강제 푸시, `--no-verify`, 훅 폴더 설정 변경은 막습니다.
 - `.githooks/pre-push`가 `main`으로의 푸시를 거부하고, 푸시 전에 `./gradlew check`를 돌립니다. 처음 받은 뒤 `git config core.hooksPath .githooks`를 한 번 실행합니다.
 - 합치기 전에 `gh pr checks`로 CI가 통과했는지 확인합니다.

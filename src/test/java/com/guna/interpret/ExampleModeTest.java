@@ -12,10 +12,12 @@ import java.net.http.HttpResponse.BodyHandlers;
 import java.time.Duration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -27,6 +29,7 @@ import tools.jackson.databind.json.JsonMapper;
 class ExampleModeTest {
 
   @LocalServerPort int port;
+  @Autowired JdbcClient jdbc;
 
   private final HttpClient http = HttpClient.newHttpClient();
   private final JsonMapper json = new JsonMapper();
@@ -46,6 +49,13 @@ class ExampleModeTest {
     assertThat(result.get("status").asString()).isEqualTo("ok");
     assertThat(result.get("a").get("feeling").asString()).startsWith("(예시 결과) 민준이 ");
     assertThat(result.get("suggestion").asString()).startsWith("민준과 지수 두 사람");
+    // 실제로 부른 것이 아니므로 호출 기록을 남기지 않는다 (설계서 3.3).
+    assertThat(
+            jdbc.sql("SELECT count(*) FROM llm_calls WHERE session_id = :id")
+                .param("id", id)
+                .query(Integer.class)
+                .single())
+        .isZero();
   }
 
   @Test

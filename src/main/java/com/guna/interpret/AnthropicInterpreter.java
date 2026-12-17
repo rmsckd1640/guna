@@ -17,7 +17,10 @@ import com.guna.interpret.AiCallFailed.Kind;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -34,6 +37,7 @@ public class AnthropicInterpreter implements Interpreter, AutoCloseable {
   private final AnthropicClient client;
   private final AiProperties properties;
   private final String systemPrompt;
+  private final String promptVersion;
 
   public AnthropicInterpreter(AiProperties properties) {
     this(properties, null);
@@ -55,6 +59,7 @@ public class AnthropicInterpreter implements Interpreter, AutoCloseable {
     this.client = builder.build();
     this.properties = properties;
     this.systemPrompt = loadPrompt();
+    this.promptVersion = version(systemPrompt);
   }
 
   /**
@@ -139,6 +144,27 @@ public class AnthropicInterpreter implements Interpreter, AutoCloseable {
                 .build())
         .addUserMessage(UserMessage.of(statements))
         .build();
+  }
+
+  @Override
+  public String model() {
+    return properties.model();
+  }
+
+  @Override
+  public String promptVersion() {
+    return promptVersion;
+  }
+
+  /** 지시문 파일 내용의 SHA-256 앞 8자 (설계서 3.3). 지시문을 고치면 바뀐다. */
+  static String version(String prompt) {
+    try {
+      byte[] hash =
+          MessageDigest.getInstance("SHA-256").digest(prompt.getBytes(StandardCharsets.UTF_8));
+      return HexFormat.of().formatHex(hash).substring(0, 8);
+    } catch (NoSuchAlgorithmException e) {
+      throw new IllegalStateException("SHA-256을 쓸 수 없습니다.", e);
+    }
   }
 
   private static String loadPrompt() {

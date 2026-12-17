@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -60,6 +61,16 @@ class AnswerWorkTest {
     volatile Runnable onCall = () -> {};
 
     @Override
+    public String model() {
+      return "test-model";
+    }
+
+    @Override
+    public String promptVersion() {
+      return "abcd1234";
+    }
+
+    @Override
     public synchronized AiReply interpret(Statements statements) {
       calls++;
       onCall.run();
@@ -107,6 +118,17 @@ class AnswerWorkTest {
         .containsEntry("completed_at", Timestamp.from(NOW))
         .containsEntry("view_until", Timestamp.from(NOW.plus(Duration.ofDays(7))));
     assertThat(ai.calls).isEqualTo(1);
+    List<Map<String, Object>> calls = calls(id);
+    assertThat(calls).hasSize(1);
+    assertThat(calls.getFirst())
+        .containsEntry("model", "test-model")
+        .containsEntry("prompt_version", "abcd1234")
+        .containsEntry("input_tokens", 100)
+        .containsEntry("output_tokens", 50)
+        .containsEntry("cache_read_tokens", null)
+        .containsEntry("stop_reason", "end_turn")
+        .containsEntry("outcome", "ok")
+        .containsEntry("created_at", Timestamp.from(NOW));
   }
 
   @Test
@@ -146,6 +168,7 @@ class AnswerWorkTest {
     assertThat(row(id))
         .containsEntry("state", "done")
         .containsEntry("result_status", "insufficient");
+    assertThat(outcomes(id)).containsExactly("refusal");
   }
 
   @Test
@@ -158,6 +181,9 @@ class AnswerWorkTest {
 
     assertThat(row(id)).containsEntry("state", "error").containsEntry("error_code", "temporary");
     assertThat(ai.calls).isEqualTo(1);
+    assertThat(calls(id).getFirst())
+        .containsEntry("outcome", "error")
+        .containsEntry("stop_reason", "max_tokens");
   }
 
   @Test
@@ -172,6 +198,8 @@ class AnswerWorkTest {
 
     assertThat(row(id)).containsEntry("state", "done").containsEntry("a_feeling", "A의 마음");
     assertThat(ai.calls).isEqualTo(2);
+    // 다시 만들기 전의 실패도 따로 남아 셀 수 있다 (T-35).
+    assertThat(outcomes(id)).containsExactly("format_error", "ok");
   }
 
   @Test
@@ -186,6 +214,7 @@ class AnswerWorkTest {
 
     assertThat(row(id)).containsEntry("state", "error").containsEntry("error_code", "temporary");
     assertThat(ai.calls).isEqualTo(2);
+    assertThat(outcomes(id)).containsExactly("format_error", "format_error");
   }
 
   @Test
@@ -197,6 +226,7 @@ class AnswerWorkTest {
         reply("end_turn", answer("ok", "A", "B", "제안")));
     work.run(broken, 1);
     assertThat(row(broken)).containsEntry("state", "done");
+    assertThat(outcomes(broken)).containsExactly("format_error", "ok");
 
     String badStatus = generating(1, LONG_A, LONG_B);
     ai.then(
@@ -226,6 +256,11 @@ class AnswerWorkTest {
     ai.then(new AiCallFailed(Kind.TEMPORARY, 529, "OverloadedException"));
     work.run(temporary, 1);
     assertThat(row(temporary)).containsEntry("error_code", "temporary");
+    // 응답을 받지 못했으므로 토큰 수와 종료 사유는 비어 있다 (설계서 3.3).
+    assertThat(calls(temporary).getFirst())
+        .containsEntry("outcome", "error")
+        .containsEntry("input_tokens", null)
+        .containsEntry("stop_reason", null);
 
     String capacity = generating(1, LONG_A, LONG_B);
     ai.then(new AiCallFailed(Kind.CAPACITY, 400, "BadRequestException"));
@@ -259,6 +294,7 @@ class AnswerWorkTest {
         .containsEntry("result_status", "insufficient")
         .containsEntry("view_until", Timestamp.from(NOW.plus(Duration.ofDays(7))));
     assertThat(ai.calls).isZero();
+    assertThat(calls(id)).isEmpty();
   }
 
   @Test
@@ -282,6 +318,7 @@ class AnswerWorkTest {
 
     assertThat(row(id)).containsEntry("state", "generating");
     assertThat(ai.calls).isZero();
+    assertThat(calls(id)).isEmpty();
   }
 
   @Test
@@ -338,6 +375,33 @@ class AnswerWorkTest {
       Thread.sleep(20);
     }
     assertThat(row(id)).containsEntry("state", "done");
+  }
+
+  @Test
+  @DisplayName("호출 기록을 남기지 못해도 답은 저장한다")
+  void recordFailureDoesNotBlock() {
+    String id = generating(1, LONG_A, LONG_B);
+    ai.then(reply("end_turn", answer("ok", "A", "B", "제안")));
+    jdbc.sql("ALTER TABLE llm_calls RENAME TO llm_calls_off").update();
+    try {
+      work.run(id, 1);
+    } finally {
+      jdbc.sql("ALTER TABLE llm_calls_off RENAME TO llm_calls").update();
+    }
+
+    assertThat(row(id)).containsEntry("state", "done");
+    assertThat(calls(id)).isEmpty();
+  }
+
+  private List<Map<String, Object>> calls(String id) {
+    return jdbc.sql("SELECT * FROM llm_calls WHERE session_id = :id ORDER BY id")
+        .param("id", id)
+        .query()
+        .listOfRows();
+  }
+
+  private List<String> outcomes(String id) {
+    return calls(id).stream().map(r -> (String) r.get("outcome")).toList();
   }
 
   private String generating(int generation, String aText, String bText) {

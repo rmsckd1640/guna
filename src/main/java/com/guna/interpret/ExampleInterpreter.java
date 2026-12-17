@@ -36,6 +36,16 @@ class ExampleInterpreter implements Interpreter {
   }
 
   @Override
+  public String model() {
+    return "example";
+  }
+
+  @Override
+  public String promptVersion() {
+    return "example";
+  }
+
+  @Override
   public boolean example() {
     return true;
   }

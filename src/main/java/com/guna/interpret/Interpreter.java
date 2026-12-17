@@ -10,6 +10,12 @@ public interface Interpreter {
    */
   AiReply interpret(Statements statements);
 
+  /** 호출 기록(R-70)에 남길 모델 이름. */
+  String model();
+
+  /** 호출 기록(R-70)에 남길 지시문 버전. */
+  String promptVersion();
+
   /** 실제 AI 대신 예시 결과를 주는가. 그렇다면 응답에 {@code mock}을 넣어 화면이 알린다 (S-05). */
   default boolean example() {
     return false;

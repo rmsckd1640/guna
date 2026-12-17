@@ -185,15 +185,18 @@ erDiagram
 | id | identity, 기본 키 | |
 | session_id | text | 외래 키를 걸지 않습니다. |
 | model | text | 호출한 모델 이름 |
-| prompt_version | text | 지시문 파일 내용의 해시 앞 8자 |
+| prompt_version | text | 지시문 파일 내용의 SHA-256 앞 8자. 지시문을 고치면 바뀝니다. |
 | input_tokens, output_tokens | 정수, 비어 있을 수 있음 | 응답을 받지 못한 호출(연결 오류 등)은 비워 둡니다. 0과 "모름"을 구분하기 위해서입니다. |
 | cache_read_tokens, cache_write_tokens | 정수, 비어 있을 수 있음 | 위와 같습니다. |
 | latency_ms | 정수 | 걸린 시간 |
 | stop_reason | text, 비어 있을 수 있음 | 종료 사유. 응답을 받지 못했으면 비어 있음 |
-| outcome | text | `ok`, `insufficient`, `refusal`, `error` |
+| outcome | text | `ok`, `insufficient`, `refusal`, `format_error`, `error`. `format_error`는 5.3의 형식 실패(칸 안의 괄호·태그, 깨진 JSON, 정해진 값이 아닌 `status`)이고, `error`는 그 밖의 실패(응답을 받지 못함, 길이 초과 등)입니다. `format_error`는 V2에서 더했습니다. |
 | created_at | 시각 | |
 
-- 실제로 Anthropic을 부른 경우에만 한 줄을 남깁니다. 하루 상한에 걸려 부르지 않은 경우는 남기지 않습니다.
+- 실제로 Anthropic을 부른 경우에만 한 줄을 남깁니다. 하루 상한에 걸려 부르지 않은 경우, 짧은 글(R-67), 예시 결과 모드(9장)는 남기지 않습니다.
+- 다시 만들기(5.3)도 한 번 부른 것이므로 한 줄을 따로 남깁니다. 그래서 다시 만들기 전의 형식 실패도 셀 수 있습니다.
+- `latency_ms`는 SDK의 재시도와 그 사이 대기를 포함한, 한 번 부르기의 전체 시간입니다.
+- 기록을 남기지 못해도 답 저장은 막지 않습니다. 로그에 예외 클래스 이름만 남깁니다.
 
 ### 3.4 access_logs
 
@@ -237,7 +240,7 @@ erDiagram
 
 ### 3.7 제약과 인덱스
 
-V1 스키마에 함께 넣습니다. 한 번 적용한 Flyway 파일은 고치지 않으므로 처음부터 넣습니다.
+V1 스키마에 함께 넣습니다. 한 번 적용한 Flyway 파일은 고치지 않으므로 처음부터 넣습니다. 나중에 바꾼 것은 새 파일로 둡니다 (V2: `llm_calls.outcome`에 `format_error`).
 
 - 자동 증가 기본 키는 `GENERATED ALWAYS AS IDENTITY`로 만듭니다. `serial`은 쓰지 않습니다.
 - 값이 정해진 칸은 `CHECK (칸 IN (...))`로 막습니다. Postgres `enum` 타입은 값을 빼거나 바꾸기 번거로워서 쓰지 않습니다.

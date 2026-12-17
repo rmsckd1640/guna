@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import org.springframework.core.io.ClassPathResource;
 
 /**
@@ -54,7 +55,8 @@ public class AnthropicInterpreter implements AutoCloseable {
   }
 
   /**
-   * 한 번 부른다. 재시도는 SDK에 맡긴다. 형식 변환에 실패한 예외의 메시지에는 답 원문이 들어가므로, 부르는 쪽은 예외 메시지를 로그에 남기지 않는다 (설계서 8).
+   * 한 번 부른다. 재시도는 SDK에 맡긴다. 형식 변환 실패는 예외 대신 {@link AiReply#formatFailed()}로 돌려준다. 그 밖의 SDK 예외도 메시지를
+   * 로그에 남기지 않는다 (설계서 8).
    */
   public AiReply interpret(Statements statements) {
     StructuredMessageCreateParams<Answer> params = params(statements);
@@ -72,6 +74,7 @@ public class AnthropicInterpreter implements AutoCloseable {
             message.content().stream()
                 .flatMap(block -> block.text().stream())
                 .map(text -> text.text())
+                .filter(Objects::nonNull)
                 .findFirst()
                 .orElse(null);
         formatFailed = answer == null;

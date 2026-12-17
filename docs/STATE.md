@@ -5,7 +5,7 @@
 ## 되는 것
 - 초기 설정 끝 (T-01, 02, 04~07, 12). DB 스키마는 `V1__create_tables.sql` (T-11). `./gradlew check`가 로컬, pre-push, CI에서 돈다.
 - `GET /api/health` (T-10). 오류는 `ApiException`과 전역 처리기로 `ProblemDetail`.
-- Anthropic 호출 `AnthropicInterpreter` (T-30). 키(`ANTHROPIC_API_KEY`)가 있을 때만 만들어진다. 아직 아무 데서도 부르지 않는다 (T-31에서 `AnswerJobs`가 부른다). 실제 호출 시간 재기는 `GUNA_REAL_CALL=1`일 때만 도는 `RealCallTimingTest`로 한다.
+- Anthropic 호출 `AnthropicInterpreter` (T-30). 키(`ANTHROPIC_API_KEY`)가 있을 때만 만들어진다. 프로필이 `local`이 아니면 키가 없을 때 앱이 뜨지 않는다. `bootRun`과 `test`는 `local`을 고른다. 아직 아무 데서도 부르지 않는다 (T-31에서 `AnswerJobs`가 부른다). 실제 호출 시간 재기는 `GUNA_REAL_CALL=1`일 때만 도는 `RealCallTimingTest`로 한다.
 - 응답 저장 `POST /api/sessions/{id}/feedback` (T-25). 같은 사람이 다시 보내면 고친다.
 - 다시 시도 `POST /api/sessions/{id}/retry` (T-24). `error`일 때만 되고 기한은 늘리지 않는다.
 - B의 글 받기 `POST /api/sessions/{id}/b` (T-23). 답 만들기는 자리(`AnswerJobs`)만 있고 아무것도 안 한다. 그래서 로컬에서 B가 쓰면 `generating`에 머문다. 멈춘 생성 복구(T-34)도 아직 없어 `error`로도 바뀌지 않는다. 그래서 로컬에서는 다시 시도(T-24)를 화면으로 해 볼 수 없다. T-31에서 채운다.

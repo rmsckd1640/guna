@@ -37,8 +37,14 @@ dependencies {
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
+// local에서만 API 키 없이 뜰 수 있다 (설계서 9). 운영은 jar를 바로 실행하므로 local이 아니다.
+tasks.bootRun {
+	systemProperty("spring.profiles.active", "local")
+}
+
 tasks.withType<Test> {
 	useJUnitPlatform()
+	systemProperty("spring.profiles.active", "local")
 }
 
 spotless {

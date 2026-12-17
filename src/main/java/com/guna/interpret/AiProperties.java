@@ -26,7 +26,7 @@ public record AiProperties(
   private static final Set<String> EFFORTS = Set.of("low", "medium", "high", "xhigh", "max");
 
   // 설정이 빠지거나 틀리면 첫 호출이 아니라 앱이 뜰 때 실패하게 한다. 키는 local에서만 비어 있어도 된다 (예시 결과 모드, T-32).
-  // prod에서 키가 비면 AiConfig가 앱을 멈춘다.
+  // local이 아닌데 키가 비면 AiConfig가 앱을 멈춘다.
   public AiProperties {
     if (model == null || model.isBlank()) {
       throw new IllegalArgumentException("guna.ai.model이 비어 있습니다.");

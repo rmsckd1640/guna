@@ -31,6 +31,43 @@
 - 화면은 지금의 `index.html`, `privacy.html`을 그대로 쓰고 스프링이 정적 파일로 내려줍니다. 기능 명세서 5번의 화면 쪽 차이만 고칩니다.
 - 두 화면은 지금 글꼴(Pretendard)을 외부 CDN에서 불러옵니다. 글꼴 파일을 서버에 함께 두는 것으로 가정합니다 (D-9).
 
+### 한 세션의 흐름
+
+A가 쓰고, B가 쓰고, 답이 나오기까지입니다. 화면은 2~3초마다 상태를 다시 읽습니다(A-02). 자세한 처리는 4장(API)과 5장(답 만들기)에 있습니다.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor A as A의 브라우저
+    actor B as B의 브라우저
+    participant S as 서버
+    participant W as 생성 작업
+    participant D as DB
+    participant AI as Anthropic
+
+    A->>S: A-01 A의 글
+    S->>D: 세션 만들기 (waiting)
+    S-->>A: 세션 번호
+    Note over A,B: A가 링크를 B에게 전함 (서비스 밖)
+    B->>S: A-03 B의 글
+    S->>D: waiting이면 generating으로, generation +1 (한 문장, 바로 커밋)
+    S->>W: 작업 넘김 (generation)
+    S-->>B: generating
+    W->>D: 하루 상한 확인
+    W->>AI: 지시문 + 두 글 (트랜잭션 밖)
+    AI-->>W: 정해진 형식의 답
+    W->>D: generation이 같을 때만 저장 (done 또는 error), llm_calls 한 줄
+    A->>S: A-02 상태 조회 (2~3초마다)
+    S-->>A: 결과 (글은 넣지 않음)
+    opt 결과가 정상이면
+        A->>S: A-05 맞아요 / 달라요
+    end
+    opt error이면
+        A->>S: A-04 다시 시도, A나 B 누구든 (generating, generation +1)
+    end
+    Note over W,D: 1분마다 복구 작업이 5분 넘은 generating을 error로 바꿈 (5.4)
+```
+
 ## 2. 기술 선택
 
 | 자리 | 선택 | 상태 |
@@ -46,6 +83,38 @@
 | 저장소와 CI | GitHub, GitHub Actions | 확정 (`guna` 저장소) |
 
 ## 3. 데이터
+
+테이블 사이의 관계입니다. 칸 전체는 3.1~3.5의 표에 있고, 그림에는 기본 키와 다른 테이블을 가리키는 칸만 적었습니다. 점선은 외래 키를 걸지 않은 관계입니다 (3.2).
+
+```mermaid
+erDiagram
+    sessions ||..o{ feedback : "session_id (사람마다 한 줄, 최대 2줄)"
+    sessions ||..o{ llm_calls : "session_id (호출마다 한 줄)"
+    sessions {
+        text id PK "링크에 들어가는 번호"
+        text state "waiting, generating, done, error"
+        integer generation "생성을 시작할 때마다 +1"
+        timestamptz expires_at "삭제 기한"
+        timestamptz view_until "링크가 열리는 기한"
+    }
+    feedback {
+        bigint id PK
+        text session_id "UNIQUE (session_id, who)"
+        text who "a, b"
+    }
+    llm_calls {
+        bigint id PK
+        text session_id
+        text outcome "글 내용은 없음"
+    }
+    access_logs {
+        bigint id PK
+        timestamptz created_at "세션과 잇지 않음"
+    }
+    daily_stats {
+        date day PK "세션과 잇지 않음. 세션이 지워져도 남음"
+    }
+```
 
 ### 3.1 sessions
 

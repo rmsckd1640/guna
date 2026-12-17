@@ -134,15 +134,15 @@ com.guna
 | 이슈 | 제목은 `[feat] T-21 세션 만들기`처럼 `[종류] T-번호 작업 이름`입니다. 양식(`.github/ISSUE_TEMPLATE/task.yml`)은 작업(작업 목록의 T-번호), 배경, 할 일 세 칸입니다. 완료 조건과 관련 문서는 작업 목록에만 두고 이슈에 옮겨 적지 않습니다. 빈 이슈도 열 수 있습니다. 종류 라벨을 하나 붙입니다 |
 | 브랜치 | `feat/t21-create-session`처럼 `종류/t번호-영어-설명`입니다. 소문자, 숫자, 하이픈만 씁니다 |
 | 커밋 | [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)을 따릅니다. `feat: 세션 만들기`처럼 종류, 콜론과 빈칸, 한국어 한 줄입니다. 설명은 짧게, 명사형으로 끝내고 마침표를 찍지 않습니다. 필요하면 빈 줄 뒤 본문에 무엇을, 왜 바꿨는지 적습니다. 브랜치 안의 커밋도 이 형식을 지킵니다. T-번호는 넣지 않습니다. 작업과의 연결은 브랜치 이름과 PR의 `Closes #이슈번호`가 맡습니다. 종류는 `feat`(기능), `fix`(버그), `refactor`, `test`, `docs`, `build`(빌드·의존성), `ci`, `chore`(그 밖) |
-| PR | 올리기 전에 `./gradlew check`를 통과시킵니다. 제목은 커밋과 같은 형식(`feat: 세션 만들기`)이고, 합칠 때 이 제목이 `main`의 커밋 한 줄이 됩니다. 본문은 양식(`.github/pull_request_template.md`)의 요약, 변경 사항, 확인한 것, 관련 이슈(`Closes #이슈번호`)를 채웁니다 |
+| PR | 올리기 전에 `./gradlew check`를 통과시킵니다. 제목은 커밋과 같은 형식(`feat: 세션 만들기`)이고, 합칠 때 이 제목이 `main`의 커밋 한 줄이 됩니다. 본문은 양식(`.github/pull_request_template.md`)의 요약, 변경 사항, 확인한 것, 관련 이슈(`Closes #이슈번호`)를 채웁니다. PR을 열면 만든 쪽과 따로 AI 리뷰(`/code-review --comment`)를 돌려 PR 댓글로 남깁니다. 리뷰어에게는 diff와 규칙 문서만 줍니다. 지적이 없어도 "리뷰함, 지적 없음" 댓글을 남기고, 지적마다 고침 또는 안 고침과 이유를 답글로 답니다 |
 | 라벨 | 커밋 종류와 같은 8개(`feat`, `fix`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`)만 씁니다. 이슈와 PR에 하나씩 붙입니다 |
-| 합치기 | CI가 통과하고 변경 내용을 다 읽은 뒤 사람이 합칩니다. 커밋을 하나로 묶습니다 (squash) |
+| 합치기 | CI가 통과하고 변경 내용을 다 읽은 뒤 사람이 합칩니다. 합치기 전에 AI 리뷰 댓글과 그 처리 답글을 사람이 확인합니다. 리뷰가 없는 PR(Dependabot, 직접 연 PR)은 합치기 전에 리뷰를 돌려 달라고 합니다. 커밋을 하나로 묶습니다 (squash) |
 | `main` | 항상 `./gradlew check`가 통과하는 상태를 유지합니다. 직접 커밋하거나 푸시하지 않습니다 |
 
 `main`은 다음으로 지킵니다.
 
 - GitHub ruleset "main 보호"가 `main` 삭제와 강제 푸시를 막고, PR로만(squash) 합치게 하며, CI의 `check`가 통과해야 합치게 합니다. 저장소 주인도 예외가 없습니다.
-- `.claude/settings.json`에서 `git push`는 묻게 하고, `main`으로 푸시, 강제 푸시, `--no-verify`, 훅 폴더 설정 변경은 막습니다.
+- `.claude/settings.json`에서 `main`으로 푸시, 강제 푸시, `--no-verify`, 훅 폴더 설정 변경은 막습니다. 작업 브랜치의 커밋과 푸시는 AI가 묻지 않고 하고, 사람의 확인은 합치기에 모읍니다.
 - `.githooks/pre-push`가 `main`으로의 푸시를 거부하고, 푸시 전에 `./gradlew check`를 돌립니다. 처음 받은 뒤 `git config core.hooksPath .githooks`를 한 번 실행합니다.
 - 합치기 전에 `gh pr checks`로 CI가 통과했는지 확인합니다.
 

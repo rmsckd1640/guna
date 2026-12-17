@@ -1,0 +1,38 @@
+package com.guna.common;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/** 컨트롤러에서 난 모든 예외를 한국어 {@code detail}을 가진 {@link ProblemDetail}로 바꾼다. */
+@RestControllerAdvice
+public class ApiExceptionHandler {
+
+  private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
+
+  @ExceptionHandler(ApiException.class)
+  ResponseEntity<ProblemDetail> handleApi(ApiException e) {
+    return respond(e.getStatusCode(), e.getBody().getDetail());
+  }
+
+  /** 스프링이 만든 오류(알 수 없는 주소, 405, 415 등)와 예상하지 못한 오류. */
+  @ExceptionHandler(Exception.class)
+  ResponseEntity<ProblemDetail> handleOther(Exception e) {
+    if (e instanceof ErrorResponse spring) {
+      return respond(spring.getStatusCode(), ApiException.DEFAULT_DETAIL);
+    }
+    // 메시지에 사용자 글이 섞일 수 있어 예외 클래스 이름만 남긴다 (R-22).
+    log.error("예상하지 못한 오류: {}", e.getClass().getName());
+    return respond(HttpStatus.INTERNAL_SERVER_ERROR, ApiException.DEFAULT_DETAIL);
+  }
+
+  private static ResponseEntity<ProblemDetail> respond(HttpStatusCode status, String detail) {
+    return ResponseEntity.status(status).body(ProblemDetail.forStatusAndDetail(status, detail));
+  }
+}

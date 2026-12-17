@@ -2,9 +2,11 @@ package com.guna.session;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import com.guna.common.ApiException;
 import com.guna.common.InputLimits;
+import java.time.Duration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -54,6 +56,21 @@ class InputRulesTest {
     void jsWhitespace(String space) {
       assertRejected(() -> rules.text(space + space), InputRules.EMPTY_TEXT);
       assertThat(rules.text(space + "안녕" + space)).isEqualTo("안녕");
+    }
+
+    @Test
+    @DisplayName("화면이 공백으로 보지 않는 U+0085는 그대로 둔다")
+    void keepsNel() {
+      assertThat(rules.text("안녕 \u0085")).isEqualTo("안녕 \u0085");
+    }
+
+    @Test
+    @DisplayName("가운데 긴 공백이 있어도 다듬기가 빨리 끝난다")
+    void longInnerSpaces() {
+      String raw = "a" + " ".repeat(60_000) + "b";
+      assertTimeoutPreemptively(
+          Duration.ofSeconds(1),
+          () -> assertRejected(() -> rules.text(raw), ApiException.DEFAULT_DETAIL));
     }
 
     @Test
@@ -134,6 +151,7 @@ class InputRulesTest {
       assertThat(rules.name("민\n수", "A")).isEqualTo("민수");
       assertThat(rules.name("민\r\n수", "A")).isEqualTo("민수");
       assertThat(rules.name("민\t수", "A")).isEqualTo("민수");
+      assertThat(rules.name("민\u2028수", "A")).isEqualTo("민수");
     }
 
     @ParameterizedTest

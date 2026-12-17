@@ -80,6 +80,23 @@ class FeedbackTest {
   }
 
   @Test
+  @DisplayName("답을 바꿔 보내면 답과 응답 시각이 바뀐다 (R-42)")
+  void changesAnswerAndTime() throws Exception {
+    String id = insert("done", "ok", NOW.plus(Duration.ofDays(7)));
+    send(id, "{\"who\":\"a\",\"answer\":\"yes\"}");
+    jdbc.sql("UPDATE feedback SET created_at = :past WHERE session_id = :id")
+        .param("past", Timestamp.from(NOW.minus(Duration.ofDays(1))))
+        .param("id", id)
+        .update();
+
+    assertThat(send(id, "{\"who\":\"a\",\"answer\":\"no\"}").statusCode()).isEqualTo(200);
+
+    assertThat(rows(id)).hasSize(1);
+    assertThat(rows(id).getFirst()).containsEntry("answer", "no");
+    assertThat(instant(rows(id).getFirst().get("created_at"))).isEqualTo(NOW);
+  }
+
+  @Test
   @DisplayName("A와 B의 응답은 따로 저장한다")
   void separatePeople() throws Exception {
     String id = insert("done", "ok", NOW.plus(Duration.ofDays(7)));

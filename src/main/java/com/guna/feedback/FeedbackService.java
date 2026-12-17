@@ -32,16 +32,16 @@ public class FeedbackService {
 
   /** A-05. 오류는 404, 값(400), 409 순서로 확인한다. A-03과 같은 순서다. */
   public void save(String sessionId, String who, String answer, String rawNote) {
-    if (sessions.findOpen(sessionId, clock.instant()).isEmpty()) {
+    Instant now = clock.instant();
+    if (sessions.findOpen(sessionId, now).isEmpty()) {
       throw notFound();
     }
     // Set.of의 contains는 null에 예외를 던지므로 먼저 본다.
     if (who == null || answer == null || !WHO.contains(who) || !ANSWERS.contains(answer)) {
       throw new ApiException(HttpStatus.BAD_REQUEST, ApiException.DEFAULT_DETAIL);
     }
-    Instant now = clock.instant();
     if (!feedback.upsert(sessionId, who, answer, rules.note(rawNote), now)) {
-      // 넣지 못했으면 그사이 기한이 지났는지, 결과가 정상이 아닌지 다시 본다.
+      // 넣지 못했으면 결과가 정상이 아닌지, 그사이 세션이 지워졌는지 다시 본다.
       throw sessions.findOpen(sessionId, now).isPresent()
           ? new ApiException(HttpStatus.CONFLICT, ApiException.DEFAULT_DETAIL)
           : notFound();

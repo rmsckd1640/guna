@@ -33,7 +33,7 @@ class HealthDbDownTest {
         .andExpect(status().isServiceUnavailable())
         .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
         .andExpect(jsonPath("$.status").value(503))
-        .andExpect(jsonPath("$.detail").value("요청을 처리하지 못했어요."))
+        .andExpect(jsonPath("$.detail").value("잠시 문제가 생겼어요. 잠시 뒤 다시 시도해주세요."))
         .andExpect(jsonPath("$.instance").doesNotExist())
         .andExpect(header().string("Cache-Control", "no-store"));
   }

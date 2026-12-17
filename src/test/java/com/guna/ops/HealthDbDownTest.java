@@ -7,7 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.guna.common.ApiExceptionHandler;
-import com.guna.common.NoStoreFilter;
+import com.guna.common.ResponseHeadersFilter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -26,7 +26,7 @@ class HealthDbDownTest {
     MockMvc mvc =
         MockMvcBuilders.standaloneSetup(new HealthController(JdbcClient.create(unreachable)))
             .setControllerAdvice(new ApiExceptionHandler())
-            .addFilters(new NoStoreFilter())
+            .addFilters(new ResponseHeadersFilter())
             .build();
 
     mvc.perform(get("/api/health"))

@@ -13,3 +13,5 @@ guna:
     name-max: 8
     note-max: 300
     body-max: 64KB
+  session:
+    wait-for-b: 3d

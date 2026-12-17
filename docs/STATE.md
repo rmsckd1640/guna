@@ -5,6 +5,7 @@
 ## 되는 것
 - 초기 설정 끝 (T-01, 02, 04~07, 12). DB 스키마는 `V1__create_tables.sql` (T-11). `./gradlew check`가 로컬, pre-push, CI에서 돈다.
 - `GET /api/health` (T-10). 오류는 `ApiException`과 전역 처리기로 `ProblemDetail`.
+- 세션 만들기 `POST /api/sessions` (T-21). 하루 상한(T-43), 요청 제한(T-42), 접속 기록(T-41)은 아직 없다. 시각은 `Clock` 빈에서 얻는다.
 - 입력 다듬기와 확인 (T-20). `InputRules`가 R-01~R-06을 맡고, 세션 API(T-21~)가 이것을 쓴다. 본문 64KB 초과는 필터가 `413`. 깨진 JSON, 415, `/error`까지 모든 오류가 한국어 `ProblemDetail`.
 - 화면 (T-13). `/`, `/s/{id}`, 그 밖의 화면 주소는 `index.html`, `/privacy`는 `privacy.html`. 모든 응답에 설계서 4.3의 헤더(HSTS, CSP 전체 제외), `robots.txt`는 `/api/`만 막는다.
 - `main`은 ruleset으로 보호한다. PR로만(squash) 합치고, CI가 통과해야 합칠 수 있다.
@@ -13,7 +14,7 @@
 - 없음
 
 ## 다음
-1. T-21 세션 만들기.
+1. T-22 상태 조회.
 
 ## 아직 확인 안 한 것
 - 스트리밍 없이 `max_tokens 16000`으로 부를 때 SDK가 막는지, 시간이 얼마나 걸리는지는 T-30에서 잰다 (설계서 5.2, 5.3).

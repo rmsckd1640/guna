@@ -37,11 +37,13 @@ class LimitsTest {
   void sessionWait() {
     Duration day = Duration.ofDays(1);
     for (Duration bad : new Duration[] {null, Duration.ZERO, Duration.ofDays(-1)}) {
-      assertThatThrownBy(() -> new SessionLimits(bad, day, day))
+      assertThatThrownBy(() -> new SessionLimits(bad, day, day, day))
           .isInstanceOf(IllegalArgumentException.class);
-      assertThatThrownBy(() -> new SessionLimits(day, bad, day))
+      assertThatThrownBy(() -> new SessionLimits(day, bad, day, day))
           .isInstanceOf(IllegalArgumentException.class);
-      assertThatThrownBy(() -> new SessionLimits(day, day, bad))
+      assertThatThrownBy(() -> new SessionLimits(day, day, bad, day))
+          .isInstanceOf(IllegalArgumentException.class);
+      assertThatThrownBy(() -> new SessionLimits(day, day, day, bad))
           .isInstanceOf(IllegalArgumentException.class);
     }
   }
@@ -50,7 +52,7 @@ class LimitsTest {
   @DisplayName("보관 기간이 하루 단위가 아니면 앱이 뜨지 않는다")
   void keepInDays() {
     Duration day = Duration.ofDays(1);
-    assertThatThrownBy(() -> new SessionLimits(day, day, Duration.ofHours(36)))
+    assertThatThrownBy(() -> new SessionLimits(day, day, Duration.ofHours(36), day))
         .isInstanceOf(IllegalArgumentException.class);
   }
 }

@@ -1,0 +1,161 @@
+package com.guna.interpret;
+
+import com.guna.interpret.AiCallFailed.Kind;
+import com.guna.session.InputRules;
+import com.guna.session.SessionLimits;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.stereotype.Component;
+
+/**
+ * 답 하나를 만들고 저장한다 (설계서 5.1, 5.3). 실행기 안에서 돌고, 예외를 밖으로 던지지 않는다.
+ *
+ * <p>로그에는 세션 번호, generation, 결과, 상태 코드, 토큰 수, 예외 클래스 이름만 남긴다 (R-22).
+ */
+@Component
+class AnswerWork {
+
+  private static final Logger log = LoggerFactory.getLogger(AnswerWork.class);
+
+  private final AnswerStore store;
+  private final ObjectProvider<Interpreter> interpreter;
+  private final AnswerRules rules;
+  private final SessionLimits limits;
+  private final Clock clock;
+
+  AnswerWork(
+      AnswerStore store,
+      ObjectProvider<Interpreter> interpreter,
+      AnswerRules rules,
+      SessionLimits limits,
+      Clock clock) {
+    this.store = store;
+    this.interpreter = interpreter;
+    this.rules = rules;
+    this.limits = limits;
+    this.clock = clock;
+  }
+
+  void run(String id, int generation) {
+    try {
+      Optional<AnswerStore.Job> job = store.find(id, generation);
+      if (job.isEmpty()) {
+        // 그 사이 복구나 다시 시도로 넘어갔다.
+        log.info("답 만들기 건너뜀: session={} generation={}", id, generation);
+        return;
+      }
+      runJob(id, generation, job.get());
+    } catch (RuntimeException e) {
+      log.error(
+          "답 만들기 실패: session={} generation={} cause={}", id, generation, e.getClass().getName());
+      fail(id, generation, Kind.TEMPORARY);
+    }
+  }
+
+  private void runJob(String id, int generation, AnswerStore.Job job) {
+    // 짧은 글은 AI를 부르지 않는다 (R-67).
+    if (InputRules.nonSpaceLength(job.aText()) < rules.minText()
+        || InputRules.nonSpaceLength(job.bText()) < rules.minText()) {
+      save(id, generation, "insufficient", null, "short");
+      return;
+    }
+    Interpreter ai = interpreter.getIfAvailable();
+    if (ai == null) {
+      // 키가 없는 local. 예시 결과 모드(T-32) 전까지는 오류로 둔다.
+      log.warn("AI 키가 없어 답을 만들지 않음: session={}", id);
+      fail(id, generation, Kind.TEMPORARY);
+      return;
+    }
+    Statements statements = new Statements(job.aName(), job.aText(), job.bName(), job.bText());
+    int regenerated = 0;
+    while (true) {
+      AiReply reply;
+      try {
+        reply = ai.interpret(statements);
+      } catch (AiCallFailed e) {
+        log.warn(
+            "AI 호출 실패: session={} generation={} kind={} status={} cause={}",
+            id,
+            generation,
+            e.kind().code(),
+            e.status(),
+            e.causeClass());
+        fail(id, generation, e.kind());
+        return;
+      }
+      log.info(
+          "AI 답: session={} generation={} stop={} formatFailed={} in={} out={} took={}ms",
+          id,
+          generation,
+          reply.stopReason(),
+          reply.formatFailed(),
+          reply.inputTokens(),
+          reply.outputTokens(),
+          reply.took().toMillis());
+      switch (reply.stopReason()) {
+        case "refusal" -> {
+          // 거절도 글 부족과 같은 화면이다 (S-06).
+          save(id, generation, "insufficient", null, "refusal");
+          return;
+        }
+        case "end_turn" -> {
+          if (!reply.formatFailed() && AnswerCheck.wellFormed(reply.answer())) {
+            String status = AnswerCheck.status(reply.answer());
+            save(id, generation, status, reply.answer(), status);
+            return;
+          }
+          if (regenerated < rules.regenerations() && withinRegenerateTime(job)) {
+            regenerated++;
+            log.warn("형식이 깨져 다시 만듦: session={} generation={}", id, generation);
+            continue;
+          }
+          log.warn("형식이 깨져 오류로 끝냄: session={} generation={}", id, generation);
+          fail(id, generation, Kind.TEMPORARY);
+          return;
+        }
+        default -> {
+          // max_tokens 등. 다시 만들어도 같을 수 있어 다시 만들지 않는다.
+          fail(id, generation, Kind.TEMPORARY);
+          return;
+        }
+      }
+    }
+  }
+
+  /** 시작하지 못한 작업을 오류로 바꾼다. 예외를 던지지 않는다. */
+  void giveUp(String id, int generation) {
+    fail(id, generation, Kind.TEMPORARY);
+  }
+
+  private boolean withinRegenerateTime(AnswerStore.Job job) {
+    return clock.instant().isBefore(job.generatingSince().plus(rules.regenerateWithin()));
+  }
+
+  private void save(String id, int generation, String status, Answer answer, String why) {
+    Instant now = clock.instant();
+    boolean saved = store.done(id, generation, status, answer, now, now.plus(limits.resultView()));
+    log.info(
+        "답 저장: session={} generation={} result={} why={} saved={}",
+        id,
+        generation,
+        status,
+        why,
+        saved);
+  }
+
+  private void fail(String id, int generation, Kind kind) {
+    try {
+      boolean saved = store.error(id, generation, kind.code());
+      log.info(
+          "오류 저장: session={} generation={} error={} saved={}", id, generation, kind.code(), saved);
+    } catch (RuntimeException e) {
+      // 여기서도 실패하면 멈춘 생성 복구(T-34)가 정리한다.
+      log.error(
+          "오류 저장 실패: session={} generation={} cause={}", id, generation, e.getClass().getName());
+    }
+  }
+}

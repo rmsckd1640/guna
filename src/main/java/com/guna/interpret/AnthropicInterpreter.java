@@ -3,6 +3,8 @@ package com.guna.interpret;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.anthropic.errors.AnthropicInvalidDataException;
+import com.anthropic.errors.AnthropicServiceException;
+import com.anthropic.models.EnforcedSpendLimitReachedException;
 import com.anthropic.models.messages.CacheControlEphemeral;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.OutputConfig;
@@ -11,6 +13,7 @@ import com.anthropic.models.messages.StructuredMessage;
 import com.anthropic.models.messages.StructuredMessageCreateParams;
 import com.anthropic.models.messages.StructuredOutputConfig;
 import com.anthropic.models.messages.TextBlockParam;
+import com.guna.interpret.AiCallFailed.Kind;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -24,7 +27,7 @@ import org.springframework.core.io.ClassPathResource;
  * Anthropic API로 두 글을 해석한다 (설계서 5.2). 클라이언트는 앱에 하나만 두고, 키를 직접 넣어 만든다. {@code fromEnv()}는 키가 없어도 다른
  * 인증 정보로 실제 호출할 수 있어서 쓰지 않는다.
  */
-public class AnthropicInterpreter implements AutoCloseable {
+public class AnthropicInterpreter implements Interpreter, AutoCloseable {
 
   static final String PROMPT_PATH = "prompts/interpret-prompt.md";
 
@@ -61,7 +64,12 @@ public class AnthropicInterpreter implements AutoCloseable {
   public AiReply interpret(Statements statements) {
     StructuredMessageCreateParams<Answer> params = params(statements);
     long started = System.nanoTime();
-    StructuredMessage<Answer> message = client.messages().create(params);
+    StructuredMessage<Answer> message;
+    try {
+      message = client.messages().create(params);
+    } catch (RuntimeException e) {
+      throw classify(e);
+    }
     Duration took = Duration.ofNanos(System.nanoTime() - started);
 
     String stopReason = message.stopReason().map(StopReason::asString).orElse("");
@@ -93,6 +101,24 @@ public class AnthropicInterpreter implements AutoCloseable {
         usage.cacheReadInputTokens().orElse(null),
         usage.cacheCreationInputTokens().orElse(null),
         took);
+  }
+
+  /**
+   * 메시지를 읽지 않고 종류로 나눈다 (설계서 5.3). SDK가 다시 시도하는 것(연결 오류, 시간 초과, 408, 409, 429, 5xx)은 잠시 뒤 다시 하면 될 수
+   * 있다. 등급의 지출 상한 429와 그 밖의 4xx(직접 정한 월 한도 400, 인증 실패, 결제 문제, 모델 없음 등)는 운영자가 손봐야 한다.
+   */
+  static AiCallFailed classify(RuntimeException e) {
+    String name = e.getClass().getSimpleName();
+    if (e instanceof AnthropicServiceException s) {
+      int status = s.statusCode();
+      boolean spendCap =
+          e instanceof EnforcedSpendLimitReachedException
+              || s.errorCode().filter("enforced_spend_limit_reached"::equals).isPresent();
+      boolean retryable = status == 408 || status == 409 || status == 429 || status >= 500;
+      Kind kind = retryable && !spendCap ? Kind.TEMPORARY : Kind.CAPACITY;
+      return new AiCallFailed(kind, status, name);
+    }
+    return new AiCallFailed(Kind.TEMPORARY, 0, name);
   }
 
   StructuredMessageCreateParams<Answer> params(Statements statements) {

@@ -30,6 +30,8 @@ class AnthropicInterpreterTest {
   private final JsonMapper json = new JsonMapper();
   private final ConcurrentLinkedQueue<Captured> requests = new ConcurrentLinkedQueue<>();
   private final AtomicInteger failuresLeft = new AtomicInteger();
+  private volatile int errorStatus = 500;
+  private volatile String errorBody = error("api_error", null);
   private volatile String stopReason = "end_turn";
   private volatile String answerText = ANSWER_JSON;
   private volatile String usage =
@@ -52,10 +54,8 @@ class AnthropicInterpreterTest {
           byte[] out;
           int status;
           if (failuresLeft.getAndDecrement() > 0) {
-            status = 500;
-            out =
-                "{\"type\":\"error\",\"error\":{\"type\":\"api_error\",\"message\":\"x\"}}"
-                    .getBytes(StandardCharsets.UTF_8);
+            status = errorStatus;
+            out = errorBody.getBytes(StandardCharsets.UTF_8);
           } else {
             status = 200;
             out = response().getBytes(StandardCharsets.UTF_8);
@@ -194,6 +194,60 @@ class AnthropicInterpreterTest {
   }
 
   @Test
+  @DisplayName("오류는 메시지를 읽지 않고 상태 코드와 오류 코드로 나눈다 (설계서 5.3)")
+  void classifiesErrors() {
+    record Case(int status, String type, String code, AiCallFailed.Kind kind) {}
+    var temporary = AiCallFailed.Kind.TEMPORARY;
+    var capacity = AiCallFailed.Kind.CAPACITY;
+    List<Case> cases =
+        List.of(
+            new Case(429, "rate_limit_error", null, temporary),
+            new Case(500, "api_error", null, temporary),
+            new Case(529, "overloaded_error", null, temporary),
+            new Case(429, "rate_limit_error", "enforced_spend_limit_reached", capacity),
+            new Case(400, "invalid_request_error", null, capacity),
+            new Case(401, "authentication_error", null, capacity),
+            new Case(402, "billing_error", null, capacity),
+            new Case(403, "permission_error", null, capacity),
+            new Case(404, "not_found_error", null, capacity));
+    try (var once =
+        new AnthropicInterpreter(
+            properties(0), "http://127.0.0.1:" + server.getAddress().getPort())) {
+      for (Case c : cases) {
+        failuresLeft.set(1);
+        errorStatus = c.status();
+        errorBody = error(c.type(), c.code());
+        assertThatThrownBy(() -> once.interpret(STATEMENTS))
+            .as("%d %s %s", c.status(), c.type(), c.code())
+            .isInstanceOfSatisfying(
+                AiCallFailed.class,
+                e -> {
+                  assertThat(e.kind()).isEqualTo(c.kind());
+                  assertThat(e.status()).isEqualTo(c.status());
+                  // 서버가 보낸 문장은 담지 않는다 (R-22).
+                  assertThat(e.getMessage()).doesNotContain("서버 문장");
+                });
+      }
+    }
+  }
+
+  @Test
+  @DisplayName("응답을 받지 못하면 잠시 뒤 다시 할 오류다")
+  void connectionFailure() {
+    int port = server.getAddress().getPort();
+    server.stop(0);
+    try (var once = new AnthropicInterpreter(properties(0), "http://127.0.0.1:" + port)) {
+      assertThatThrownBy(() -> once.interpret(STATEMENTS))
+          .isInstanceOfSatisfying(
+              AiCallFailed.class,
+              e -> {
+                assertThat(e.kind()).isEqualTo(AiCallFailed.Kind.TEMPORARY);
+                assertThat(e.status()).isZero();
+              });
+    }
+  }
+
+  @Test
   @DisplayName("키가 없으면 만들지 않는다")
   void needsKey() {
     var noKey =
@@ -224,6 +278,15 @@ class AnthropicInterpreterTest {
             () -> new AiProperties("k", "m", t, 2, 16000, "huge"))) {
       assertThatThrownBy(bad::run).isInstanceOf(IllegalArgumentException.class);
     }
+  }
+
+  private static String error(String type, String code) {
+    String details = code == null ? "" : ",\"details\":{\"error_code\":\"" + code + "\"}";
+    return "{\"type\":\"error\",\"error\":{\"type\":\""
+        + type
+        + "\",\"message\":\"서버 문장\""
+        + details
+        + "}}";
   }
 
   private static AiProperties properties(int maxRetries) {

@@ -39,7 +39,7 @@
 | DB | Postgres | 가정 (D-3). 업체 미정 |
 | DB 접근 | `JdbcClient` | 초안 ([개발 규칙](05-conventions.md) 1). 상태 변경은 조건이 붙은 UPDATE 한 문장으로 해야 함 (4.2) |
 | 스키마 변경 관리 | Flyway | 확정 ([개발 규칙](05-conventions.md) 1) |
-| AI 호출 | Anthropic 공식 자바 SDK | 호출 형태는 구현 때 공식 문서로 확인 |
+| AI 호출 | Anthropic 공식 자바 SDK | 구조화 출력, 재시도, 시간 제한은 공식 문서로 확인함 (5.2, 5.3) |
 | 화면 | 지금의 HTML. 구조는 그대로 두고 문구와 글꼴 위치만 고칩니다 (작업 목록 M5). | 확정. 글꼴 파일은 서버에 두는 것으로 가정합니다 (D-9) |
 | 호스팅 | 상시 서버를 주는 곳 | 미정 (D-2) |
 | 오류 추적 | Sentry | 가정 (D-17) |
@@ -51,7 +51,7 @@
 
 | 열 | 형식 | 설명 |
 |---|---|---|
-| id | text, 기본 키 | 무작위 12바이트를 base64url로 쓴 16자. 링크에 들어갑니다. |
+| id | text, 기본 키 | 암호용 난수(`SecureRandom`) 12바이트를 base64url로 쓴 16자. 링크에 들어가고, 링크를 아는 사람은 결과를 볼 수 있으므로 추측할 수 없어야 합니다. |
 | state | text | `waiting`, `generating`, `done`, `error` |
 | a_name | text | A의 별칭. 비우면 `A` (R-03) |
 | a_text | text | A의 글 |
@@ -65,9 +65,10 @@
 | error_code | text, 비어 있을 수 있음 | `temporary`, `capacity` (S-07의 두 경우) |
 | created_at | 시각 | 만든 때 |
 | b_submitted_at | 시각, 비어 있을 수 있음 | B가 쓴 때 |
-| generating_since | 시각, 비어 있을 수 있음 | 마지막으로 생성을 시작한 때 (R-12) |
+| generating_since | 시각, 비어 있을 수 있음 | 마지막으로 생성을 시작한 때. 멈춘 생성 복구(5.4)에 씁니다 (R-12) |
+| generation | 정수, 기본 0 | 생성을 시작할 때마다 1 올립니다. 결과를 저장할 때 이 값이 같은지 봐서, 늦게 끝난 이전 작업의 결과를 버립니다 (5.1, R-13) |
 | completed_at | 시각, 비어 있을 수 있음 | `done`이 된 때 |
-| expires_at | 시각 | 삭제 기한. 만들 때 `created_at + 3일`, B가 쓰면 `created_at + 90일`로 바꿉니다. (R-40, R-41) |
+| expires_at | 시각 | 삭제 기한. 만들 때 `created_at + 3일`, B가 쓰면 `created_at + 90일`로 바꿉니다. (R-40, R-41) 일수는 설정 값입니다. |
 | view_until | 시각 | 링크가 열리는 기한. 만들 때 `created_at + 3일`, B가 쓰면 그때부터 7일로 바꿉니다. (R-48) |
 
 - AI가 준 "글 부족" 사유 문장은 저장하지 않습니다. 화면에서 쓰지 않기 때문입니다 (S-06).
@@ -76,7 +77,7 @@
 
 | 열 | 형식 | 설명 |
 |---|---|---|
-| id | 자동 증가, 기본 키 | |
+| id | identity, 기본 키 | |
 | session_id | text | 세션 번호. 외래 키는 걸지 않고, 세션을 지울 때 삭제 작업이 함께 지웁니다 (R-41). 삭제 요청 때 찾는 데도 씁니다 (R-45). |
 | who | text | `a`, `b` |
 | answer | text | `yes`, `no` |
@@ -91,7 +92,7 @@
 
 | 열 | 형식 | 설명 |
 |---|---|---|
-| id | 자동 증가, 기본 키 | |
+| id | identity, 기본 키 | |
 | session_id | text | 외래 키를 걸지 않습니다. |
 | model | text | 호출한 모델 이름 |
 | prompt_version | text | 지시문 파일 내용의 해시 앞 8자 |
@@ -110,7 +111,7 @@
 
 | 열 | 형식 | 설명 |
 |---|---|---|
-| id | 자동 증가, 기본 키 | |
+| id | identity, 기본 키 | |
 | ip | text | |
 | method, path | text | 요청 종류와 주소. 본문은 남기지 않습니다. 주소의 세션 번호는 `{id}`로 바꿔 저장합니다 (R-47). |
 | status | 정수 | 응답 코드 |
@@ -142,11 +143,27 @@
 
 - 백업이 지운 글을 기한 뒤에도 갖고 있을 수 있습니다. 보관 기간을 확인해 줄이거나 처리방침에 적습니다 (D-3, D-8).
 - 서버와 DB 사이의 연결은 TLS를 씁니다.
-- HTTP로 온 요청은 HTTPS로 넘깁니다.
+- HTTP로 온 요청은 HTTPS로 넘기고, HSTS 헤더를 붙입니다 (4.3).
+
+### 3.7 제약과 인덱스
+
+V1 스키마에 함께 넣습니다. 한 번 적용한 Flyway 파일은 고치지 않으므로 처음부터 넣습니다.
+
+- 자동 증가 기본 키는 `GENERATED ALWAYS AS IDENTITY`로 만듭니다. `serial`은 쓰지 않습니다.
+- 값이 정해진 칸은 `CHECK (칸 IN (...))`로 막습니다. Postgres `enum` 타입은 값을 빼거나 바꾸기 번거로워서 쓰지 않습니다.
+  - `sessions.state`, `sessions.relation`, `sessions.result_status`, `sessions.error_code`
+  - `feedback.who`, `feedback.answer`
+  - `llm_calls.outcome`
+- `feedback (session_id, who)`에 UNIQUE를 겁니다. "같은 줄을 고친다"를 `INSERT ... ON CONFLICT (session_id, who) DO UPDATE`로 하는데, UNIQUE가 없으면 이 문장이 오류를 냅니다.
+- 외래 키를 걸지 않아 인덱스가 저절로 생기지 않으므로, 삭제 작업과 조회에 쓰는 칸에 인덱스를 둡니다.
+  - `sessions (expires_at)`: 세션 삭제
+  - `feedback (session_id)`는 UNIQUE가 대신합니다. `feedback (created_at)`: 응답 삭제
+  - `llm_calls (session_id)`: 세션 삭제와 삭제 요청 조회. `llm_calls (created_at)`: 호출 기록 삭제와 하루 상한 세기
+  - `access_logs (created_at)`: 접속 기록 삭제
 
 ## 4. API
 
-모든 응답은 JSON이고 캐시하지 않습니다. 오류 응답은 RFC 9457 `ProblemDetail`이고, 사용자에게 보여 줄 문장은 `detail`에 넣습니다. 세션 번호가 들어가는 모든 API는 세션이 없거나 `view_until`이 지났으면 `404`를 줍니다 (R-44, R-48). 요청 본문은 64KB까지 받고, 넘으면 `400`입니다.
+모든 응답은 JSON이고 캐시하지 않습니다. 오류 응답은 RFC 9457 `ProblemDetail`이고, 사용자에게 보여 줄 문장은 `detail`에 넣습니다. 모든 응답에 4.3의 헤더를 붙입니다. 세션 번호가 들어가는 모든 API는 세션이 없거나 `view_until`이 지났으면 `404`를 줍니다 (R-44, R-48). 요청 본문은 64KB까지 받고, 넘으면 `400`입니다.
 
 - API는 `view_until`만 봅니다. `expires_at`은 삭제 작업만 봅니다.
 - 서버 틀이 스스로 만드는 것을 포함해 모든 4xx, 5xx 응답은 공통 오류 처리기를 거쳐 `detail`이 한국어 문장인 `ProblemDetail`로 나갑니다. `index.html`이 `detail` 값을 그대로 화면에 보여 주기 때문입니다.
@@ -173,7 +190,7 @@
 **A-01 `POST /api/sessions`**
 
 - 요청: `{ "text": "...", "name": "...", "relation": "..." }` (`name`, `relation`은 선택)
-- 처리: R-02, R-03, R-05로 다듬고 R-01로 확인합니다. `relation`은 R-07의 값이 아니면 비웁니다. 하루 상한에 닿았으면 받지 않습니다 (R-52). `expires_at`과 `view_until`을 `created_at + 3일`로 넣습니다 (R-40).
+- 처리: R-02, R-03, R-05로 다듬고 R-01로 확인합니다. `relation`은 R-07의 값이 아니면 비웁니다. 하루 상한에 닿았으면 받지 않습니다 (R-52). `created_at`은 `Clock`에서 얻고, `expires_at`과 `view_until`은 자바에서 `created_at + 3일`로 계산해 넣습니다 (R-40).
 - 응답: `201 { "id": "..." }`
 - 오류: `400` 글이 비었거나 김, 또는 요청을 읽지 못함 / `429` 횟수 제한 (R-50) / `503` 하루 상한 (R-52)
 - 오류 문구는 기능 명세서 1.7과 S-11을 따릅니다. 다른 API도 같습니다.
@@ -214,15 +231,19 @@
 - 요청: `{ "text": "...", "name": "..." }`
 - 처리
   1. R-02~R-05로 다듬고 확인합니다.
-  2. 아래 한 문장으로 상태를 바꿉니다. 바뀐 줄이 1개일 때만 답 만들기를 시작합니다 (R-10).
+  2. 아래 한 문장으로 상태를 바꿉니다. 바뀐 줄이 있을 때만 돌려받은 `generation`으로 답 만들기를 시작합니다 (R-10).
 
 ```sql
 UPDATE sessions
-SET state = 'generating', b_name = ?, b_text = ?, b_submitted_at = now(),
-    generating_since = now(), expires_at = created_at + interval '90 days',
-    view_until = now() + interval '7 days'
-WHERE id = ? AND state = 'waiting' AND view_until > now();
+SET state = 'generating', b_name = :bName, b_text = :bText, b_submitted_at = :now,
+    generating_since = :now, generation = generation + 1,
+    expires_at = created_at + make_interval(days => :keepDays),
+    view_until = :viewUntil
+WHERE id = :id AND state = 'waiting' AND view_until > :now
+RETURNING generation;
 ```
+
+  - `:now`는 `Clock`에서 얻고, `:viewUntil`(`:now + 7일`)과 `:keepDays`(90)는 설정 값으로 자바에서 만듭니다. SQL에 `now()`나 기한 숫자를 쓰지 않습니다. 테스트에서 `Clock`을 움직여 기한을 확인하기 위해서입니다.
 
   3. 답 만들기는 응답을 보낸 뒤 별도 작업으로 돌립니다 (5번).
 - 응답: `200`, A-02와 같은 모양 (`state`는 `generating`)
@@ -230,7 +251,7 @@ WHERE id = ? AND state = 'waiting' AND view_until > now();
 
 **A-04 `POST /api/sessions/{id}/retry`**
 
-- 처리: `state = 'error'`일 때만 `generating`으로 바꾸고 다시 만듭니다 (R-11). A-03과 같은 방식의 조건부 UPDATE를 쓰고, 조건은 `WHERE id = ? AND state = 'error' AND view_until > now()`입니다. 다시 시도해도 `view_until`은 늘리지 않습니다 (R-48, D-13).
+- 처리: `state = 'error'`일 때만 `generating`으로 바꾸고 다시 만듭니다 (R-11). A-03과 같은 방식의 조건부 UPDATE로 `generating_since = :now`, `generation = generation + 1`을 넣고 `RETURNING generation`으로 받습니다. 조건은 `WHERE id = :id AND state = 'error' AND view_until > :now`입니다. 다시 시도해도 `view_until`은 늘리지 않습니다 (R-48, D-13).
 - 응답: `200`, A-02와 같은 모양
 - 오류: `404` / `409` 오류 상태가 아님 / `429`
 
@@ -247,11 +268,29 @@ WHERE id = ? AND state = 'waiting' AND view_until > now();
 - DB에 간단한 조회를 한 번 해 보고 `200 { "ok": true }` 또는 `503`을 줍니다.
 - Anthropic은 부르지 않습니다. 상태 확인이 비용을 만들면 안 됩니다.
 
+### 4.3 응답 헤더
+
+표에 따로 적지 않았으면 모든 응답(화면, API, 오류)에 붙입니다. Spring Security를 쓰지 않아 기본으로 붙지 않으므로 필터 하나로 붙입니다.
+
+| 헤더 | 값 | 이유 |
+|---|---|---|
+| `Cache-Control` | `no-store` | 개인 결과가 브라우저와 중간 서버에 남지 않게 합니다. 글꼴 파일은 예외입니다. |
+| `X-Content-Type-Options` | `nosniff` | 브라우저가 파일 종류를 멋대로 추측하지 않게 합니다. |
+| `Content-Security-Policy` | `frame-ancestors 'self'` | 다른 사이트가 화면을 틀 안에 넣지 못하게 합니다. 처리방침이 같은 사이트의 틀(`<iframe src="/privacy">`)로 열리므로 `'none'`이 아니라 `'self'`입니다. |
+| `Referrer-Policy` | `no-referrer` | 결과 링크는 아는 사람이면 누구나 여는 주소라, 다른 곳으로 주소가 새지 않게 합니다. |
+| `X-Robots-Tag` | `noindex`. `/s/`와 `/api/` 응답에만 | 검색엔진이 결과 화면을 색인하지 않게 합니다. 처음 화면 `/`과 처리방침은 검색에 나와야 하므로 붙이지 않습니다. |
+| `Strict-Transport-Security` | prod에서만. 처음에는 `max-age=86400`(하루) | 첫 접속부터 HTTPS만 쓰게 합니다. 한번 길게 걸면 되돌리기 어려워서, 도메인을 정하고(D-4) 문제가 없으면 늘립니다. `includeSubDomains`와 `preload`는 그때 정합니다. |
+
+- `robots.txt`는 `/api/`만 막습니다. `/s/`를 막으면 검색엔진이 페이지를 열지 않아 `noindex`를 보지 못하고, 다른 곳에 링크가 걸리면 주소가 검색에 나올 수 있습니다 (Google 검색 센터 "noindex로 색인 차단" 문서).
+- 스크립트 출처를 막는 CSP 전체(`default-src 'self'; base-uri 'none'; form-action 'self'`)는 화면의 인라인 스크립트·스타일을 빼야 켤 수 있어서, 화면을 고칠 때(T-58) 켭니다. 사용자 글과 AI 답을 화면에 넣는 곳이라 XSS를 막는 두 번째 방어선이 됩니다.
+
 ## 5. 답 만들기
 
 ### 5.1 흐름
 
 1. A-03 또는 A-04가 상태를 `generating`으로 바꾼 뒤, 별도 실행기에 작업을 넘기고 바로 응답합니다.
+   - 상태를 바꾸는 UPDATE는 트랜잭션으로 감싸지 않고 한 문장으로 바로 커밋한 뒤 작업을 넘깁니다. 커밋 전에 작업이 시작되면 바뀌기 전 상태를 읽을 수 있기 때문입니다.
+   - AI 호출은 트랜잭션 밖에서 합니다. 호출이 길어도 DB 연결을 잡고 있지 않게 하기 위해서입니다.
 2. 작업은 먼저 하루 상한을 확인합니다 (R-51). 닿았으면 `error`(`capacity`)로 끝냅니다.
 3. Anthropic API를 부릅니다.
 4. 결과에 따라 세션을 고치고 `llm_calls`에 한 줄을 남깁니다.
@@ -260,11 +299,13 @@ WHERE id = ? AND state = 'waiting' AND view_until > now();
 
 ```sql
 UPDATE sessions
-SET state = 'done', result_status = ?, a_feeling = ?, b_feeling = ?, suggestion = ?, completed_at = now()
-WHERE id = ? AND state = 'generating' AND generating_since = ?;
+SET state = 'done', result_status = :resultStatus, a_feeling = :aFeeling, b_feeling = :bFeeling,
+    suggestion = :suggestion, completed_at = :now
+WHERE id = :id AND state = 'generating' AND generation = :generation;
 ```
 
-- `generating_since`에는 이 작업이 시작할 때 읽은 값을 넣습니다. 바뀐 줄이 0개면 결과를 버립니다. `error`로 바꿀 때도 같은 조건을 씁니다.
+- `:generation`에는 A-03·A-04가 돌려받은 값을 넣습니다. 바뀐 줄이 0개면 결과를 버립니다. `error`로 바꿀 때도 같은 조건을 씁니다.
+- 시각을 같은지 비교하지 않고 정수를 비교합니다. 자바와 Postgres의 시각 정밀도가 달라 생기는 문제를 피하기 위해서입니다.
 
 ### 5.2 호출 내용
 
@@ -288,7 +329,12 @@ B의 이름: {B의 이름}
 ```
 
 - 출력: 정해진 JSON 형식 (`status`, `message`, `a.feeling`, `b.feeling`, `suggestion`). `status`는 `ok` 또는 `insufficient`입니다. 다섯 칸 모두 필수이고, `insufficient`일 때 `a.feeling`, `b.feeling`, `suggestion`은 빈 문자열입니다. 자바 쪽 형식은 지시문의 문장이 아니라 이 정의를 기준으로 삼습니다.
-- 그 밖의 값도 프로토타입 값을 그대로 옮깁니다. `max_tokens`는 `16000`, `effort`는 `medium`입니다.
+- 출력 형식은 structured outputs(`output_config.format`, JSON 스키마)로 강제합니다. 자바 SDK의 `outputConfig(결과 record.class)`로 record에서 스키마를 만듭니다. 형식이 보장되므로 직접 해석하는 코드를 두지 않습니다.
+  - 스키마는 매번 똑같이 보냅니다. 바꾸면 프롬프트 캐시가 무효가 되고, 새 스키마의 첫 요청은 느립니다.
+  - `status` 값의 대소문자는 보장되지 않으므로 대소문자를 무시하고 비교합니다.
+  - 형식 변환에 실패한 예외의 메시지에는 AI 답 원문이 들어갑니다. 로그와 오류 추적 도구로 보내지 않습니다 (8장).
+- 클라이언트는 `AnthropicOkHttpClient.fromEnv()`를 쓰지 않고 API 키를 직접 넣어 만듭니다. `fromEnv()`는 키가 없어도 다른 인증 정보를 찾아 실제로 호출할 수 있어서, "키가 없으면 예시 결과"(9장)가 깨지기 때문입니다. 클라이언트는 앱에 하나만 둡니다.
+- 그 밖의 값도 프로토타입 값을 그대로 옮깁니다. `max_tokens`는 `16000`, `effort`는 `medium`입니다. `effort`와 structured outputs는 둘 다 `output_config`에 들어가는데, 자바에서 둘을 한 요청에 함께 넣는 방법은 공식 문서에서 확인하지 못했습니다. T-30에서 확인합니다. 공식 문서는 `max_tokens`가 클 때 스트리밍을 권하지만, 시도마다 60초 제한(5.3)이 있어 연결이 오래 매달리지 않으므로 스트리밍 없이 시작합니다. T-30에서 실제 시간과 토큰 수를 재고 다시 봅니다.
 
 ### 5.3 결과 처리
 
@@ -297,19 +343,20 @@ B의 이름: {B의 이름}
 | 정상, `status`가 `ok` | `done`, `result_status = ok`, 답 저장 | S-05 |
 | 정상, `status`가 `insufficient` | `done`, `result_status = insufficient` | S-06 |
 | 종료 사유가 거절(`refusal`) | `done`, `result_status = insufficient` | S-06 |
-| 종료 사유가 길이 초과, 또는 형식을 읽지 못함 | `error`, `temporary` | S-07 |
+| 종료 사유가 길이 초과(`max_tokens`) | `error`, `temporary` | S-07 |
+| 형식 변환 실패, 또는 `status`가 `ok`·`insufficient`가 아님 | `error`, `temporary`. 예외 메시지에 답 원문이 있으므로 로그에 남기지 않습니다. | S-07 |
 | 연결 오류, 시간 초과, 서버 쪽 오류, 요청 몰림 | `error`, `temporary` | S-07 |
-| 계정 한도에 닿음, 인증 실패 | `error`, `capacity`. 오류 추적 도구로 운영자에게 알립니다. | S-07 |
+| 지출 한도에 닿음, 인증 실패 | `error`, `capacity`. 오류 추적 도구로 운영자에게 알립니다. | S-07 |
 | 하루 상한에 닿아 부르지 않음 (5.1의 2번) | `error`, `capacity`. `llm_calls`에 남기지 않습니다. | S-07 |
 
 - 응답을 읽기 전에 종료 사유를 먼저 확인합니다.
-- 일시적인 오류의 재시도는 SDK 기본 동작에 맡깁니다. 한도·인증 오류는 다시 시도해도 풀리지 않으므로 바로 끝냅니다.
-- 요청 몰림과 계정 한도, 두 경우를 구분하는 방법은 T-31에서 실제 오류 형태를 확인해 정합니다.
-- 호출 한 번의 제한 시간은 60초로 둡니다. T-30에서 실제 걸리는 시간을 재고 확정합니다. 프로토타입은 시간을 기록하지 않습니다.
+- 재시도는 SDK에 맡깁니다. 기본으로 2번 더 시도하고(모두 3번), 대상은 연결 오류, 시간 초과, 408, 409, 429, 5xx입니다. `retry-after` 헤더가 있으면 그만큼 기다립니다.
+- 지출 한도는 두 형태로 옵니다. 직접 정한 월 한도는 `400`(`invalid_request_error`, 메시지가 "You have reached your specified ... API usage limits"로 시작)이고 SDK가 다시 시도하지 않습니다. 등급의 지출 상한은 `429`이고 자바 예외가 `EnforcedSpendLimitReachedException`입니다. SDK가 다시 시도하지만 계속 실패합니다. 둘 다 `capacity`로, 그 밖의 `429`와 `5xx`는 `temporary`로 봅니다. 메시지로 가려내는 부분은 T-31에서 실제 응답으로 확인합니다.
+- 제한 시간은 시도마다 60초로 둡니다(SDK 기본값 10분은 시도마다 따로 잽니다). 최악 시간은 `3 × 60초 + 재시도 사이 대기 시간`입니다. 대기는 보통 몇 초지만, 서버가 `retry-after`로 길게 기다리라고 하면 멈춘 생성 복구의 5분(5.4)을 넘길 수 있습니다. 대기가 길 때 다시 시도하지 않고 `temporary`로 끝낼지, 전체 시간 상한을 둘지는 T-31에서 실제 응답을 보고 정합니다. 두 값은 함께 정합니다. T-30에서 실제 걸리는 시간을 재고 확정합니다.
 
 ### 5.4 멈춘 생성 복구 (R-12)
 
-서버가 답을 만드는 도중에 재시작되면 세션이 `generating`에 남습니다. 1분마다 도는 예약 작업이 `generating_since`가 5분 넘은 세션을 `error`(`temporary`)로 바꿉니다.
+서버가 답을 만드는 도중에 재시작되면 세션이 `generating`에 남습니다. 1분마다 도는 예약 작업이 `generating_since`가 5분 넘은 세션을 `error`(`temporary`)로 바꿉니다. 기준 시각(`:now - 5분`)은 자바에서 계산해 넘깁니다. 늦게 끝난 이전 작업은 상태가 `error`이거나 다시 시도로 `generation`이 바뀌어 있어 저장되지 않습니다.
 
 ## 6. 예약 작업
 
@@ -320,18 +367,18 @@ B의 이름: {B의 이름}
 | 접속 기록 삭제 | 하루 | 90일 지난 `access_logs`를 지웁니다. | R-43 |
 | 호출 기록 삭제 | 하루 | 90일 지난 `llm_calls`를 지웁니다. | R-46 |
 | 멈춘 생성 복구 | 1분 | 5.4 | R-12 |
-| 하루 집계 | 하루 | 전날 수치를 `daily_stats`에 넣습니다. | R-71 |
+| 하루 집계 | 하루 | 전날 수치를 `daily_stats`에 넣습니다. `INSERT ... ON CONFLICT (day) DO UPDATE`로 넣어 두 번 돌아도 결과가 같습니다. | R-71 |
 
 - 삭제 작업이 늦어도 API는 `view_until`이 지난 세션을 없는 것으로 다룹니다 (R-44).
 - 결과 링크를 닫는 일(R-48)은 조회할 때 `view_until`을 보는 것으로 끝나므로 예약 작업이 필요 없습니다.
-- 서버가 한 대라고 가정합니다. 배포 중 두 대가 잠깐 겹치는지는 호스팅을 정할 때 확인합니다 (D-2). 서버를 늘릴 때 잠금을 추가합니다.
+- 서버가 한 대라고 가정합니다. 배포 중 두 대가 잠깐 겹쳐도 괜찮게, 모든 예약 작업은 여러 번 돌아도 결과가 같게 만듭니다 (조건 붙은 UPDATE·DELETE, 집계는 upsert). 잠금은 서버를 늘릴 때 다시 봅니다 (D-2).
 
 ## 7. 남용과 비용 방지
 
 | 장치 | 내용 | 관련 |
 |---|---|---|
 | 요청 횟수 제한 | IP별로 A-01, A-03, A-04, A-05를 합쳐 1분에 10번까지. 넘으면 `429`. 카운터는 서버 메모리에 둡니다. | R-50 |
-| 하루 생성 상한 | 환경 변수 `DAILY_GENERATION_CAP` (초안 200). 한국 시간 자정 이후의 `llm_calls` 줄 수로 셉니다. 실패한 호출도 포함됩니다. | R-51, R-52 |
+| 하루 생성 상한 | 환경 변수 `DAILY_GENERATION_CAP` (초안 200). 한국 시간 자정 이후의 `llm_calls` 줄 수로 셉니다. 자정 시각은 자바에서 `Clock`과 `Asia/Seoul`로 구해 넘깁니다. 실패한 호출도 포함됩니다. | R-51, R-52 |
 | 본문 크기 제한 | 요청 본문 64KB까지 | |
 | Anthropic 월 한도 | 콘솔에서 월 지출 한도를 설정합니다 (운영자). | |
 
@@ -341,6 +388,7 @@ B의 이름: {B의 이름}
 
 - 서버 로그에는 세션 번호, 상태, 길이, 토큰 수만 남깁니다. 글, 별칭, 한 줄은 남기지 않습니다 (R-22).
 - 오류를 기록할 때는 오류 종류와 상태 코드만 남기고, 요청 본문이 섞일 수 있는 메시지는 남기지 않습니다.
+- 예외 객체를 로거에 넘기지 않습니다(`log.error("...", e)` 금지). 스택 추적 첫 줄에 메시지가 그대로 찍히기 때문입니다. 예외 클래스 이름만 남깁니다.
 - 오류 추적 도구로 보내기 전에 요청 본문을 떼어 냅니다.
 - 서버 로그와 오류 추적 도구로 보내기 전에 주소의 세션 번호와 IP를 가립니다. 둘 다 90일 넘게 두지 않습니다 (R-23).
 - 호스팅이 따로 남기는 요청 로그의 보관 기간은 호스팅을 정할 때 확인합니다 (D-2).
@@ -372,7 +420,7 @@ B의 이름: {B의 이름}
 | 종류 | 확인하는 것 |
 |---|---|
 | 단위 | 입력 다듬기와 확인 (R-01~R-06), 결과 처리 표 (5.3) |
-| 통합 (실제 Postgres, 가짜 AI) | 전체 흐름, 동시에 B가 두 번 보내도 생성은 한 번 (R-10), 어떤 응답에도 글이 없음 (R-20), 기한이 지난 세션은 `404` (R-44, R-48), `view_until`이 지나고 `expires_at` 전인 세션은 API에서 `404`지만 DB에는 남아 있다. 다시 시도와 응답도 `404`다. 서버 틀이 만든 것을 포함해 모든 오류 응답이 `detail`이 한국어 문장인 `ProblemDetail`이다. 삭제 작업, 상한에 닿았을 때의 동작 (R-52) |
+| 통합 (실제 Postgres, 가짜 AI) | 응답에 4.3의 헤더가 붙는다 (prod 전용인 HSTS와, T-58 전의 CSP 전체는 빼고). 전체 흐름, 동시에 B가 두 번 보내도 생성은 한 번 (R-10), 어떤 응답에도 글이 없음 (R-20), 기한이 지난 세션은 `404` (R-44, R-48), `view_until`이 지나고 `expires_at` 전인 세션은 API에서 `404`지만 DB에는 남아 있다. 다시 시도와 응답도 `404`다. 서버 틀이 만든 것을 포함해 모든 오류 응답이 `detail`이 한국어 문장인 `ProblemDetail`이다. 삭제 작업, 상한에 닿았을 때의 동작 (R-52) |
 | 지시문 시험 | 가상 사례 20~50개를 돌려 R-60~R-66을 지키는지 확인합니다. 지시문이나 모델을 바꿀 때마다 돌립니다. 실제 호출이라 비용이 들고, CI에서는 돌리지 않습니다. |
 
 ## 11. 배포

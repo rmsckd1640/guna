@@ -68,6 +68,24 @@ class SchemaTest {
   }
 
   @Test
+  @DisplayName("설계서 3.7의 인덱스가 모두 있다")
+  void indexesExist() {
+    var indexes =
+        jdbc.sql("SELECT indexname FROM pg_indexes WHERE schemaname = 'public'")
+            .query(String.class)
+            .list();
+    assertThat(indexes)
+        .contains(
+            "sessions_expires_at_idx",
+            "sessions_generating_idx",
+            "feedback_session_who_key",
+            "feedback_created_at_idx",
+            "llm_calls_session_id_idx",
+            "llm_calls_created_at_idx",
+            "access_logs_created_at_idx");
+  }
+
+  @Test
   @DisplayName("새 세션의 generation은 0에서 시작한다")
   void generationStartsAtZero() {
     insertSession("gen-zero", "waiting");

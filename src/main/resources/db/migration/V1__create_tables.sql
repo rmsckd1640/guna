@@ -25,6 +25,8 @@ CREATE TABLE sessions (
 );
 
 CREATE INDEX sessions_expires_at_idx ON sessions (expires_at);
+-- 멈춘 생성 복구(설계서 5.4)가 1분마다 찾는다. 생성 중인 줄만 담는다.
+CREATE INDEX sessions_generating_idx ON sessions (generating_since) WHERE state = 'generating';
 
 CREATE TABLE feedback (
     id         bigint      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

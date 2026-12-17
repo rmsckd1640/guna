@@ -1,0 +1,14 @@
+#!/bin/sh
+# main으로 직접 푸시하지 않는다. 브랜치를 올리고 PR로 합친다 (개발 규칙 9).
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "main으로 직접 푸시할 수 없습니다. 브랜치를 올리고 PR을 여세요." >&2
+    exit 1
+  fi
+done
+
+# 검사가 통과한 코드만 올린다.
+if ! ./gradlew check -q; then
+  echo "./gradlew check가 실패해서 푸시를 멈췄습니다." >&2
+  exit 1
+fi

@@ -84,7 +84,7 @@ com.guna
 |---|---|
 | `/privacy` | `privacy.html` |
 | `/api/`로 시작하지 않는 그 밖의 GET (`/`, `/s/{id}`, `/s/{id}/` 포함) | `index.html` |
-| 알 수 없는 `/api/**` | `404` 오류 응답(`ProblemDetail`). `index.html`로 넘기지 않습니다. |
+| 알 수 없는 `/api`, `/api/**`, 점이 든 파일 주소(`/favicon.ico` 등) | `404` 오류 응답(`ProblemDetail`). `index.html`로 넘기지 않습니다. |
 
 ## 5. 오류 처리
 

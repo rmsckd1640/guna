@@ -30,7 +30,7 @@ class ScreenTest {
   private final HttpClient http = HttpClient.newHttpClient();
 
   @ParameterizedTest
-  @ValueSource(strings = {"/", "/s/abc123", "/anything", "/a/b/c"})
+  @ValueSource(strings = {"/", "/s/abc123", "/s/abc123/", "/anything", "/a/b/c"})
   @DisplayName("처음 화면, 결과 주소, 그 밖의 화면 주소는 index.html을 준다")
   void index(String path) throws Exception {
     var res = get(path);
@@ -70,7 +70,7 @@ class ScreenTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"/s/abc123", "/api/health", "/api/nothing"})
+  @ValueSource(strings = {"/s/abc123", "/s/abc123/", "/api/health", "/api/nothing"})
   @DisplayName("결과 화면과 API 응답에는 noindex를 붙인다")
   void noindex(String path) throws Exception {
     assertThat(get(path).headers().firstValue("X-Robots-Tag")).hasValue("noindex");

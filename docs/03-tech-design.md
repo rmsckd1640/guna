@@ -24,9 +24,10 @@ flowchart TB
     worker --> db
     jobs --> db
     worker --> ai
+    style server fill:none
 ```
 
-- 접속 기록(3.4)은 화면과 API 요청을 받을 때 공통으로 남깁니다.
+- 접속 기록(3.4)은 화면 첫 접속과 글을 보내는 API 요청에서 남깁니다 (상태 조회·health 제외).
 - 바깥: 오류 추적 도구, 외부 상태 확인, Anthropic 월 한도 설정
 - 개발: GitHub (main + 짧은 브랜치) → Actions (빌드·테스트) → 호스팅 자동 배포
 

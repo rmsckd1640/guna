@@ -31,6 +31,10 @@ class AnthropicInterpreterTest {
   private final ConcurrentLinkedQueue<Captured> requests = new ConcurrentLinkedQueue<>();
   private final AtomicInteger failuresLeft = new AtomicInteger();
   private volatile String stopReason = "end_turn";
+  private volatile String answerText = ANSWER_JSON;
+  private volatile String usage =
+      "{\"input_tokens\":1200,\"output_tokens\":300,"
+          + "\"cache_read_input_tokens\":900,\"cache_creation_input_tokens\":0}";
   private HttpServer server;
   private AnthropicInterpreter interpreter;
 
@@ -135,8 +139,9 @@ class AnthropicInterpreterTest {
     assertThat(reply.answer().suggestion()).isEqualTo("제안");
     assertThat(reply.inputTokens()).isEqualTo(1200);
     assertThat(reply.outputTokens()).isEqualTo(300);
-    assertThat(reply.cacheReadTokens()).isEqualTo(900);
-    assertThat(reply.cacheWriteTokens()).isZero();
+    assertThat(reply.formatFailed()).isFalse();
+    assertThat(reply.cacheReadTokens()).isEqualTo(900L);
+    assertThat(reply.cacheWriteTokens()).isEqualTo(0L);
   }
 
   @Test
@@ -146,6 +151,37 @@ class AnthropicInterpreterTest {
     AiReply reply = interpreter.interpret(STATEMENTS);
     assertThat(reply.stopReason()).isEqualTo("refusal");
     assertThat(reply.answer()).isNull();
+  }
+
+  @Test
+  @DisplayName("길이 초과면 답을 읽지 않고 종료 사유만 돌려준다")
+  void maxTokens() {
+    stopReason = "max_tokens";
+    AiReply reply = interpreter.interpret(STATEMENTS);
+    assertThat(reply.stopReason()).isEqualTo("max_tokens");
+    assertThat(reply.answer()).isNull();
+    assertThat(reply.formatFailed()).isFalse();
+  }
+
+  @Test
+  @DisplayName("답이 형식에 맞지 않으면 예외 없이 형식 실패와 토큰 수를 돌려준다")
+  void formatFailure() {
+    answerText = "{\"status\":\"ok\", 잘린 답";
+    AiReply reply = interpreter.interpret(STATEMENTS);
+    assertThat(reply.stopReason()).isEqualTo("end_turn");
+    assertThat(reply.answer()).isNull();
+    assertThat(reply.formatFailed()).isTrue();
+    assertThat(reply.inputTokens()).isEqualTo(1200);
+    assertThat(reply.outputTokens()).isEqualTo(300);
+  }
+
+  @Test
+  @DisplayName("응답에 캐시 토큰이 없으면 0이 아니라 null이다")
+  void missingCacheTokens() {
+    usage = "{\"input_tokens\":1200,\"output_tokens\":300}";
+    AiReply reply = interpreter.interpret(STATEMENTS);
+    assertThat(reply.cacheReadTokens()).isNull();
+    assertThat(reply.cacheWriteTokens()).isNull();
   }
 
   @Test
@@ -171,6 +207,7 @@ class AnthropicInterpreterTest {
   void toStringHidesSecrets() {
     assertThat(properties(2).toString()).doesNotContain("test-key");
     assertThat(STATEMENTS.toString()).doesNotContain("민지", "A가 쓴 글", "B가 쓴 글");
+    assertThat(new Statements("A", "글", "B", null).toString()).contains("bText=null");
   }
 
   @Test
@@ -182,6 +219,7 @@ class AnthropicInterpreterTest {
             () -> new AiProperties("k", "", t, 2, 16000, "medium"),
             () -> new AiProperties("k", "m", Duration.ZERO, 2, 16000, "medium"),
             () -> new AiProperties("k", "m", t, -1, 16000, "medium"),
+            () -> new AiProperties("k", "m", t, null, 16000, "medium"),
             () -> new AiProperties("k", "m", t, 2, 0, "medium"),
             () -> new AiProperties("k", "m", t, 2, 16000, "huge"))) {
       assertThatThrownBy(bad::run).isInstanceOf(IllegalArgumentException.class);
@@ -198,10 +236,9 @@ class AnthropicInterpreterTest {
     {"id":"msg_test","type":"message","role":"assistant","model":"claude-sonnet-5-5",
      "content":[{"type":"text","text":%s}],
      "stop_reason":"%s","stop_sequence":null,
-     "usage":{"input_tokens":1200,"output_tokens":300,
-              "cache_read_input_tokens":900,"cache_creation_input_tokens":0}}
+     "usage":%s}
     """
-        .formatted(json.writeValueAsString(ANSWER_JSON), stopReason);
+        .formatted(json.writeValueAsString(answerText), stopReason, usage);
   }
 
   private static String prompt() throws IOException {

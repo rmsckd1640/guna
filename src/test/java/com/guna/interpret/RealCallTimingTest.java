@@ -13,7 +13,9 @@ import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
 /**
  * 실제 Anthropic을 불러 걸리는 시간과 토큰 수를 잰다 (T-30). 돈이 들므로 {@code GUNA_REAL_CALL=1}과 키가 있을 때만 돈다. 글은 지어낸
- * 사례이고, 결과는 {@code build/real-call.md}에 쓴다. 제한 시간을 재려는 것이므로 시도마다의 제한을 넉넉히 두고 재시도는 하지 않는다.
+ * 사례이고, 결과는 {@code build/real-call.md}에 쓴다. 제한 시간을 재려는 것이므로 시도마다의 제한을 넉넉히 두고 재시도는 하지 않는다. 모델은 환경 변수
+ * {@code MODEL}을 따른다. {@code max_tokens}와 {@code effort}는 아래에 직접 적었으므로, {@code application.yml}의
+ * {@code guna.ai}를 바꾸면 여기도 맞춰 바꾼다.
  */
 @EnabledIfEnvironmentVariable(named = "GUNA_REAL_CALL", matches = "1")
 @EnabledIfEnvironmentVariable(named = "ANTHROPIC_API_KEY", matches = ".+")
@@ -79,7 +81,7 @@ class RealCallTimingTest {
           AiReply r = interpreter.interpret((Statements) c[1]);
           Answer a = r.answer();
           lines.add(
-              "| %s | %s | %s | %.1f초 | %d | %d | %d | %d |"
+              "| %s | %s | %s | %.1f초 | %d | %d | %s | %s |"
                   .formatted(
                       name,
                       r.stopReason(),

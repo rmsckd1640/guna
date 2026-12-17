@@ -2,6 +2,7 @@ package com.guna.interpret;
 
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
+import com.anthropic.errors.AnthropicInvalidDataException;
 import com.anthropic.models.messages.CacheControlEphemeral;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.OutputConfig;
@@ -63,22 +64,31 @@ public class AnthropicInterpreter implements AutoCloseable {
 
     String stopReason = message.stopReason().map(StopReason::asString).orElse("");
     // 답을 읽기 전에 종료 사유를 먼저 본다 (설계서 5.3). 거절이나 잘린 답은 형식이 맞지 않을 수 있다.
-    Answer answer =
-        "end_turn".equals(stopReason)
-            ? message.content().stream()
+    Answer answer = null;
+    boolean formatFailed = false;
+    if ("end_turn".equals(stopReason)) {
+      try {
+        answer =
+            message.content().stream()
                 .flatMap(block -> block.text().stream())
                 .map(text -> text.text())
                 .findFirst()
-                .orElse(null)
-            : null;
+                .orElse(null);
+        formatFailed = answer == null;
+      } catch (AnthropicInvalidDataException e) {
+        // 예외 메시지에 답 원문이 들어 있으므로 버린다 (설계서 8).
+        formatFailed = true;
+      }
+    }
     var usage = message.usage();
     return new AiReply(
         stopReason,
         answer,
+        formatFailed,
         usage.inputTokens(),
         usage.outputTokens(),
-        usage.cacheReadInputTokens().orElse(0L),
-        usage.cacheCreationInputTokens().orElse(0L),
+        usage.cacheReadInputTokens().orElse(null),
+        usage.cacheCreationInputTokens().orElse(null),
         took);
   }
 

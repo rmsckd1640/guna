@@ -1,0 +1,62 @@
+package com.guna.interpret;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.annotation.Configuration;
+
+/** 키와 환경에 따라 호출 객체를 만드는지 본다 (설계서 9). */
+class AiConfigTest {
+
+  @Configuration(proxyBeanMethods = false)
+  @EnableConfigurationProperties(AiProperties.class)
+  static class Props {}
+
+  private final ApplicationContextRunner runner =
+      new ApplicationContextRunner()
+          .withUserConfiguration(Props.class, AiConfig.class)
+          .withPropertyValues(
+              "guna.ai.model=claude-sonnet-5-5",
+              "guna.ai.timeout=60s",
+              "guna.ai.max-retries=2",
+              "guna.ai.max-tokens=16000",
+              "guna.ai.effort=medium");
+
+  @Test
+  @DisplayName("키가 있으면 호출 객체를 만든다")
+  void withKey() {
+    runner
+        .withPropertyValues("guna.ai.api-key=test-key")
+        .run(context -> assertThat(context).hasSingleBean(AnthropicInterpreter.class));
+  }
+
+  @Test
+  @DisplayName("local에서 키가 없으면 호출 객체 없이 뜬다")
+  void withoutKeyLocal() {
+    runner
+        .withPropertyValues("guna.ai.api-key=")
+        .run(context -> {
+          assertThat(context).hasNotFailed();
+          assertThat(context).doesNotHaveBean(AnthropicInterpreter.class);
+        });
+  }
+
+  @Test
+  @DisplayName("prod에서 키가 없으면 앱이 뜨지 않는다")
+  void withoutKeyProd() {
+    runner
+        .withPropertyValues("guna.ai.api-key=", "spring.profiles.active=prod")
+        .run(context -> assertThat(context).hasFailed());
+  }
+
+  @Test
+  @DisplayName("prod에서 키가 있으면 뜬다")
+  void withKeyProd() {
+    runner
+        .withPropertyValues("guna.ai.api-key=test-key", "spring.profiles.active=prod")
+        .run(context -> assertThat(context).hasNotFailed());
+  }
+}

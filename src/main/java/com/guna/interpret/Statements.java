@@ -5,6 +5,10 @@ public record Statements(String aName, String aText, String bName, String bText)
 
   @Override
   public String toString() {
-    return "Statements[aText=" + aText.length() + "자, bText=" + bText.length() + "자]";
+    return "Statements[aText=" + length(aText) + "자, bText=" + length(bText) + "자]";
+  }
+
+  private static String length(String text) {
+    return text == null ? "null" : String.valueOf(text.length());
   }
 }

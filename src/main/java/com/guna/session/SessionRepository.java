@@ -60,6 +60,26 @@ public class SessionRepository {
         .optional();
   }
 
+  /**
+   * {@code error}인 세션을 다시 {@code generating}으로 바꾼다 (R-11). 기한은 늘리지 않는다 (R-48). 지난 오류 종류는 지운다.
+   *
+   * @return 바뀌었으면 새 {@code generation}, 아니면 빈 값
+   */
+  public Optional<Integer> retry(String id, Instant now) {
+    return jdbc.sql(
+            """
+            UPDATE sessions
+            SET state = 'generating', error_code = NULL, generating_since = :now,
+                generation = generation + 1
+            WHERE id = :id AND state = 'error' AND view_until > :now
+            RETURNING generation
+            """)
+        .param("id", id)
+        .param("now", Timestamp.from(now))
+        .query(Integer.class)
+        .optional();
+  }
+
   /** 링크가 열려 있는 세션을 읽는다. 기한이 지났으면 삭제 전이라도 없는 것으로 본다 (R-44, R-48). */
   public Optional<SessionRow> findOpen(String id, Instant now) {
     return jdbc.sql(

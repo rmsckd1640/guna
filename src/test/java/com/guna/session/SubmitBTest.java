@@ -4,8 +4,8 @@ import static com.guna.FixedClockConfiguration.NOW;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.guna.FixedClockConfiguration;
+import com.guna.RecordingAnswerJobs;
 import com.guna.TestcontainersConfiguration;
-import com.guna.interpret.AnswerJobs;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -20,18 +20,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -39,24 +35,12 @@ import tools.jackson.databind.json.JsonMapper;
 @Import({
   TestcontainersConfiguration.class,
   FixedClockConfiguration.class,
-  SubmitBTest.RecordingJobs.class
+  RecordingAnswerJobs.class
 })
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 class SubmitBTest {
 
   private static final String B_TEXT = "B가 쓴 비밀 글";
-
-  /** 답 만들기를 부르지 않고, 불린 세션 번호와 generation만 적어 둔다. */
-  @TestConfiguration(proxyBeanMethods = false)
-  static class RecordingJobs {
-    static final ConcurrentLinkedQueue<String> STARTED = new ConcurrentLinkedQueue<>();
-
-    @Bean
-    @Primary
-    AnswerJobs recordingJobs() {
-      return (id, generation) -> STARTED.add(id + ":" + generation);
-    }
-  }
 
   @LocalServerPort int port;
   @Autowired JdbcClient jdbc;
@@ -88,7 +72,7 @@ class SubmitBTest {
         .containsEntry("generation", 1);
     assertThat(instant(row.get("b_submitted_at"))).isEqualTo(NOW);
     assertThat(instant(row.get("generating_since"))).isEqualTo(NOW);
-    assertThat(started(id)).containsExactly(id + ":1");
+    assertThat(RecordingAnswerJobs.started(id)).containsExactly(id + ":1");
   }
 
   @Test
@@ -116,7 +100,7 @@ class SubmitBTest {
     List<Integer> statuses = sent.stream().map(f -> f.join().statusCode()).toList();
 
     assertThat(statuses).containsOnly(200, 409).filteredOn(s -> s == 200).hasSize(1);
-    assertThat(started(id)).containsExactly(id + ":1");
+    assertThat(RecordingAnswerJobs.started(id)).containsExactly(id + ":1");
     assertThat(row(id)).containsEntry("generation", 1);
   }
 
@@ -128,7 +112,7 @@ class SubmitBTest {
       var res = submit(id, "{\"text\":\"글\"}");
       assertThat(res.statusCode()).isEqualTo(409);
       assertThat(detail(res)).isEqualTo(SessionService.ALREADY_SUBMITTED);
-      assertThat(started(id)).isEmpty();
+      assertThat(RecordingAnswerJobs.started(id)).isEmpty();
     }
   }
 
@@ -162,7 +146,7 @@ class SubmitBTest {
     assertThat(submit(id, "{\"text\":\"\"}").statusCode()).isEqualTo(400);
     assertThat(row(id)).containsEntry("state", "waiting").containsEntry("generation", 0);
     assertThat(row(id).get("b_text")).isNull();
-    assertThat(started(id)).isEmpty();
+    assertThat(RecordingAnswerJobs.started(id)).isEmpty();
   }
 
   @Test
@@ -184,7 +168,7 @@ class SubmitBTest {
     var res = submit(expired, "{\"text\":\"\"}");
     assertThat(res.statusCode()).isEqualTo(404);
     assertThat(row(expired)).containsEntry("state", "waiting");
-    assertThat(started(expired)).isEmpty();
+    assertThat(RecordingAnswerJobs.started(expired)).isEmpty();
   }
 
   private String insert(String state, String aName, Instant viewUntil) {
@@ -209,10 +193,6 @@ class SubmitBTest {
         .param("viewUntil", Timestamp.from(viewUntil))
         .update();
     return id;
-  }
-
-  private List<String> started(String id) {
-    return RecordingJobs.STARTED.stream().filter(s -> s.startsWith(id + ":")).toList();
   }
 
   private Map<String, Object> row(String id) {

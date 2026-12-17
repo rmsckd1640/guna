@@ -339,7 +339,7 @@ RETURNING generation;
 
 **A-04 `POST /api/sessions/{id}/retry`**
 
-- 처리: `state = 'error'`일 때만 `generating`으로 바꾸고 다시 만듭니다 (R-11). A-03과 같은 방식의 조건부 UPDATE로 `generating_since = :now`, `generation = generation + 1`을 넣고 `RETURNING generation`으로 받습니다. 조건은 `WHERE id = :id AND state = 'error' AND view_until > :now`입니다. 다시 시도해도 `view_until`은 늘리지 않습니다 (R-48, D-13).
+- 처리: `state = 'error'`일 때만 `generating`으로 바꾸고 다시 만듭니다 (R-11). A-03과 같은 방식의 조건부 UPDATE로 `generating_since = :now`, `generation = generation + 1`, `error_code = NULL`을 넣고 `RETURNING generation`으로 받습니다. 조건은 `WHERE id = :id AND state = 'error' AND view_until > :now`입니다. 다시 시도해도 `view_until`은 늘리지 않습니다 (R-48, D-13).
 - 응답: `200`, A-02와 같은 모양
 - 오류: `404` / `409` 오류 상태가 아님 / `429`
 

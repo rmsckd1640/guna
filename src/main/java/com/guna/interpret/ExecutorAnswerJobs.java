@@ -1,26 +1,27 @@
 package com.guna.interpret;
 
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.DisposableBean;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.task.TaskExecutor;
 import org.springframework.stereotype.Component;
 
 /**
- * 답 만들기를 가상 스레드에 넘긴다 (설계서 5.1). AI 호출은 대부분 기다리는 시간이라 요청마다 스레드 하나를 쓴다. 동시에 도는 수는 하루 상한(R-51)과 요청 횟수
- * 제한(R-50)이 막는다.
+ * 답 만들기를 실행기({@link AnswerExecutorConfig})에 넘긴다 (설계서 5.1). 가상 스레드({@code
+ * spring.threads.virtual.enabled})라 작업마다 스레드 하나를 쓴다. 동시에 도는 수는 하루 상한(R-51)과 요청 횟수 제한(R-50)이 막는다. 앱이
+ * 꺼질 때는 {@code spring.task.execution.shutdown}에 정한 시간만큼 도는 작업을 기다린다.
  */
 @Component
-class ExecutorAnswerJobs implements AnswerJobs, DisposableBean {
+class ExecutorAnswerJobs implements AnswerJobs {
 
   private static final Logger log = LoggerFactory.getLogger(ExecutorAnswerJobs.class);
 
-  private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+  private final TaskExecutor executor;
   private final AnswerWork work;
 
-  ExecutorAnswerJobs(AnswerWork work) {
+  ExecutorAnswerJobs(@Qualifier("answerExecutor") TaskExecutor executor, AnswerWork work) {
+    this.executor = executor;
     this.work = work;
   }
 
@@ -33,10 +34,5 @@ class ExecutorAnswerJobs implements AnswerJobs, DisposableBean {
       log.warn("답 만들기를 시작하지 못함: session={} generation={}", sessionId, generation);
       work.giveUp(sessionId, generation);
     }
-  }
-
-  @Override
-  public void destroy() {
-    executor.shutdown();
   }
 }

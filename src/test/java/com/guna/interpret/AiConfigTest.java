@@ -28,6 +28,8 @@ class AiConfigTest {
               "guna.answer.min-text=10",
               "guna.answer.regenerations=1",
               "guna.answer.regenerate-within=2m",
+              "guna.answer.stuck-after=5m",
+              "guna.answer.recover-every=1m",
               "guna.answer.example-delay=0s");
 
   @Test

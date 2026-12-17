@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.guna.FixedClockConfiguration;
 import com.guna.TestcontainersConfiguration;
 import com.guna.interpret.AiCallFailed.Kind;
+import com.guna.session.SessionRepository;
+import com.guna.session.StuckRecovery;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
@@ -43,6 +45,8 @@ class AnswerWorkTest {
   @Autowired ScriptedInterpreter ai;
   @Autowired AnswerStore store;
   @Autowired JdbcClient jdbc;
+  @Autowired StuckRecovery recovery;
+  @Autowired SessionRepository sessions;
 
   @TestConfiguration(proxyBeanMethods = false)
   static class FakeAi {
@@ -367,10 +371,12 @@ class AnswerWorkTest {
   }
 
   @Test
-  @DisplayName("start는 바로 돌아오고 작업은 따로 돌아 결과를 저장한다 (설계서 5.1)")
+  @DisplayName("start는 바로 돌아오고 작업은 가상 스레드에서 따로 돌아 결과를 저장한다 (설계서 5.1)")
   void startRunsInBackground() throws InterruptedException {
     String id = generating(1, LONG_A, LONG_B);
     ai.then(reply("end_turn", answer("ok", "A", "B", "제안")));
+    var virtual = new java.util.concurrent.atomic.AtomicBoolean();
+    ai.onCall = () -> virtual.set(Thread.currentThread().isVirtual());
 
     jobs.start(id, 1);
 
@@ -379,6 +385,7 @@ class AnswerWorkTest {
       Thread.sleep(20);
     }
     assertThat(row(id)).containsEntry("state", "done");
+    assertThat(virtual).isTrue();
   }
 
   @Test
@@ -395,6 +402,41 @@ class AnswerWorkTest {
 
     assertThat(row(id)).containsEntry("state", "done");
     assertThat(calls(id)).isEmpty();
+  }
+
+  @Test
+  @DisplayName("시작한 지 5분 넘게 generating이면 error(temporary)로 바꾸고, 5분 안이면 두다 (R-12)")
+  void recoversStuck() {
+    String stuck = generating(1, LONG_A, LONG_B, NOW.minus(Duration.ofMinutes(6)), OPEN_UNTIL);
+    String recent = generating(1, LONG_A, LONG_B, NOW.minus(Duration.ofMinutes(4)), OPEN_UNTIL);
+
+    assertThat(recovery.recover()).isPositive();
+
+    assertThat(row(stuck)).containsEntry("state", "error").containsEntry("error_code", "temporary");
+    assertThat(row(recent)).containsEntry("state", "generating");
+    // 여러 번 돌아도 결과가 같다 (설계서 6장).
+    assertThat(recovery.recover()).isZero();
+    assertThat(row(recent)).containsEntry("state", "generating");
+  }
+
+  @Test
+  @DisplayName("복구 뒤 다시 시도했으면, 늦게 끝난 이전 작업은 결과를 덮어쓰지 않는다 (R-12)")
+  void lateJobAfterRecovery() {
+    String id = generating(1, LONG_A, LONG_B, NOW.minus(Duration.ofMinutes(6)), OPEN_UNTIL);
+    // 이전 작업이 AI 답을 기다리는 사이에 복구되고, 사용자가 다시 시도한다.
+    ai.onCall =
+        () -> {
+          recovery.recover();
+          assertThat(sessions.retry(id, NOW)).contains(2);
+        };
+    ai.then(reply("end_turn", answer("ok", "늦은 A", "늦은 B", "늦은 제안")));
+
+    work.run(id, 1);
+
+    assertThat(row(id))
+        .containsEntry("state", "generating")
+        .containsEntry("generation", 2)
+        .containsEntry("a_feeling", null);
   }
 
   private List<Map<String, Object>> calls(String id) {

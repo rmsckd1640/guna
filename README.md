@@ -22,7 +22,7 @@ git config core.hooksPath .githooks
 
 로컬 Postgres는 `compose.yaml`로 자동으로 뜹니다. 브라우저에서 `http://localhost:8080`을 엽니다.
 
-전체 검사 (지금은 테스트만. 포맷 검사는 T-10에서 붙입니다):
+전체 검사 (포맷 검사와 테스트). 포맷이 어긋나면 `./gradlew spotlessApply`로 고칩니다:
 
 ```bash
 ./gradlew check

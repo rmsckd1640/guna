@@ -17,7 +17,7 @@
 | DB | PostgreSQL | |
 | DB 접근 | `JdbcClient` (`spring-boot-starter-jdbc`) | 테이블이 다섯 개이고 서로 관계가 없으며, 상태 변경이 조건 붙은 UPDATE라 SQL을 직접 보고 검토하는 쪽이 쉽습니다. JPA와 Spring Data JDBC는 쓰지 않습니다. |
 | 스키마 변경 | Flyway | `spring-boot-starter-flyway`와 `flyway-database-postgresql`이 함께 필요합니다. |
-| 포매터 | Spotless + palantir-java-format | 자바 25에서 `./gradlew spotlessCheck`가 도는지 T-10에서 확인합니다. 안 되면 google-java-format으로 바꿉니다. |
+| 포매터 | Spotless + google-java-format (공백 2칸, 100자) | 공개 저장소에서 가장 많이 쓰고(2026-12-17 GitHub 빌드 파일 검색), 자바 25 지원이 공식 노트에 있어서 골랐습니다. palantir, spring-javaformat과 비교했습니다. |
 | 테스트 | JUnit Jupiter(부트가 정한 버전), AssertJ, Testcontainers 2.x(`testcontainers-postgresql`), `spring-boot-testcontainers` | 테스트 스타터는 `spring-boot-starter-webmvc-test`처럼 기술별로 나뉘어 있습니다. |
 | AI 호출 | Anthropic 공식 자바 SDK `com.anthropic:anthropic-java` | Spring AI는 쓰지 않습니다. |
 
@@ -144,7 +144,7 @@ GitHub 무료 요금제의 비공개 저장소는 보호 브랜치를 쓸 수 �
 - 합치기 전에 `gh pr checks`로 CI가 통과했는지 확인합니다.
 - 유료 요금제로 올리면 보호 브랜치를 켭니다.
 
-CI(`.github/workflows/ci.yml`)는 push와 PR마다 자바 25로 `./gradlew check`를 돌립니다.
+CI(`.github/workflows/ci.yml`)는 push와 PR마다 자바 25로 `./gradlew check`를 돌립니다. Gradle 배포판은 `gradle-wrapper.properties`의 체크섬으로 확인하므로, Gradle을 올릴 때는 `./gradlew wrapper --gradle-version <버전> --gradle-distribution-sha256-sum <값>`으로 체크섬도 같이 바꿉니다.
 
 세션 기록은 두 파일로 잇습니다.
 

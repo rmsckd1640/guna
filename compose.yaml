@@ -1,9 +1,11 @@
+# 로컬 개발용 Postgres. bootRun 때 스프링이 자동으로 띄운다.
+# 버전은 테스트(TestcontainersConfiguration)와 같게 둔다. Flyway가 검증한 최신 버전이 18이다.
 services:
   postgres:
-    image: 'postgres:latest'
+    image: 'postgres:18'
     environment:
-      - 'POSTGRES_DB=mydatabase'
-      - 'POSTGRES_PASSWORD=secret'
-      - 'POSTGRES_USER=myuser'
+      - 'POSTGRES_DB=guna'
+      - 'POSTGRES_USER=guna'
+      - 'POSTGRES_PASSWORD=guna-local'
     ports:
       - '5432'

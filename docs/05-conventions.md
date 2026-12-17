@@ -136,7 +136,7 @@ com.guna
 | 커밋 | [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)을 따릅니다. `feat: 세션 만들기`처럼 종류, 콜론과 빈칸, 한국어 한 줄입니다. 설명은 짧게, 명사형으로 끝내고 마침표를 찍지 않습니다. 필요하면 빈 줄 뒤 본문에 무엇을, 왜 바꿨는지 적습니다. 브랜치 안의 커밋도 이 형식을 지킵니다. T-번호는 넣지 않습니다. 작업과의 연결은 브랜치 이름과 PR의 `Closes #이슈번호`가 맡습니다. 종류는 `feat`(기능), `fix`(버그), `refactor`, `test`, `docs`, `build`(빌드·의존성), `ci`, `chore`(그 밖) |
 | PR | 올리기 전에 `./gradlew check`를 통과시킵니다. 제목은 커밋과 같은 형식(`feat: 세션 만들기`)이고, 합칠 때 이 제목이 `main`의 커밋 한 줄이 됩니다. 본문은 양식(`.github/pull_request_template.md`)의 요약, 변경 사항, 확인한 것, 관련 이슈(`Closes #이슈번호`)를 채웁니다 |
 | 라벨 | 커밋 종류와 같은 8개(`feat`, `fix`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`)만 씁니다. 이슈와 PR에 하나씩 붙입니다 |
-| 합치기 | CI가 통과하고 변경 내용을 다 읽은 뒤 사람이 합칩니다. 커밋을 하나로 묶습니다 (squash) |
+| 합치기 | CI가 통과하고 변경 내용을 다 읽은 뒤 사람이 합칩니다. 합치기 전에 AI 리뷰 댓글과 그 처리 답글을 사람이 확인합니다. 커밋을 하나로 묶습니다 (squash) |
 | `main` | 항상 `./gradlew check`가 통과하는 상태를 유지합니다. 직접 커밋하거나 푸시하지 않습니다 |
 
 `main`은 다음으로 지킵니다.

@@ -141,6 +141,12 @@ class GetSessionTest {
   }
 
   @Test
+  @DisplayName("B를 기다리다 기한(3일)이 지난 세션도 404 (R-40, R-44)")
+  void expiredWaiting() throws Exception {
+    assertThat(get(insert("waiting", null, null, null, NOW)).statusCode()).isEqualTo(404);
+  }
+
+  @Test
   @DisplayName("링크 기한 바로 전이면 보인다")
   void justBeforeExpiry() throws Exception {
     assertThat(get(insert("done", "지영", "ok", null, NOW.plusMillis(1))).statusCode())

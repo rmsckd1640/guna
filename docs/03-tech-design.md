@@ -160,6 +160,7 @@ V1 스키마에 함께 넣습니다. 한 번 적용한 Flyway 파일은 고치�
   - `feedback (session_id)`는 UNIQUE가 대신합니다. `feedback (created_at)`: 응답 삭제
   - `llm_calls (session_id)`: 세션 삭제와 삭제 요청 조회. `llm_calls (created_at)`: 호출 기록 삭제와 하루 상한 세기
   - `access_logs (created_at)`: 접속 기록 삭제
+- 멈춘 생성 복구(5.4)와 하루 집계가 읽는 `sessions (state, generating_since)`, `sessions (created_at)`에는 인덱스를 두지 않습니다. 세션은 오래 남지 않아 줄 수가 적기 때문입니다. 느려지면 V2로 더합니다.
 
 ## 4. API
 

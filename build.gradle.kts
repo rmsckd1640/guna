@@ -38,8 +38,11 @@ dependencies {
 }
 
 // local에서만 API 키 없이 뜰 수 있다 (설계서 9). 운영은 jar를 바로 실행하므로 local이 아니다.
-tasks.bootRun {
-	systemProperty("spring.profiles.active", "local")
+// bootRun과 bootTestRun은 프로필을 직접 고르지 않았을 때만 local을 고른다.
+tasks.withType<org.springframework.boot.gradle.tasks.run.BootRun> {
+	if (System.getenv("SPRING_PROFILES_ACTIVE") == null) {
+		systemProperty("spring.profiles.active", "local")
+	}
 }
 
 tasks.withType<Test> {

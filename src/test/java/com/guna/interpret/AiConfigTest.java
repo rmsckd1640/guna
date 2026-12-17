@@ -54,6 +54,14 @@ class AiConfigTest {
   }
 
   @Test
+  @DisplayName("local과 prod가 함께 켜져도 키가 없으면 앱이 뜨지 않는다")
+  void withoutKeyLocalAndProd() {
+    runner
+        .withPropertyValues("guna.ai.api-key=", "spring.profiles.active=local,prod")
+        .run(AiConfigTest::failedForMissingKey);
+  }
+
+  @Test
   @DisplayName("프로필을 고르지 않았는데 키가 없으면 앱이 뜨지 않는다")
   void withoutKeyNoProfile() {
     // gradle test가 시스템 속성으로 local을 고르므로 여기서 비운다.

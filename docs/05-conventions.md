@@ -155,7 +155,7 @@ com.guna
 
 CI(`.github/workflows/ci.yml`)는 PR과 `main`에서 자바 25로 `./gradlew check`를 돌립니다. Gradle 캐시는 `main`에서만 저장되고 PR은 그것을 읽으므로, `main` 실행을 빼지 않고 중간에 취소하지도 않습니다. 실패하면 `build/reports/`를 결과물로 올립니다. Gradle 배포판은 `gradle-wrapper.properties`의 체크섬으로 확인하므로, Gradle을 올릴 때는 `./gradlew wrapper --gradle-version <버전> --gradle-distribution-sha256-sum <값>`으로 체크섬도 같이 바꿉니다. CD는 서버를 정한 뒤(D-2) 배포 작업에서 붙입니다. 그때부터 `main`에 합치는 것이 곧 배포입니다.
 
-세션은 `docs/STATE.md`로 잇습니다. 구현 완료, 진행 중인 작업, 다음 작업, 미결 사항을 적고, 세션이 끝날 때 덮어씁니다. 한 일의 기록은 커밋 메시지와 PR 본문으로 남깁니다.
+세션은 `docs/STATE.md`로 잇습니다. 구현 완료, 진행 중인 작업, 다음 작업, 미결 사항과 알려진 제약을 적고, 세션이 끝날 때 덮어씁니다. 한 일의 기록은 커밋 메시지와 PR 본문으로 남깁니다.
 
 ## 10. 로컬 실행
 

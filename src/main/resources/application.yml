@@ -29,6 +29,10 @@ guna:
     keep: 90d
     # 답이 온 때부터 결과를 볼 수 있는 기간 (R-48)
     result-view: 7d
+  # 같은 IP에서 보내는 요청(A-01, A-03, A-04, A-05)을 합쳐 per 동안 requests번까지 받는다 (R-50, D-5 초안값).
+  rate-limit:
+    requests: 10
+    per: 1m
   retention:
     # 응답은 마지막으로 응답한 때부터, 접속 기록과 호출 기록은 남긴 때부터 센다 (R-42, R-43, R-46).
     feedback: 90d

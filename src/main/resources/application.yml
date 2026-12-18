@@ -1,6 +1,16 @@
 spring:
   application:
     name: guna
+  threads:
+    virtual:
+      # 웹 요청, 답 만들기, 예약 작업을 가상 스레드로 돌린다 (설계서 5.1).
+      enabled: true
+  task:
+    execution:
+      shutdown:
+        # 앱이 꺼질 때 도는 답 만들기를 기다린다. 넘으면 그 작업은 사라지고 멈춘 생성 복구가 정리한다 (설계서 5.4).
+        await-termination: true
+        await-termination-period: 30s
 
 server:
   error:
@@ -36,3 +46,6 @@ guna:
     regenerate-within: 2m
     # 키가 없는 local의 예시 결과가 답하기 전에 기다리는 시간 (설계서 9)
     example-delay: 1800ms
+    # 생성을 시작한 뒤 이만큼 지나도 generating이면 오류로 바꾼다. 이 일을 하는 주기 (R-12, 설계서 5.4).
+    stuck-after: 5m
+    recover-every: 1m

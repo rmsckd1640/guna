@@ -1,6 +1,7 @@
 package com.guna.interpret;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
@@ -49,13 +50,21 @@ class AnswerCheckTest {
   @DisplayName("답 만들기 설정이 틀리면 앱이 뜨지 않는다")
   void badRules() {
     Duration two = Duration.ofMinutes(2);
-    assertThatThrownBy(() -> new AnswerRules(0, 1, two, two))
+    Duration five = Duration.ofMinutes(5);
+    Duration one = Duration.ofMinutes(1);
+    assertThatCode(() -> new AnswerRules(10, 1, two, two, five, one)).doesNotThrowAnyException();
+    assertThatThrownBy(() -> new AnswerRules(0, 1, two, two, five, one))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> new AnswerRules(10, -1, two, two))
+    assertThatThrownBy(() -> new AnswerRules(10, -1, two, two, five, one))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> new AnswerRules(10, 1, null, two))
+    assertThatThrownBy(() -> new AnswerRules(10, 1, null, two, five, one))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> new AnswerRules(10, 1, two, Duration.ofSeconds(-1)))
+    assertThatThrownBy(() -> new AnswerRules(10, 1, two, Duration.ofSeconds(-1), five, one))
+        .isInstanceOf(IllegalArgumentException.class);
+    // 다시 만들기를 시작하는 마감이 복구보다 앞서야 한다.
+    assertThatThrownBy(() -> new AnswerRules(10, 1, two, two, two, one))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new AnswerRules(10, 1, two, two, five, Duration.ZERO))
         .isInstanceOf(IllegalArgumentException.class);
   }
 

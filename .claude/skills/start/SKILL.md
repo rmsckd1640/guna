@@ -22,22 +22,28 @@ argument-hint: "[T-번호]"
 - 미정이면 코드를 고치기 전에 사용자에게 묻는다. 확정이면 그 내용을 따른다.
 
 ## 4. 이슈와 브랜치
-- 이름 규칙은 `docs/05-conventions.md` 9장을 따른다.
-- T-번호 없이 시작했으면 먼저 PR 종류를 본다. Markdown 파일만 고치는 `docs` 작업이면 이슈를 만들지 않고, `main`을 최신으로 받은 뒤 `git switch -c docs/영어-설명`으로 브랜치만 만든다. 그 밖의 작업이면 작업 목록에 새 T-번호를 더하고 아래처럼 이슈부터 연다.
-- 이슈: 본문은 이슈 양식(`.github/ISSUE_TEMPLATE/task.yml`)의 세 칸(작업, 배경, 할 일)을 채운다. 완료 조건과 관련 문서는 작업 목록에만 두고 옮겨 적지 않는다. 같은 T-번호 이슈가 이미 열려 있으면 새로 만들지 않는다.
+이름 규칙은 `docs/05-conventions.md` 9장을 따른다. `main`에서는 파일을 고치지 않는다.
 
-  ```
-  gh issue create --title "[종류] T-번호 작업 이름" --label 종류 --body "### 작업
-  docs/04-tasks.md T-번호
+1. 종류 보기 (T-번호 없이 시작했을 때)
+   - 고칠 파일이 모두 `docs/` 아래, `README.md`, `CLAUDE.md`, `.claude/skills/` 아래에 들면 `docs` 작업이다. 이슈를 만들지 않고 `git switch main && git pull --ff-only` 뒤 `git switch -c docs/영어-설명`으로 브랜치만 만들고 5단계로 간다.
+   - 하나라도 벗어나면 작업 목록의 알맞은 단계에서 비어 있는 번호를 새 T-번호로 정한다. 파일은 아직 고치지 않는다.
+2. 이슈: 본문은 이슈 양식(`.github/ISSUE_TEMPLATE/task.yml`)의 세 칸(작업, 배경, 할 일)을 채운다. 완료 조건과 관련 문서는 작업 목록에만 두고 옮겨 적지 않는다. 같은 T-번호 이슈가 이미 열려 있으면 새로 만들지 않는다. 본문에 백틱이나 `$`가 들어가도 셸이 풀지 않도록 따옴표 친 heredoc으로 넘긴다.
 
-  ### 배경
-  왜 하는지 한두 문장
+   ```
+   gh issue create --title "[종류] T-번호 작업 이름" --label 종류 --body-file - <<'EOF'
+   ### 작업
+   docs/04-tasks.md T-번호
 
-  ### 할 일
-  - [ ] 할 일 하나
-  - [ ] 할 일 둘"
-  ```
-- 브랜치: `main`을 최신으로 받고(`git switch main && git pull --ff-only`) `git switch -c 종류/t번호-영어-설명`.
+   ### 배경
+   왜 하는지 한두 문장
+
+   ### 할 일
+   - [ ] 할 일 하나
+   - [ ] 할 일 둘
+   EOF
+   ```
+3. 브랜치: `git switch main && git pull --ff-only` 뒤 `git switch -c 종류/t번호-영어-설명`.
+4. 새 T-번호면 이 브랜치에서 `docs/04-tasks.md`의 알맞은 단계 표에 줄(번호, 작업, 완료 조건, 관련)을 더한다.
 
 ## 5. 시작 보고
 사용자에게 짧게 알린다: 작업, 완료 조건(T-번호가 있으면), 이슈 번호(있으면), 브랜치, 할 일 순서.

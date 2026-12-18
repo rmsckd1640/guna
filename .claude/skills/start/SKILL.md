@@ -25,6 +25,7 @@ argument-hint: "[T-번호]"
 - 이름 규칙은 `docs/05-conventions.md` 9장을 따른다.
 - 이슈: `gh issue create --title "[종류] T-번호 작업 이름" --label 종류 --body "무엇을, 왜. 한두 문장"`. 같은 T-번호 이슈가 이미 열려 있으면 새로 만들지 않는다.
 - 브랜치: `main`을 최신으로 받고(`git switch main && git pull --ff-only`) `git switch -c 종류/t번호-영어-설명`.
+- T-번호 없이 시작했으면 `docs/05-conventions.md` 9장 "작업 단위"로 T-번호가 필요한지 먼저 본다. 문서만 고치면 이슈 없이 `종류/영어-설명` 브랜치를 만든다. `src/`, 빌드, CI, AI 설정을 고치게 되면 작업 목록에 새 T-번호를 더하고 위처럼 이슈부터 연다.
 
 ## 5. 시작 보고
 사용자에게 짧게 알린다: 작업, 완료 조건, 이슈 번호, 브랜치, 할 일 순서.

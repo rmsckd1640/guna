@@ -50,7 +50,8 @@ com.guna
 | `README.md` | 소개와 실행 방법 |
 | `compose.yaml` | 로컬 Postgres |
 | `.env.example` | 환경 변수 이름만 (값 없음) |
-| `.claude/settings.json` | AI가 읽지 못할 파일, 묻고 할 명령 |
+| `.claude/settings.json` | AI가 읽지 못할 파일, 묻고 할 명령, 훅 연결 |
+| `.claude/skills/` | 작업 시작(`start`)과 끝(`finish`) 절차 |
 | `.github/workflows/ci.yml` | CI |
 | `.github/dependabot.yml` | Gradle 의존성과 Actions 버전 갱신 PR (주 1회) |
 | `docs/` | 기획 문서, 이 문서, `STATE.md` |
@@ -141,7 +142,7 @@ com.guna
 | 이슈 | 제목은 `[feat] T-21 세션 만들기`처럼 `[종류] T-번호 작업 이름`입니다. 양식(`.github/ISSUE_TEMPLATE/task.yml`)은 작업(작업 목록의 T-번호), 배경, 할 일 세 칸입니다. 완료 조건과 관련 문서는 작업 목록에만 두고 이슈에 옮겨 적지 않습니다. 빈 이슈도 열 수 있습니다. 종류 라벨을 하나 붙입니다 |
 | 브랜치 | `feat/t21-create-session`처럼 `종류/t번호-영어-설명`입니다. 소문자, 숫자, 하이픈만 씁니다 |
 | 커밋 | [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)을 따릅니다. `feat: 세션 만들기`처럼 종류, 콜론과 빈칸, 한국어 한 줄입니다. 설명은 짧게, 명사형으로 끝내고 마침표를 찍지 않습니다. 필요하면 빈 줄 뒤 본문에 무엇을, 왜 바꿨는지 적습니다. 브랜치 안의 커밋도 이 형식을 지킵니다. T-번호는 넣지 않습니다. 작업과의 연결은 브랜치 이름과 PR의 `Closes #이슈번호`가 맡습니다. 종류는 `feat`(기능), `fix`(버그), `refactor`, `test`, `docs`, `build`(빌드·의존성), `ci`, `chore`(그 밖) |
-| PR | 올리기 전에 `./gradlew check`를 통과시킵니다. 제목은 커밋과 같은 형식(`feat: 세션 만들기`)이고, 합칠 때 이 제목이 `main`의 커밋 한 줄이 됩니다. 본문은 양식(`.github/pull_request_template.md`)의 요약, 변경 사항, 확인한 것, 관련 이슈(`Closes #이슈번호`)를 채웁니다. PR을 열면 바로 AI 리뷰(`/code-review --comment`)를 돌려 PR 댓글로 남깁니다. 리뷰어에게는 diff와 규칙 문서만 줍니다. 리뷰어는 이 diff 때문에 틀려진 문서 문장도 지적합니다. 지적마다 AI가 추천과 이유를 보여 주고, 사용자가 정한 대로 고치거나 두고, 고침 또는 안 고침과 이유를 답글로 답니다. 지적이 없으면 "리뷰함, 지적 없음"을 남깁니다. 중요(important) 지적을 고쳤으면 고친 커밋만 다시 리뷰합니다. 다시 한 리뷰도 같은 방식으로 PR에 남깁니다. 고친 중요 지적이 없으면(사소한(nit) 지적만 고쳤거나 중요 지적을 모두 두기로 정했으면) 다시 리뷰하지 않습니다. 등급은 리뷰어가 붙인 것을 따르고, 없으면 중요로 봅니다 |
+| PR | 올리기 전에 `./gradlew check`를 통과시킵니다. 제목은 커밋과 같은 형식(`feat: 세션 만들기`)이고, 합칠 때 이 제목이 `main`의 커밋 한 줄이 됩니다. 본문은 양식(`.github/pull_request_template.md`)의 요약, 변경 사항, 확인한 것, 관련 이슈(`Closes #이슈번호`)를 채웁니다. PR을 열면 바로 AI 리뷰(`/code-review --comment`)를 돌려 PR 댓글로 남깁니다. 리뷰는 작업한 AI가 직접 하지 않고 새 에이전트를 띄워서 합니다. 그 에이전트에게는 PR 번호와 규칙 문서(`CLAUDE.md`, 이 문서)만 주고, 작업한 대화의 내용은 넘기지 않습니다. `/code-review`가 그 대화 안에서 리뷰하라고 해도 이 규칙이 먼저입니다. 리뷰어는 이 diff 때문에 틀려진 문서 문장도 지적합니다. 지적마다 AI가 추천과 이유를 보여 주고, 사용자가 정한 대로 고치거나 두고, 고침 또는 안 고침과 이유를 답글로 답니다. 지적이 없으면 "리뷰함, 지적 없음"을 남깁니다. 중요(important) 지적을 고쳤으면 고친 커밋만 다시 리뷰합니다. 다시 한 리뷰도 같은 방식으로 PR에 남깁니다. 고친 중요 지적이 없으면(사소한(nit) 지적만 고쳤거나 중요 지적을 모두 두기로 정했으면) 다시 리뷰하지 않습니다. 등급은 리뷰어가 붙인 것을 따르고, 없으면 중요로 봅니다 |
 | 라벨 | 커밋 종류와 같은 8개(`feat`, `fix`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`)만 씁니다. 이슈와 PR에 하나씩 붙입니다 |
 | 합치기 | CI가 통과하고 변경 내용을 다 읽은 뒤 사람이 합칩니다. 합치기 전에 AI 리뷰 댓글과 그 처리 답글을 사람이 확인합니다. 리뷰가 없는 PR(Dependabot, 직접 연 PR)은 합치기 전에 리뷰를 돌려 달라고 합니다. 커밋을 하나로 묶습니다 (squash) |
 | `main` | 항상 `./gradlew check`가 통과하는 상태를 유지합니다. 직접 커밋하거나 푸시하지 않습니다 |
@@ -154,6 +155,8 @@ com.guna
 - 합치기 전에 `gh pr checks`로 CI가 통과했는지 확인합니다.
 
 CI(`.github/workflows/ci.yml`)는 PR과 `main`에서 자바 25로 `./gradlew check`를 돌립니다. Gradle 캐시는 `main`에서만 저장되고 PR은 그것을 읽으므로, `main` 실행을 빼지 않고 중간에 취소하지도 않습니다. 실패하면 `build/reports/`를 결과물로 올립니다. Gradle 배포판은 `gradle-wrapper.properties`의 체크섬으로 확인하므로, Gradle을 올릴 때는 `./gradlew wrapper --gradle-version <버전> --gradle-distribution-sha256-sum <값>`으로 체크섬도 같이 바꿉니다. CD는 서버를 정한 뒤(D-2) 배포 작업에서 붙입니다. 그때부터 `main`에 합치는 것이 곧 배포입니다.
+
+작업의 시작과 끝은 `.claude/skills/`의 `start`, `finish` 스킬이 위 순서대로 진행합니다. 규칙을 바꾸면 이 문서와 스킬 파일을 함께 고칩니다.
 
 세션은 `docs/STATE.md`로 잇습니다. 구현 완료, 진행 중인 작업, 다음 작업, 미결 사항과 알려진 제약을 적고, 세션이 끝날 때 덮어씁니다. 한 일의 기록은 커밋 메시지와 PR 본문으로 남깁니다.
 
@@ -172,6 +175,7 @@ CI(`.github/workflows/ci.yml`)는 PR과 `main`에서 자바 25로 `./gradlew che
 - 테스트를 지우거나 건너뛰게 하지 않습니다.
 - 끝났다고 말하기 전에 바꾼 동작과 어긋나는 문서가 없는지 찾게 합니다. 바꾼 이름, 값, 동작을 저장소의 모든 문서에서 검색하고, 구조나 흐름을 바꿨으면 그림도 봅니다. 어긋나면 같은 PR에서 고칩니다.
 - `.env`는 AI가 읽거나 고치지 못하게 `.claude/settings.json`에서 막습니다. 셸 명령은 `.claude/hooks/block-env.sh`가 막는데, 명령 글자에 `.env`가 들어가기만 해도 막습니다. 문서에 `.env`를 적을 때는 파일 편집 도구를 씁니다.
+- AI가 자바 파일을 고치거나 만들면 `.claude/hooks/format-java.sh`가 그 파일 하나만 Spotless로 포맷을 맞춥니다. 문법이 깨져 맞추지 못하면 AI에게 알립니다.
 - `.claude/settings.json`, 훅 파일, `build.gradle.kts`는 AI가 고치기 전에 묻게 되어 있습니다.
 - AI는 운영 DB 접속 정보를 갖지 않고, 운영 DB에 직접 명령을 보내지 않습니다. 배포를 되돌리는 일은 사람이 합니다.
 - `prompts/interpret-prompt.md`는 사람이 바꿀 문장을 승인한 뒤에만 고칩니다. 고친 뒤 지시문 시험(T-35)을 돌립니다.

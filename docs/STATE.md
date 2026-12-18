@@ -1,8 +1,9 @@
 # 현재 상태
 
-마지막으로 고친 날: 2026-12-18
+마지막으로 고친 날: 2026-12-19
 
 ## 구현 완료
+- AI 작업 도구 (T-08). AI가 자바 파일을 고치면 `.claude/hooks/format-java.sh`가 그 파일 하나만 포맷을 맞춘다(`-PspotlessIdeHook`, 1초 안팎). 작업 시작과 끝 절차는 `.claude/skills/`의 `start`, `finish` 스킬에 있고 `CLAUDE.md`는 그것을 가리킨다. 다음 작업부터 `/start T-55`, `/finish`로 써 보며 다듬는다.
 - 글꼴을 서버에 두기 (T-54). 화면은 Pretendard 1.3.9 조각 파일(92개, 2.9MB)을 `/fonts/pretendard-1.3.9/`에서 불러온다. 브라우저는 화면에 쓰인 글자가 든 조각만 받는다. 글꼴 파일만 1년 캐시(`ScreenConfig`)하고, 없는 글꼴 주소는 `no-store` 404다. 사용 허가 문서(`LICENSE.txt`, SIL OFL 1.1)를 같은 폴더에 둔다.
 - 초기 설정 끝 (T-01, 02, 04~07, 12). DB 스키마는 `V1__create_tables.sql` (T-11), `V2__llm_calls_format_error.sql` (T-33). `./gradlew check`가 로컬, pre-push, CI에서 돈다.
 - `GET /api/health` (T-10). 오류는 `ApiException`과 전역 처리기로 `ProblemDetail`.

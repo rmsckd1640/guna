@@ -3,6 +3,7 @@
 마지막으로 고친 날: 2026-12-18
 
 ## 구현 완료
+- 글꼴을 서버에 두기 (T-54). 화면은 Pretendard 1.3.9 조각 파일(92개, 2.9MB)을 `/fonts/pretendard-1.3.9/`에서 불러온다. 브라우저는 화면에 쓰인 글자가 든 조각만 받는다. 글꼴 파일만 1년 캐시(`ScreenConfig`)하고, 없는 글꼴 주소는 `no-store` 404다. 사용 허가 문서(`LICENSE.txt`, SIL OFL 1.1)를 같은 폴더에 둔다.
 - 초기 설정 끝 (T-01, 02, 04~07, 12). DB 스키마는 `V1__create_tables.sql` (T-11), `V2__llm_calls_format_error.sql` (T-33). `./gradlew check`가 로컬, pre-push, CI에서 돈다.
 - `GET /api/health` (T-10). 오류는 `ApiException`과 전역 처리기로 `ProblemDetail`.
 - 결과 처리 (T-31). B가 글을 내거나 다시 시도하면 `ExecutorAnswerJobs`가 `answerExecutor`(부트 빌더, 가상 스레드)에서 `AnswerWork`를 돌린다. 짧은 글(R-67)은 AI 없이 글 부족, 형식이 깨진 답은 시작 2분 안이면 1번 다시 만든다. 오류는 상태 코드로 `temporary`·`capacity`로 나눈다 (설계서 5.3). 저장은 같은 `generation`일 때만, 결과 기한은 답이 온 때부터 7일.
@@ -31,7 +32,7 @@
 - 없음
 
 ## 다음 작업
-1. T-54 글꼴을 서버에 두기. (T-52, T-53은 운영자가 정한다.)
+1. T-55 다시 시도 뒤 화면 고치기. (T-52, T-53은 운영자가 정한다.)
 
 ## 미결 사항과 알려진 제약
 - 하루 집계를 보는 화면이나 도구는 없다. 운영자가 DB에서 `daily_stats`를 직접 조회한다.

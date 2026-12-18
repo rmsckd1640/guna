@@ -70,6 +70,7 @@ sequenceDiagram
         AI-->>W: 정해진 형식의 답
         W->>D: llm_calls 한 줄 (부르면 늘)
         opt 칸 안에 괄호·태그가 섞이는 등 형식이 깨졌고 시작한 지 2분 안 (5.3)
+            Note over W: 하루 상한에 닿았으면 부르지 않고 error(capacity)
             W->>AI: 한 번 더 부름
             AI-->>W: 답
             W->>D: llm_calls 한 줄
@@ -391,7 +392,7 @@ RETURNING generation;
 ### 5.1 흐름
 
 1. A-03 또는 A-04가 상태를 `generating`으로 바꾼 뒤, 별도 실행기에 작업을 넘기고 바로 응답합니다.
-   - 실행기는 부트의 빌더(`SimpleAsyncTaskExecutorBuilder`)로 만든 `answerExecutor`입니다. `spring.threads.virtual.enabled`로 가상 스레드를 켜서 작업마다 스레드 하나를 씁니다. 작업은 대부분 AI 답을 기다리는 시간이라 풀 크기를 정하지 않습니다. 동시에 도는 수는 하루 상한(R-51)과 요청 횟수 제한(R-50)이 막습니다. 이 설정으로 웹 요청과 예약 작업도 가상 스레드로 돕니다.
+   - 실행기는 부트의 빌더(`SimpleAsyncTaskExecutorBuilder`)로 만든 `answerExecutor`입니다. `spring.threads.virtual.enabled`로 가상 스레드를 켜서 작업마다 스레드 하나를 씁니다. 작업은 대부분 AI 답을 기다리는 시간이라 풀 크기를 정하지 않습니다. 동시에 도는 수는 요청 횟수 제한(R-50)이 줄이고, 하루 총량은 하루 상한(R-51)이 막습니다(동시에 돌면 몇 건 넘을 수 있음, 7장). 이 설정으로 웹 요청과 예약 작업도 가상 스레드로 돕니다.
    - `answerExecutor`가 있으면 부트는 `applicationTaskExecutor`를 만들지 않습니다. 나중에 `@Async`나 MVC 비동기를 쓰면 실행기를 따로 정해야 합니다.
    - 상태를 바꾸는 UPDATE는 트랜잭션으로 감싸지 않고 한 문장으로 바로 커밋한 뒤 작업을 넘깁니다. 커밋 전에 작업이 시작되면 바뀌기 전 상태를 읽을 수 있기 때문입니다.
    - AI 호출은 트랜잭션 밖에서 합니다. 호출이 길어도 DB 연결을 잡고 있지 않게 하기 위해서입니다.

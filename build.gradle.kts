@@ -52,6 +52,8 @@ tasks.withType<Test> {
 	systemProperty("guna.ai.api-key", "")
 	// 테스트는 모두 같은 IP에서 보내므로 요청 횟수 제한을 크게 푼다. 제한 테스트는 따로 낮춘다.
 	systemProperty("guna.rate-limit.requests", "100000")
+	// 테스트는 시계를 고정해 모든 호출 기록이 "오늘"이므로 하루 상한도 크게 푼다. 상한 테스트는 따로 낮춘다.
+	systemProperty("guna.generation.daily-cap", "100000")
 }
 
 spotless {

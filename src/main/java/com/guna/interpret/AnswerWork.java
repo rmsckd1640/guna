@@ -1,6 +1,7 @@
 package com.guna.interpret;
 
 import com.guna.interpret.AiCallFailed.Kind;
+import com.guna.ops.DailyCap;
 import com.guna.session.InputRules;
 import com.guna.session.SessionLimits;
 import java.time.Clock;

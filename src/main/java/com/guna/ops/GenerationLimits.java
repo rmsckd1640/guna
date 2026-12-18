@@ -1,4 +1,4 @@
-package com.guna.interpret;
+package com.guna.ops;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.guna.FixedClockConfiguration;
 import com.guna.TestcontainersConfiguration;
+import com.guna.ops.DailyCap;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;

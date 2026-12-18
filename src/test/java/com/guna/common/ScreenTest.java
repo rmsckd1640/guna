@@ -25,6 +25,9 @@ class ScreenTest {
   private static final String INDEX_TITLE = "<title>그랬구나</title>";
   private static final String PRIVACY_TITLE = "<title>개인정보 처리방침 · 그랬구나</title>";
 
+  private static final String FONT_DIR = "/fonts/pretendard-1.3.9/";
+  private static final String FONT_CSS = FONT_DIR + "pretendardvariable-dynamic-subset.css";
+
   @LocalServerPort int port;
 
   private final HttpClient http = HttpClient.newHttpClient();
@@ -81,6 +84,39 @@ class ScreenTest {
   @DisplayName("처음 화면과 처리방침에는 noindex를 붙이지 않는다")
   void indexable(String path) throws Exception {
     assertThat(get(path).headers().firstValue("X-Robots-Tag")).isEmpty();
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"/", "/privacy"})
+  @DisplayName("화면은 글꼴을 외부 주소가 아니라 우리 서버에서 불러온다")
+  void fontFromOwnServer(String path) throws Exception {
+    var body = get(path).body();
+    assertThat(body).contains("href=\"" + FONT_CSS + "\"");
+    assertThat(body).doesNotContain("jsdelivr");
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {FONT_CSS, FONT_DIR + "woff2-dynamic-subset/PretendardVariable.subset.0.woff2"})
+  @DisplayName("글꼴 파일은 1년 동안 캐시하게 하고, 다른 공통 헤더는 그대로 붙인다")
+  void fontCached(String path) throws Exception {
+    var res = get(path);
+    assertThat(res.statusCode()).isEqualTo(200);
+    var h = res.headers();
+    assertThat(h.firstValue("Cache-Control")).hasValue("max-age=31536000, public, immutable");
+    assertThat(h.firstValue("X-Content-Type-Options")).hasValue("nosniff");
+    assertThat(h.firstValue("Content-Security-Policy")).hasValue("frame-ancestors 'self'");
+    assertThat(h.firstValue("Referrer-Policy")).hasValue("no-referrer");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {FONT_DIR + "nothing.woff2", "/fonts/abc"})
+  @DisplayName("없는 글꼴 주소는 점이 없어도 화면 대신 캐시하지 않는 404 오류 응답을 준다")
+  void fontNotFound(String path) throws Exception {
+    var res = get(path);
+    assertThat(res.statusCode()).isEqualTo(404);
+    assertThat(res.headers().firstValue("Content-Type")).hasValue("application/problem+json");
+    assertCommonHeaders(res);
   }
 
   private void assertCommonHeaders(HttpResponse<String> res) {

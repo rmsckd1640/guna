@@ -35,7 +35,7 @@ guna/
 ├── src/main/
 │   ├── java/com/guna/          서버 코드. 패키지 구조는 개발 규칙 2장
 │   └── resources/
-│       ├── static/             화면 (index.html, privacy.html)
+│       ├── static/             화면 (index.html, privacy.html)과 글꼴(fonts/)
 │       └── prompts/            AI 지시문
 ├── src/test/                   테스트
 ├── docs/                       기획 문서, 개발 규칙, 진행 상태

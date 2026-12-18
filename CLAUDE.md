@@ -9,7 +9,7 @@
 - 실행: `./gradlew bootRun` (Docker 필요. `compose.yaml`의 Postgres가 자동으로 뜬다)
 
 # 규칙
-- 작업은 `docs/04-tasks.md`의 T-번호 하나씩, 그 번호의 브랜치에서 한다. 문서만 고치는 수정은 T-번호 없이 `docs/영어-설명` 브랜치에서 PR만 연다 (`docs/05-conventions.md` 9장). `main`에 직접 커밋하지 않는다.
+- 작업은 `docs/04-tasks.md`의 T-번호 하나씩, 그 번호의 브랜치에서 한다. Markdown 파일만 고치는 `docs` PR만 T-번호와 이슈 없이 `docs/영어-설명` 브랜치에서 연다. 작업 중에 찾은 상관없는 수정은 작업 목록에 새 T-번호로 적어 둔다 (`docs/05-conventions.md` 9장). `main`에 직접 커밋하지 않는다.
 - 시작은 `start` 스킬(`/start T-55`), 끝은 `finish` 스킬(`/finish`)의 절차를 따른다. 사용자가 스킬 이름을 말하지 않아도 같다. 상태 읽기, D 목록 확인, 문서 맞추기, `docs/STATE.md` 고쳐 쓰기, PR, AI 리뷰가 거기 있다.
 - 작업 브랜치의 커밋과 푸시는 묻지 않고 한다. 합치기, 강제 푸시, 브랜치 삭제, 저장소 설정 변경은 먼저 묻는다.
 - 이슈 제목은 `[feat] T-21 세션 만들기`, 본문은 이슈 양식의 세 칸(작업, 배경, 할 일), 브랜치는 `feat/t21-create-session`, 커밋과 PR 제목은 Conventional Commits로 `feat: 세션 만들기`처럼 쓰고 T-번호는 넣지 않는다. 종류는 `feat`, `fix`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`이고 라벨도 같다. PR 본문은 `.github/pull_request_template.md`를 채운다.

@@ -50,7 +50,8 @@ com.guna
 | `README.md` | 소개와 실행 방법 |
 | `compose.yaml` | 로컬 Postgres |
 | `.env.example` | 환경 변수 이름만 (값 없음) |
-| `.claude/settings.json` | AI가 읽지 못할 파일, 묻고 할 명령 |
+| `.claude/settings.json` | AI가 읽지 못할 파일, 묻고 할 명령, 훅 연결 |
+| `.claude/skills/` | 작업 시작(`start`)과 끝(`finish`) 절차 |
 | `.github/workflows/ci.yml` | CI |
 | `.github/dependabot.yml` | Gradle 의존성과 Actions 버전 갱신 PR (주 1회) |
 | `docs/` | 기획 문서, 이 문서, `STATE.md` |
@@ -155,6 +156,8 @@ com.guna
 
 CI(`.github/workflows/ci.yml`)는 PR과 `main`에서 자바 25로 `./gradlew check`를 돌립니다. Gradle 캐시는 `main`에서만 저장되고 PR은 그것을 읽으므로, `main` 실행을 빼지 않고 중간에 취소하지도 않습니다. 실패하면 `build/reports/`를 결과물로 올립니다. Gradle 배포판은 `gradle-wrapper.properties`의 체크섬으로 확인하므로, Gradle을 올릴 때는 `./gradlew wrapper --gradle-version <버전> --gradle-distribution-sha256-sum <값>`으로 체크섬도 같이 바꿉니다. CD는 서버를 정한 뒤(D-2) 배포 작업에서 붙입니다. 그때부터 `main`에 합치는 것이 곧 배포입니다.
 
+작업의 시작과 끝은 `.claude/skills/`의 `start`, `finish` 스킬이 위 순서대로 진행합니다. 규칙을 바꾸면 이 문서와 스킬 파일을 함께 고칩니다.
+
 세션은 `docs/STATE.md`로 잇습니다. 구현 완료, 진행 중인 작업, 다음 작업, 미결 사항과 알려진 제약을 적고, 세션이 끝날 때 덮어씁니다. 한 일의 기록은 커밋 메시지와 PR 본문으로 남깁니다.
 
 ## 10. 로컬 실행
@@ -172,6 +175,7 @@ CI(`.github/workflows/ci.yml`)는 PR과 `main`에서 자바 25로 `./gradlew che
 - 테스트를 지우거나 건너뛰게 하지 않습니다.
 - 끝났다고 말하기 전에 바꾼 동작과 어긋나는 문서가 없는지 찾게 합니다. 바꾼 이름, 값, 동작을 저장소의 모든 문서에서 검색하고, 구조나 흐름을 바꿨으면 그림도 봅니다. 어긋나면 같은 PR에서 고칩니다.
 - `.env`는 AI가 읽거나 고치지 못하게 `.claude/settings.json`에서 막습니다. 셸 명령은 `.claude/hooks/block-env.sh`가 막는데, 명령 글자에 `.env`가 들어가기만 해도 막습니다. 문서에 `.env`를 적을 때는 파일 편집 도구를 씁니다.
+- AI가 자바 파일을 고치거나 만들면 `.claude/hooks/format-java.sh`가 그 파일 하나만 Spotless로 포맷을 맞춥니다. 문법이 깨져 맞추지 못하면 AI에게 알립니다.
 - `.claude/settings.json`, 훅 파일, `build.gradle.kts`는 AI가 고치기 전에 묻게 되어 있습니다.
 - AI는 운영 DB 접속 정보를 갖지 않고, 운영 DB에 직접 명령을 보내지 않습니다. 배포를 되돌리는 일은 사람이 합니다.
 - `prompts/interpret-prompt.md`는 사람이 바꿀 문장을 승인한 뒤에만 고칩니다. 고친 뒤 지시문 시험(T-35)을 돌립니다.

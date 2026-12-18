@@ -214,7 +214,7 @@ erDiagram
 - `AccessLogFilter`가 요청이 끝난 뒤 한 줄을 남깁니다. 본문 크기 필터보다 바깥에서 돌아, 막힌 요청(`413`)과 오류 응답도 응답 코드와 함께 남깁니다. 기록에 실패해도 요청은 그대로 끝납니다.
 - IP는 `request.getRemoteAddr()`만 읽고 `X-Forwarded-For`를 직접 읽지 않습니다. 프록시 뒤에서 실제 IP로 바꾸는 일은 부트 설정에 맡깁니다. 호스팅을 정할 때 `server.forward-headers-strategy: native`로 켜고, 호스팅 프록시의 주소 대역을 `server.tomcat.remoteip.internal-proxies`(또는 `trusted-proxies`)에 넣습니다. 그러면 Tomcat이 믿는 프록시가 붙인 값만 받아들여, 사용자가 넣은 가짜 헤더를 막습니다. `framework` 값은 헤더를 검사 없이 믿으므로 쓰지 않습니다 (D-2).
 - 주소는 서블릿이 정리한 주소(`getServletPath()`)로 고릅니다. `;` 뒤 값을 떼고 `%xx`를 푼 주소라, 스프링이 컨트롤러를 고르는 주소와 같습니다. 원문 주소로 고르면 `/api/sessions;a=1`처럼 보내 기록을 피할 수 있습니다.
-- 기록 전에 응답을 먼저 내보냅니다(`flushBuffer`). DB가 늦어도 화면이 늦게 뜨지 않습니다.
+- 화면(GET)은 기록 전에 응답을 먼저 내보냅니다(`flushBuffer`). 화면은 DB가 필요 없으므로 DB가 늦어도 늦게 뜨지 않게 하기 위해서입니다. API 응답은 먼저 내보내지 않습니다. 스프링이 JSON 길이를 정하기 전이라, 내보내면 길이 없이 나뉘어 가고 끝 표시는 결국 기록 뒤에 가기 때문입니다.
 
 ### 3.5 daily_stats
 

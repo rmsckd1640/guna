@@ -47,12 +47,4 @@ class LimitsTest {
           .isInstanceOf(IllegalArgumentException.class);
     }
   }
-
-  @Test
-  @DisplayName("보관 기간이 하루 단위가 아니면 앱이 뜨지 않는다")
-  void keepInDays() {
-    Duration day = Duration.ofDays(1);
-    assertThatThrownBy(() -> new SessionLimits(day, day, Duration.ofHours(36), day))
-        .isInstanceOf(IllegalArgumentException.class);
-  }
 }

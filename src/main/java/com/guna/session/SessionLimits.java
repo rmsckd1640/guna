@@ -21,10 +21,6 @@ public record SessionLimits(
     positive("analysis", analysis);
     positive("keep", keep);
     positive("result-view", resultView);
-    if (keep.toDays() < 1 || !keep.equals(Duration.ofDays(keep.toDays()))) {
-      // SQL에서 make_interval(days => ...)로 쓰므로 하루 단위여야 한다.
-      throw new IllegalArgumentException("guna.session.keep은 하루 단위여야 합니다.");
-    }
   }
 
   private static void positive(String name, Duration value) {

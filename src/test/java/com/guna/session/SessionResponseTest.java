@@ -10,7 +10,7 @@ class SessionResponseTest {
 
   private final JsonMapper json = new JsonMapper();
   private final SessionRow row =
-      new SessionRow("id", "waiting", "A", null, null, null, null, null, null);
+      new SessionRow("id", "waiting", "A", null, null, null, null, null, null, null);
 
   @Test
   @DisplayName("예시 결과 모드가 아니면 mock 칸을 넣지 않는다 (설계서 4.2)")

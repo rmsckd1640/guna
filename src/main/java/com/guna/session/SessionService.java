@@ -64,10 +64,11 @@ public class SessionService {
     SessionRow session = findOpen(id);
     InputRules.Statement b = rules.b(session.aName(), rawName, rawText);
     Instant now = clock.instant();
+    // 보관 기한은 만든 때부터 센다 (R-41). 만든 때는 바뀌지 않으므로 먼저 읽은 값을 써도 된다.
+    Instant expiresAt = session.createdAt().plus(limits.keep());
     int generation =
         sessions
-            .submitB(
-                id, b.name(), b.text(), now, now.plus(limits.analysis()), limits.keep().toDays())
+            .submitB(id, b.name(), b.text(), now, now.plus(limits.analysis()), expiresAt)
             .orElseThrow(() -> conflictOrNotFound(id, ALREADY_SUBMITTED));
     answers.start(id, generation);
     return get(id);

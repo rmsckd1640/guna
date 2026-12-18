@@ -39,13 +39,13 @@ public class SessionRepository {
    * @return 바뀌었으면 새 {@code generation}, 아니면 빈 값
    */
   public Optional<Integer> submitB(
-      String id, String bName, String bText, Instant now, Instant viewUntil, long keepDays) {
+      String id, String bName, String bText, Instant now, Instant viewUntil, Instant expiresAt) {
     return jdbc.sql(
             """
             UPDATE sessions
             SET state = 'generating', b_name = :bName, b_text = :bText, b_submitted_at = :now,
                 generating_since = :now, generation = generation + 1,
-                expires_at = created_at + make_interval(days => :keepDays),
+                expires_at = :expiresAt,
                 view_until = :viewUntil
             WHERE id = :id AND state = 'waiting' AND view_until > :now
             RETURNING generation
@@ -55,7 +55,7 @@ public class SessionRepository {
         .param("bText", bText)
         .param("now", Timestamp.from(now))
         .param("viewUntil", Timestamp.from(viewUntil))
-        .param("keepDays", Math.toIntExact(keepDays))
+        .param("expiresAt", Timestamp.from(expiresAt))
         .query(Integer.class)
         .optional();
   }
@@ -84,7 +84,8 @@ public class SessionRepository {
   public Optional<SessionRow> findOpen(String id, Instant now) {
     return jdbc.sql(
             """
-            SELECT id, state, a_name, b_name, result_status, a_feeling, b_feeling, suggestion, error_code
+            SELECT id, state, a_name, b_name, result_status, a_feeling, b_feeling, suggestion, error_code,
+                   created_at
             FROM sessions
             WHERE id = :id AND view_until > :now
             """)

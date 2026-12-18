@@ -238,7 +238,7 @@ document.getElementById("policy-link").addEventListener("click", (e) => { e.prev
 const sessionId = (location.pathname.match(/^\/s\/([\w-]+)/) || [])[1] || null;
 let pollTimer = null;
 let forceWriteAsB = false;
-let shown = null;
+let shown = null; // 지금 그려 둔 화면. 같은 화면은 다시 그리지 않으므로, 화면을 그릴 때마다 꼭 바꿉니다.
 const NAME_MAX = 8;
 // 받침 유무에 따라 조사를 고릅니다. 예: josa("달님", "이", "가") → "달님이"
 function josa(word, withBatchim, without) {
@@ -604,6 +604,7 @@ async function load() {
   catch (err) {
     show(el("h1", {}, "페이지를 찾을 수 없어요"), el("p", { class: "lead" }, "주소가 맞는지 확인해주세요."),
       el("button", { class: "primary", type: "button", onclick: () => (location.href = "/") }, "새로 시작하기"));
+    shown = "notFound";
     return;
   }
   if (s.state === "waiting") {
@@ -612,14 +613,14 @@ async function load() {
       // 같은 화면을 다시 그리면 버튼과 포커스가 초기화되므로 처음 한 번만 그립니다.
       if (shown !== "waiting") { renderWaiting(s); shown = "waiting"; }
       pollTimer = setTimeout(load, 3000);
-    } else renderPartnerForm(s);
+    } else { renderPartnerForm(s); shown = "partner"; }
   } else if (s.state === "generating") {
     if (shown !== "generating") { renderGenerating(s); shown = "generating"; }
     pollTimer = setTimeout(load, 2000);
   } else if (s.state === "error") {
-    renderError(s);
+    renderError(s); shown = "error";
   } else {
-    renderResult(s);
+    renderResult(s); shown = "result";
   }
 }
 

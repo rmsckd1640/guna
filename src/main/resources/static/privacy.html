@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   :root { --bg: #fbf3ec; --card: #ffffff; --ink: #3a2a2e; --sub: #8a747a; --line: #eddfd3; --plum: #4a2a3a; --warn-bg: #fff1c9; }
+  html { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
   * { box-sizing: border-box; }
   body {
     margin: 0; background: var(--bg); color: var(--ink);
@@ -31,7 +32,8 @@
   .foot { color: var(--sub); font-size: 13.5px; margin-top: 40px; }
   /* 팝업창 안에서 보일 때는 창에 제목과 닫기가 있으니 여기 것은 숨깁니다. */
   .embedded .back, .embedded h1 { display: none; }
-  .embedded main { padding-top: 8px; padding-bottom: 32px; }
+  .embedded main { padding-top: 20px; padding-bottom: 32px; }
+  .embedded h1 + h2 { margin-top: 0; }
 </style>
 </head>
 <body>
@@ -48,7 +50,7 @@
 
   <h2>3. 보유 기간</h2>
   <ul>
-    <li>직접 쓴 글, 만들어진 답, 별칭: 3개월 (상대가 쓰지 않으면 3일 뒤 삭제). 결과 링크는 7일 뒤 닫힙니다.</li>
+    <li>직접 쓴 글, 만들어진 답, 별칭: 3개월 (상대방이 쓰지 않으면 3일 뒤 삭제). 결과 링크는 7일 뒤 닫힙니다.</li>
     <li>응답과 덧붙인 한 줄: 3개월</li>
     <li>접속 기록: 3개월 (통신비밀보호법)</li>
   </ul>

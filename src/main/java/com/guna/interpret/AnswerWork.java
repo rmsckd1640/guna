@@ -110,12 +110,23 @@ class AnswerWork {
           return;
         }
         case "format_error" -> {
+          AnswerCheck.Problem problem = formatProblem(reply);
           if (regenerated < rules.regenerations() && withinRegenerateTime(job)) {
             regenerated++;
-            log.warn("형식이 깨져 다시 만듦: session={} generation={}", id, generation);
+            log.warn(
+                "형식이 깨져 다시 만듦: session={} generation={} reason={} field={}",
+                id,
+                generation,
+                problem.reason(),
+                problem.field());
             continue;
           }
-          log.warn("형식이 깨져 오류로 끝냄: session={} generation={}", id, generation);
+          log.warn(
+              "형식이 깨져 오류로 끝냄: session={} generation={} reason={} field={}",
+              id,
+              generation,
+              problem.reason(),
+              problem.field());
           fail(id, generation, Kind.TEMPORARY);
           return;
         }
@@ -128,14 +139,37 @@ class AnswerWork {
     }
   }
 
+  /** {@code end_turn} 답의 형식이 맞지 않는 이유. 맞으면 {@code null}. 글 내용은 담지 않는다 (R-22). */
+  static AnswerCheck.Problem formatProblem(AiReply reply) {
+    if (reply.formatFailed()) {
+      return new AnswerCheck.Problem("json", null);
+    }
+    return AnswerCheck.problem(reply.answer());
+  }
+
+  /** 앞뒤 공백과 줄바꿈만 지운다. 내용은 고치지 않는다 (설계서 5.3). */
+  private static Answer stripped(Answer answer) {
+    if (answer == null) {
+      return null;
+    }
+    return new Answer(
+        answer.status(),
+        answer.message(),
+        strip(answer.aFeeling()),
+        strip(answer.bFeeling()),
+        strip(answer.suggestion()));
+  }
+
+  private static String strip(String text) {
+    return text == null ? null : text.strip();
+  }
+
   /** 호출 하나의 결과. {@code llm_calls.outcome}에 그대로 들어간다 (설계서 3.3, 5.3). */
   private static String outcome(AiReply reply) {
     return switch (reply.stopReason()) {
       case "refusal" -> "refusal";
       case "end_turn" ->
-          !reply.formatFailed() && AnswerCheck.wellFormed(reply.answer())
-              ? AnswerCheck.status(reply.answer())
-              : "format_error";
+          formatProblem(reply) == null ? AnswerCheck.status(reply.answer()) : "format_error";
       default -> "error";
     };
   }
@@ -180,7 +214,8 @@ class AnswerWork {
 
   private void save(String id, int generation, String status, Answer answer, String why) {
     Instant now = clock.instant();
-    boolean saved = store.done(id, generation, status, answer, now, now.plus(limits.resultView()));
+    boolean saved =
+        store.done(id, generation, status, stripped(answer), now, now.plus(limits.resultView()));
     log.info(
         "답 저장: session={} generation={} result={} why={} saved={}",
         id,

@@ -31,11 +31,25 @@ class AnswerCheckTest {
   @DisplayName("칸이 없거나 status가 정해진 값이 아니면 형식 실패다")
   void missing() {
     assertThat(AnswerCheck.wellFormed(null)).isFalse();
-    assertThat(AnswerCheck.wellFormed(new Answer("ok", "", null, new Answer.Side("B"), "제안")))
-        .isFalse();
+    assertThat(AnswerCheck.wellFormed(new Answer("ok", "", null, "B", "제안"))).isFalse();
     assertThat(AnswerCheck.wellFormed(ok(null, "B", "제안"))).isFalse();
     assertThat(AnswerCheck.wellFormed(new Answer("maybe", "", null, null, null))).isFalse();
     assertThat(AnswerCheck.wellFormed(new Answer(null, "", null, null, null))).isFalse();
+  }
+
+  @Test
+  @DisplayName("형식이 맞지 않는 이유와 걸린 칸을 알려 준다. 줄바꿈은 괜찮고 널 문자 같은 제어 문자는 실패다")
+  void problem() {
+    assertThat(AnswerCheck.problem(ok("A", "B", "제안"))).isNull();
+    assertThat(AnswerCheck.problem(ok("첫 줄\n둘째 줄", "B", "제안"))).isNull();
+    assertThat(AnswerCheck.problem(new Answer("maybe", "", null, null, null)))
+        .isEqualTo(new AnswerCheck.Problem("status", null));
+    assertThat(AnswerCheck.problem(ok("A", " ", "제안")))
+        .isEqualTo(new AnswerCheck.Problem("blank", "b_feeling"));
+    assertThat(AnswerCheck.problem(ok("A", "B", "제안\u0000")))
+        .isEqualTo(new AnswerCheck.Problem("control", "suggestion"));
+    assertThat(AnswerCheck.problem(ok("A</br>", "B", "제안")))
+        .isEqualTo(new AnswerCheck.Problem("bracket", "a_feeling"));
   }
 
   @Test
@@ -69,6 +83,6 @@ class AnswerCheckTest {
   }
 
   private static Answer ok(String a, String b, String suggestion) {
-    return new Answer("ok", "", new Answer.Side(a), new Answer.Side(b), suggestion);
+    return new Answer("ok", "", a, b, suggestion);
   }
 }

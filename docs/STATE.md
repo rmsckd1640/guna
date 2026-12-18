@@ -7,8 +7,8 @@
 - `GET /api/health` (T-10). 오류는 `ApiException`과 전역 처리기로 `ProblemDetail`.
 - 결과 처리 (T-31). B가 글을 내거나 다시 시도하면 `ExecutorAnswerJobs`가 `answerExecutor`(부트 빌더, 가상 스레드)에서 `AnswerWork`를 돌린다. 짧은 글(R-67)은 AI 없이 글 부족, 형식이 깨진 답은 시작 2분 안이면 1번 다시 만든다. 오류는 상태 코드로 `temporary`·`capacity`로 나눈다 (설계서 5.3). 저장은 같은 `generation`일 때만, 결과 기한은 답이 온 때부터 7일.
 - 멈춘 생성 복구 (T-34). 1분마다 5분 넘은 `generating`을 `error`(`temporary`)로 바꾼다 (`StuckRecovery`, 첫 예약 작업). 앱이 꺼질 때 도는 답 만들기를 30초까지 기다리고, 그동안 DB 연결이 살아 있다. 가상 스레드는 앱 전체에 켰다.
-- 요청 횟수 제한 (T-42). `RateLimitFilter`가 같은 IP의 보내는 요청(A-01, A-03, A-04, A-05)을 합쳐 1분에 10번까지 받고, 넘으면 `429`와 `Retry-After`를 준다. 슬라이딩 창, 카운터는 메모리(`RateLimiter`), 막은 요청은 세지 않는다. 값은 `guna.rate-limit`. 테스트에서는 `build.gradle.kts`가 횟수를 크게 푼다.
-- 접속 기록 (T-41). `AccessLogFilter`가 화면 첫 접속(`/`, `/privacy`, `/s/{id}`)과 보내는 요청(A-01, A-03, A-04, A-05)을 응답 코드와 함께 `access_logs`에 남긴다. 주소의 세션 번호는 `{id}`로 바꾼다. 막힌 요청(`413`)도 남는다. IP는 `getRemoteAddr()`만 읽는다.
+- 요청 횟수 제한 (T-42). `RateLimitFilter`가 같은 IP의 보내는 요청(A-01, A-03, A-04, A-05)을 합쳐 1분에 10번까지 받고(IPv6는 /64로 묶음), 넘으면 `429`와 `Retry-After`를 준다. 슬라이딩 창, 카운터는 메모리(`RateLimiter`), 막은 요청은 세지 않는다. 값은 `guna.rate-limit`. 테스트에서는 `build.gradle.kts`가 횟수를 크게 푼다.
+- 접속 기록 (T-41). `AccessLogFilter`가 화면 첫 접속(`/`, `/privacy`, `/s/{id}`)과 보내는 요청(A-01, A-03, A-04, A-05)을 응답 코드와 함께 `access_logs`에 남긴다. 주소의 세션 번호는 `{id}`로 바꾼다. 막힌 요청(`429`, `413`)도 남는다. IP는 `getRemoteAddr()`만 읽는다.
 - 삭제 작업 (T-40). `Cleanup`이 1시간마다 `expires_at`이 지난 세션과 그 세션의 응답·호출 기록을 한 트랜잭션에서 지우고, 90일 지난 응답·접속 기록·호출 기록도 지운다. 보관 기한(`expires_at`)은 B를 받을 때 자바에서 `만든 때 + 90일`로 계산한다. 기간은 `guna.retention`과 `guna.session.keep`.
 - 지시문 시험 (T-35). `PromptSuiteTest`가 사례 22개를 실제로 돌려 `build/prompt-suite.md`에 결과를 쓴다. 형식 실패는 이유(`json`, `status`, `blank`, `control`, `bracket`)와 칸 이름만 로그에 남기고, 원문은 시험 결과 파일에만 쓴다. 널 문자 같은 제어 문자도 형식 실패로 본다. 저장할 때 칸 앞뒤 공백만 지운다. AI 답의 칸을 `a_feeling`, `b_feeling`으로 펼친 뒤 형식 실패가 7번(28호출)에서 0번(22호출)이 됐다. effort는 `medium`을 둔다(`high`도 5번이라 효과가 적었다).
 - 호출 기록 (T-33). 실제로 부를 때마다(다시 만들기 포함) `llm_calls`에 한 줄. 형식 실패는 `format_error`로 따로 남는다 (V2). 응답을 못 받은 호출은 토큰이 비어 있다. 예시 결과 모드와 짧은 글은 남기지 않는다.

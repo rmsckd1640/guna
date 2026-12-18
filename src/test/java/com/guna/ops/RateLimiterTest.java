@@ -78,6 +78,19 @@ class RateLimiterTest {
     assertThat(RateLimitFilter.seconds(Duration.ZERO)).isEqualTo(1);
   }
 
+  @Test
+  @DisplayName("IPv6는 앞 64비트가 같으면 같은 IP로 세고, IPv4는 주소 그대로 센다 (R-50)")
+  void keys() {
+    assertThat(RateLimitFilter.key("2001:db8:1:2::a"))
+        .isEqualTo(RateLimitFilter.key("2001:db8:1:2:ffff:ffff:ffff:ffff"))
+        .isEqualTo("2001:db8:1:2::/64");
+    assertThat(RateLimitFilter.key("2001:0db8:0001:0003:0:0:0:1")).isEqualTo("2001:db8:1:3::/64");
+    assertThat(RateLimitFilter.key("0:0:0:0:0:0:0:1")).isEqualTo("0:0:0:0::/64");
+    assertThat(RateLimitFilter.key("::ffff:1.2.3.4")).isEqualTo("1.2.3.4");
+    assertThat(RateLimitFilter.key("1.2.3.4")).isEqualTo("1.2.3.4");
+    assertThat(RateLimitFilter.key("1.2.3.5")).isEqualTo("1.2.3.5");
+  }
+
   private static final class MovingClock extends Clock {
 
     private Instant now;

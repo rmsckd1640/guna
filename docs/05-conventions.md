@@ -39,7 +39,7 @@ com.guna
 - 클래스 이름은 `SessionController`, `SessionService`, `SessionRepository`처럼 기능 이름 + 역할입니다.
 - 요청과 응답 모양은 `record`로 만들고 `CreateSessionRequest`, `SessionResponse`처럼 이름 붙입니다.
 - 다른 기능의 `Repository`를 직접 부르지 않습니다. 그 기능의 `Service`를 거칩니다.
-  - 예외: `ops`의 삭제 작업, 하루 상한, 하루 집계는 여러 테이블에 직접 SQL을 씁니다. 어느 테이블을 건드리는지 클래스 주석에 적습니다.
+  - 예외: `ops`의 삭제 작업, 하루 상한, 하루 집계는 다른 기능의 테이블에 직접 SQL을 씁니다. 어느 테이블을 건드리는지 클래스 주석에 적습니다.
 - 지시문은 `src/main/resources/prompts/interpret-prompt.md`, 화면 파일은 `src/main/resources/static/`에 둡니다.
 
 저장소 맨 위에는 다음을 둡니다.

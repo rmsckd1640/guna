@@ -35,7 +35,7 @@ public class DailyCap {
   }
 
   /** 한국 시간 자정부터 부른 횟수. */
-  public long today() {
+  long today() {
     Instant midnight = LocalDate.now(clock.withZone(KOREA)).atStartOfDay(KOREA).toInstant();
     return jdbc.sql("SELECT count(*) FROM llm_calls WHERE created_at >= :midnight")
         .param("midnight", Timestamp.from(midnight))

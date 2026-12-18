@@ -25,6 +25,7 @@ class AnswerWork {
   private final Interpreter ai;
   private final AnswerRules rules;
   private final SessionLimits limits;
+  private final DailyCap cap;
   private final Clock clock;
 
   AnswerWork(
@@ -33,12 +34,14 @@ class AnswerWork {
       Interpreter ai,
       AnswerRules rules,
       SessionLimits limits,
+      DailyCap cap,
       Clock clock) {
     this.store = store;
     this.calls = calls;
     this.ai = ai;
     this.rules = rules;
     this.limits = limits;
+    this.cap = cap;
     this.clock = clock;
   }
 
@@ -68,6 +71,12 @@ class AnswerWork {
     Statements statements = new Statements(job.aName(), job.aText(), job.bName(), job.bText());
     int regenerated = 0;
     while (true) {
+      // 부르기 직전마다 하루 상한을 본다. 다시 만들기도 센다 (R-51). 부르지 않았으므로 호출 기록은 남기지 않는다.
+      if (cap.reached()) {
+        log.warn("하루 상한에 닿아 부르지 않음: session={} generation={}", id, generation);
+        fail(id, generation, Kind.CAPACITY);
+        return;
+      }
       long started = System.nanoTime();
       AiReply reply;
       try {

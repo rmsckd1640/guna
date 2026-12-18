@@ -394,7 +394,8 @@ class AnswerWorkTest {
   void recordFailureDoesNotBlock() {
     String id = generating(1, LONG_A, LONG_B);
     ai.then(reply("end_turn", answer("ok", "A", "B", "제안")));
-    jdbc.sql("ALTER TABLE llm_calls RENAME TO llm_calls_off").update();
+    // 하루 상한을 센 뒤, 부르는 동안 기록할 테이블을 없앤다.
+    ai.onCall = () -> jdbc.sql("ALTER TABLE llm_calls RENAME TO llm_calls_off").update();
     try {
       work.run(id, 1);
     } finally {

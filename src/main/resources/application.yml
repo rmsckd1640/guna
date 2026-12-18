@@ -49,6 +49,9 @@ guna:
     max-retries: 2
     max-tokens: 16000
     effort: medium
+  # 한국 시간 자정부터 실제로 AI를 부를 수 있는 횟수 (R-51, D-5 초안값). 평소에 닿지 않을 만큼 크게 두는 비상 장치다.
+  generation:
+    daily-cap: ${DAILY_GENERATION_CAP:200}
   answer:
     # 공백을 뺀 글자가 이보다 적으면 AI를 부르지 않는다 (R-67).
     min-text: 10

@@ -142,7 +142,7 @@
   button.primary { width: 100%; background: var(--plum); border-color: var(--plum); color: #fff; font-weight: 700; font-size: 17px; padding: 16px; margin-top: 18px; }
   button.primary:disabled { opacity: 0.35; cursor: default; }
   button:focus-visible { outline: 3px solid var(--a); outline-offset: 2px; }
-  .error { color: #b3261e; font-size: 14px; margin-top: 10px; min-height: 1.4em; }
+  .error { color: #b3261e; font-size: 14px; margin-top: 10px; min-height: 1.4em; text-align: center; }
   .linkbox { display: flex; gap: 8px; margin-top: 12px; }
   .linkbox input { flex: 1; min-width: 0; font-size: 14px; }
   .linkbox button { white-space: nowrap; }
@@ -274,14 +274,22 @@ function el(tag, attrs, ...children) {
 }
 function show(...nodes) { app.replaceChildren(...nodes.flat(Infinity).filter(Boolean)); window.scrollTo(0, 0); }
 
+// 서버가 문구를 주지 않을 때(연결 끊김, 서버 앞단의 오류 페이지 등) 화면이 채우는 문구 (명세서 1.7)
+const CONNECTION_DETAIL = "연결이 원활하지 않아요. 잠시 뒤 다시 시도해주세요.";
+
 async function api(method, url, body) {
-  const res = await fetch(url, {
-    method,
-    headers: body ? { "Content-Type": "application/json" } : undefined,
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  let res;
+  try {
+    res = await fetch(url, {
+      method,
+      headers: body ? { "Content-Type": "application/json" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new Error(CONNECTION_DETAIL);
+  }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.detail || "요청에 실패했어요.");
+  if (!res.ok) throw new Error(data.detail || CONNECTION_DETAIL);
   return data;
 }
 
@@ -457,7 +465,9 @@ function renderWaiting(s) {
     el("p", { class: "lead" }, "B가 다 쓰면 결과창으로 이동해요."),
     el("div", { class: "card" },
       el("div", { class: "opt-title", style: "margin-bottom:10px" }, "B에게 링크 전달하기"),
-      el("div", { class: "linkbox" }, input, copy)),
+      el("div", { class: "linkbox" }, input, copy),
+      // 기한 안내 (R-40, D-12)
+      el("p", { class: "foot", style: "margin:10px 0 0;text-align:left" }, "3일 안에 B가 쓰지 않으면 지워져요.")),
     el("button", { type: "button", style: "width:100%;padding:16px;margin-top:10px", onclick: () => { forceWriteAsB = true; renderPartnerForm(s); } }, "여기서 작성하기"),
     el("p", { class: "foot" }, el("span", { class: "dots" }, el("i"), el("i"), el("i")), el("br"), "B의 글을 기다리는 중이에요"));
 }
@@ -576,7 +586,8 @@ function renderResult(s) {
     el("div", { class: "actions" },
       el("button", { class: "primary", type: "button", onclick: () => (location.href = "/") }, "새 이야기 쓰기"),
       share),
-    el("p", { class: "foot" }, "AI가 쓴 해석이에요. 틀릴 수 있으니 참고만 해주세요."));
+    // 기한 안내 (R-48, D-12)
+    el("p", { class: "foot" }, "AI가 쓴 해석이에요. 틀릴 수 있으니 참고만 해주세요.", el("br"), "이 링크는 7일 뒤 닫혀요."));
 }
 
 /* ---------- 상태에 따라 화면 고르기 ---------- */

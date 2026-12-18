@@ -55,7 +55,8 @@ public class AccessLogFilter extends OncePerRequestFilter {
   protected void doFilterInternal(
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
       throws ServletException, IOException {
-    String path = saved(request.getMethod(), request.getRequestURI());
+    // 원문 주소(getRequestURI) 대신 서블릿이 정리한 주소를 본다. ';' 뒤 값을 떼고 %xx를 풀어, 스프링이 컨트롤러를 고르는 주소와 같다.
+    String path = saved(request.getMethod(), path(request));
     if (path == null) {
       chain.doFilter(request, response);
       return;
@@ -64,9 +65,18 @@ public class AccessLogFilter extends OncePerRequestFilter {
     try {
       chain.doFilter(request, response);
       status = response.getStatus();
+      if (status < 400) {
+        // 응답을 먼저 내보내, DB가 늦어도 화면이 늦게 뜨지 않게 한다. 오류 응답은 오류 화면이 뒤이어 쓸 수 있어 내보내지 않는다.
+        response.flushBuffer();
+      }
     } finally {
       add(request, path, status);
     }
+  }
+
+  private static String path(HttpServletRequest request) {
+    String info = request.getPathInfo();
+    return info == null ? request.getServletPath() : request.getServletPath() + info;
   }
 
   /** 남길 요청이면 저장할 주소, 아니면 {@code null}. */

@@ -97,6 +97,19 @@ class AccessLogTest {
   }
 
   @Test
+  @DisplayName("주소에 ';' 값을 붙이거나 글자를 %xx로 바꿔 써도 같은 요청으로 남는다")
+  void oddPaths() throws Exception {
+    String body = "{\"name\":\"민수\",\"text\":\"A가 쓴 글입니다\"}";
+    assertThat(post("/api/sessions;a=1", body).statusCode()).isEqualTo(201);
+    assertThat(post("/api/session%73", body).statusCode()).isEqualTo(201);
+    get("/s/abcdefgh12345678;x=1");
+
+    assertThat(rows())
+        .extracting(r -> r.get("method") + " " + r.get("path") + " " + r.get("status"))
+        .containsExactly("POST /api/sessions 201", "POST /api/sessions 201", "GET /s/{id} 200");
+  }
+
+  @Test
   @DisplayName("남길 요청과 저장할 주소를 고른다")
   void saved() {
     assertThat(AccessLogFilter.saved("GET", "/s/abc/")).isEqualTo("/s/{id}");

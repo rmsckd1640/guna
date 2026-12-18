@@ -17,7 +17,7 @@
 - 다시 시도 `POST /api/sessions/{id}/retry` (T-24). `error`일 때만 되고 기한은 늘리지 않는다.
 - B의 글 받기 `POST /api/sessions/{id}/b` (T-23).
 - 상태 조회 `GET /api/sessions/{id}` (T-22). 링크 기한이 지나면 `404`.
-- 세션 만들기 `POST /api/sessions` (T-21). 하루 상한(T-43), 요청 제한(T-42), 접속 기록(T-41)은 아직 없다. 시각은 `Clock` 빈에서 얻는다.
+- 세션 만들기 `POST /api/sessions` (T-21). 하루 상한(T-43), 요청 제한(T-42)은 아직 없다. 시각은 `Clock` 빈에서 얻는다.
 - 입력 다듬기와 확인 (T-20). `InputRules`가 R-01~R-06을 맡고, 세션 API(T-21~)가 이것을 쓴다. 본문 64KB 초과는 필터가 `413`. 깨진 JSON, 415, `/error`까지 모든 오류가 한국어 `ProblemDetail`.
 - 화면 (T-13). `/`, `/s/{id}`, 그 밖의 화면 주소는 `index.html`, `/privacy`는 `privacy.html`. 모든 응답에 설계서 4.3의 헤더(HSTS, CSP 전체 제외), `robots.txt`는 `/api/`만 막는다.
 - `main`은 ruleset으로 보호한다. PR로만(squash) 합치고, CI가 통과해야 합칠 수 있다.
@@ -31,7 +31,7 @@
 ## 아직 확인 안 한 것
 - 하루 상한(R-51)은 아직 보지 않는다 (T-43).
 - `capacity` 오류를 운영자에게 알리는 도구가 없다 (D-17). 지금은 경고 로그뿐이다.
-- 운영에 올릴 때 `server.forward-headers-strategy`를 켜지 않으면 모든 접속 기록이 호스팅 프록시의 IP 하나로 남는다 (D-2).
+- 운영에 올릴 때 `server.forward-headers-strategy: native`와 프록시 대역(`server.tomcat.remoteip.*`)을 설정하지 않으면 모든 접속 기록이 호스팅 프록시의 IP 하나로 남는다 (D-2).
 - 꺼질 때 기다리는 30초는 가정이다. 호스팅의 강제 종료 시간을 D-2에서 확인한다.
 - 지시문 시험은 사례 22개로 한 번씩 돌린 결과다. 형식 실패 0번은 "크게 줄었다"로 본다. 제한 시간 30초는 실제 긴 글로 다시 재 본다 (지금까지 가장 긴 호출은 9.9초). 잴 때는 `PromptSuiteTest`에 긴 글 사례를 넣고, 제한 시간(`GUNA_AI_TIMEOUT`)을 늘리고 재시도(`GUNA_AI_MAX_RETRIES=0`)를 꺼서 돌린다.
 - 자기 마음 칸에 자기 글을 16~22자 그대로 인용한 답이 사례 22개 중 3개 나온다 (P-2). 상대가 그 문장을 그대로 보게 된다. 허용할지, 지시문으로 막을지 정하지 않았다.

@@ -226,15 +226,16 @@ erDiagram
 | sessions_created | 만들어진 세션 수 |
 | b_submitted | B까지 쓴 세션 수 |
 | done_ok, done_insufficient | 정상 결과 수, 글 부족 수 |
-| generation_errors | 오류로 끝난 생성 수 |
-| generations | 전체 생성 수 |
+| generation_errors | 오류로 끝난 호출 수. 답을 못 받은 호출(`error`)과 모양이 깨진 호출(`format_error`)입니다. 다시 만들어 결과가 나와도 첫 호출은 오류로 셉니다. 글 부족과 거절(`insufficient`, `refusal`)은 정상 동작이라 넣지 않습니다. |
+| generations | 전체 호출 수 (다시 만들기 포함) |
 | fb_yes, fb_no | 응답 수 |
 | input_tokens, output_tokens | 토큰 합계 |
 | cache_read_tokens, cache_write_tokens | 캐시 토큰 합계. 건당 비용을 계산하려면 네 가지 토큰 수가 모두 필요합니다. |
-| model | 그날 쓴 모델 이름. 비용을 계산할 때 단가를 찾는 데 씁니다. 모델을 바꾼 날의 비용은 `llm_calls`에서 직접 계산합니다. |
+| model | 그날 가장 많이 부른 모델 이름. 비용을 계산할 때 단가를 찾는 데 씁니다. 모델을 바꾼 날의 비용은 `llm_calls`에서 직접 계산합니다. |
 | rel_couple, rel_family, rel_friend, rel_coworker, rel_other, rel_none | 그날 만들어진 세션 수를 관계별로 센 값. 고르지 않은 것은 `rel_none`입니다. 관계 값이 다섯 개로 정해져 있어 칸으로 두고, 기간 합계를 `SUM`으로 바로 구합니다. 알릴 곳을 정할 때 씁니다 (D-11). |
 
 - `generations`와 `generation_errors`는 실제로 Anthropic을 부른 횟수만 셉니다. 하루 상한에 걸려 부르지 않은 건은 넣지 않습니다.
+- 날짜는 한국 시간입니다. 세션은 만든 때(`sessions_created`, 관계), B가 쓴 때(`b_submitted`), 답이 나온 때(`done_ok`, `done_insufficient`)로 각각 그날에 셉니다. 응답은 마지막으로 응답한 때로 셉니다.
 
 ### 3.6 백업과 연결
 
@@ -487,11 +488,11 @@ B의 이름: {B의 이름}
 | 삭제 (`Cleanup`) | 1시간 | `expires_at`이 지난 세션을 지웁니다. 그 세션의 `feedback`과 `llm_calls`도 한 트랜잭션에서 함께 지웁니다. 90일 지난 `feedback`, `access_logs`, `llm_calls`도 지웁니다. | R-40~R-43, R-46 |
 | 멈춘 생성 복구 | 1분 | 5.4 | R-12 |
 | 횟수 제한 카운터 정리 (`RateLimiter`) | 1분 (`guna.rate-limit.per`) | 1분 넘게 요청이 없던 IP를 서버 메모리에서 지웁니다. DB는 쓰지 않습니다. | R-50 |
-| 하루 집계 | T-44에서 정함 | 전날 수치를 `daily_stats`에 넣습니다. `INSERT ... ON CONFLICT (day) DO UPDATE`로 넣어 두 번 돌아도 결과가 같습니다. | R-71 |
+| 하루 집계 (`DailyStats`) | 1시간 (`guna.stats.every`) | 한국 시간으로 어제 수치를 다시 세어 `daily_stats`에 넣습니다. `INSERT ... ON CONFLICT (day) DO UPDATE`로 넣어 두 번 돌아도 결과가 같습니다. | R-71 |
 
 - 삭제 작업이 늦어도 API는 `view_until`이 지난 세션을 없는 것으로 다룹니다 (R-44).
 - 삭제는 넷 다 한 작업으로 1시간마다 돕니다. 하루마다 도는 작업은 앱이 뜬 때부터 세므로, 하루 안에 다시 배포하면 돌지 않을 수 있기 때문입니다. 지울 것이 없으면 인덱스만 보고 끝납니다.
-- 하루 집계의 주기는 T-44에서 정합니다. 같은 이유로 앱이 뜬 때부터 하루를 세는 방식(`fixedDelay` 1일)은 쓰지 않습니다.
+- 하루 집계도 같은 이유로 1시간마다 어제를 다시 셉니다. 주기는 앱이 뜬 때부터 세므로, 배포 간격보다 길면 한 번도 돌지 않는 날이 생깁니다. 다음 날 중 한 번이라도 돌면 빠지지 않고, 다음 날 내내 앱이 꺼져 있으면 그 날은 줄이 없습니다. 지난 날은 다시 세지 않습니다. 기한이 지난 세션이 지워지면 수가 줄기 때문입니다.
 - 보관 기간과 주기는 `guna.retention`(`feedback`, `access-logs`, `llm-calls`, `cleanup-every`)과 `guna.session.keep`에서 읽습니다. 로그에는 지운 줄 수만 남깁니다.
 - 결과 링크를 닫는 일(R-48)은 조회할 때 `view_until`을 보는 것으로 끝나므로 예약 작업이 필요 없습니다.
 - 서버가 한 대라고 가정합니다. 배포 중 두 대가 잠깐 겹쳐도 괜찮게, 모든 예약 작업은 여러 번 돌아도 결과가 같게 만듭니다 (조건 붙은 UPDATE·DELETE, 집계는 upsert). 잠금은 서버를 늘릴 때 다시 봅니다 (D-2).

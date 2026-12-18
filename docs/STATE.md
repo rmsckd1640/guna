@@ -7,6 +7,7 @@
 - `GET /api/health` (T-10). 오류는 `ApiException`과 전역 처리기로 `ProblemDetail`.
 - 결과 처리 (T-31). B가 글을 내거나 다시 시도하면 `ExecutorAnswerJobs`가 `answerExecutor`(부트 빌더, 가상 스레드)에서 `AnswerWork`를 돌린다. 짧은 글(R-67)은 AI 없이 글 부족, 형식이 깨진 답은 시작 2분 안이면 1번 다시 만든다. 오류는 상태 코드로 `temporary`·`capacity`로 나눈다 (설계서 5.3). 저장은 같은 `generation`일 때만, 결과 기한은 답이 온 때부터 7일.
 - 멈춘 생성 복구 (T-34). 1분마다 5분 넘은 `generating`을 `error`(`temporary`)로 바꾼다 (`StuckRecovery`, 첫 예약 작업). 앱이 꺼질 때 도는 답 만들기를 30초까지 기다리고, 그동안 DB 연결이 살아 있다. 가상 스레드는 앱 전체에 켰다.
+- 하루 집계 (T-44). `DailyStats`가 1시간마다 한국 시간으로 어제를 다시 세어 `daily_stats`에 덮어쓴다. 오류는 `error`와 `format_error`만 세고, 글 부족과 거절은 넣지 않는다. 모델은 그날 가장 많이 부른 것. 주기는 `guna.stats.every`.
 - 하루 생성 상한 (T-43). `DailyCap`이 한국 시간 자정부터 `llm_calls` 줄 수를 세어, 상한(`DAILY_GENERATION_CAP`, 초안 200)에 닿으면 A-01은 글 확인 뒤 `503`, 답 만들기는 부르기 직전마다(다시 만들기 포함) 보고 `error`(`capacity`)로 끝낸다. 동시에 돌면 몇 건 넘을 수 있다.
 - 요청 횟수 제한 (T-42). `RateLimitFilter`가 같은 IP의 보내는 요청(A-01, A-03, A-04, A-05)을 합쳐 1분에 10번까지 받고(IPv6는 /64로 묶음), 넘으면 `429`와 `Retry-After`를 준다. 슬라이딩 창, 카운터는 메모리(`RateLimiter`), 막은 요청은 세지 않는다. 값은 `guna.rate-limit`. 테스트에서는 `build.gradle.kts`가 횟수를 크게 푼다.
 - 접속 기록 (T-41). `AccessLogFilter`가 화면 첫 접속(`/`, `/privacy`, `/s/{id}`)과 보내는 요청(A-01, A-03, A-04, A-05)을 응답 코드와 함께 `access_logs`에 남긴다. 주소의 세션 번호는 `{id}`로 바꾼다. 막힌 요청(`429`, `413`)도 남는다. IP는 `getRemoteAddr()`만 읽는다.
@@ -28,10 +29,11 @@
 - 없음
 
 ## 다음
-1. T-44 하루 집계.
+1. T-50 오류와 제한 문구 화면에 넣기.
 
 ## 아직 확인 안 한 것
-- 하루 상한 200건은 초안이다 (D-5). 공개 전 1단계에서 답 하나의 비용을 잰 뒤 월 예산에 맞춰 `DAILY_GENERATION_CAP`을 다시 정한다.
+- 하루 집계를 보는 화면이나 도구는 없다. 운영자가 DB에서 `daily_stats`를 직접 조회한다.
+- 하루 상한 200건은 초안이다 (D-5). 공개 전 1단계에서 호출 한 번의 비용을 잰 뒤 월 예산에 맞춰 `DAILY_GENERATION_CAP`을 다시 정한다.
 - `capacity` 오류와 하루 상한에 닿은 것을 운영자에게 알리는 도구가 없다 (D-17). 지금은 경고 로그뿐이다. 하루 상한은 답 만들기와 세션 만들기 거절 모두 경고 로그를 남긴다.
 - 운영에 올릴 때 `server.forward-headers-strategy: native`와 프록시 대역(`server.tomcat.remoteip.*`)을 설정하지 않으면 모든 접속 기록이 호스팅 프록시의 IP 하나로 남고, 모든 사용자가 요청 횟수 제한 하나(1분 10번)를 나눠 쓴다 (D-2).
 - 꺼질 때 기다리는 30초는 가정이다. 호스팅의 강제 종료 시간을 D-2에서 확인한다.

@@ -39,7 +39,7 @@ com.guna
 - 클래스 이름은 `SessionController`, `SessionService`, `SessionRepository`처럼 기능 이름 + 역할입니다.
 - 요청과 응답 모양은 `record`로 만들고 `CreateSessionRequest`, `SessionResponse`처럼 이름 붙입니다.
 - 다른 기능의 `Repository`를 직접 부르지 않습니다. 그 기능의 `Service`를 거칩니다.
-  - 예외: `ops`의 삭제 작업과 하루 집계는 여러 테이블에 직접 SQL을 씁니다. 어느 테이블을 건드리는지 클래스 주석에 적습니다.
+  - 예외: `ops`의 삭제 작업, 하루 상한, 하루 집계는 다른 기능의 테이블에 직접 SQL을 씁니다. 어느 테이블을 건드리는지 클래스 주석에 적습니다.
 - 지시문은 `src/main/resources/prompts/interpret-prompt.md`, 화면 파일은 `src/main/resources/static/`에 둡니다.
 
 저장소 맨 위에는 다음을 둡니다.
@@ -124,7 +124,7 @@ com.guna
 - DB가 걸린 동작은 `@SpringBootTest`와 Testcontainers로 실제 PostgreSQL에 붙여 확인합니다. DB를 가짜로 바꾸지 않습니다. 로컬과 CI 모두 Docker가 필요합니다.
 - AI 호출은 테스트에서 가짜로 바꿉니다. 실제 호출 시험(설계서 10의 지시문 시험)은 따로 돌리고 CI에서는 돌리지 않습니다.
 - 테스트의 앱은 키 없이 뜹니다. `build.gradle.kts`가 `guna.ai.api-key`를 빈 값으로 고정하므로, 셸에 키가 있어도 테스트 결과가 같습니다. 그래서 테스트 안의 앱은 예시 결과 모드이고, 응답에 `mock`이 붙습니다. `GUNA_REAL_CALL=1`일 때만 도는 지시문 시험(`PromptSuiteTest`)은 예외로 셸의 키를 넣어 실제로 부릅니다.
-- 테스트는 모두 같은 IP(127.0.0.1)에서 보내므로, `build.gradle.kts`가 요청 횟수 제한(`guna.rate-limit.requests`)도 크게 풉니다. 제한을 확인하는 테스트만 `@SpringBootTest(properties = ...)`로 다시 낮춥니다.
+- 테스트는 모두 같은 IP(127.0.0.1)에서 보내므로, `build.gradle.kts`가 요청 횟수 제한(`guna.rate-limit.requests`)도 크게 풉니다. 제한을 확인하는 테스트만 `@SpringBootTest(properties = ...)`로 다시 낮춥니다. 하루 상한(`guna.generation.daily-cap`)도 같은 이유로 크게 풉니다. 시계를 고정한 테스트는 모든 호출 기록을 "오늘"로 세기 때문입니다.
 - 모든 API에 공통으로 확인하는 것이 네 가지 있습니다.
   1. 오류 응답 모양: 알 수 없는 주소 404, 405, 깨진 JSON, 64KB 초과, 429가 모두 `ProblemDetail`이고 `detail`이 한국어 문장이다.
   2. 어떤 응답에도 `text`(글)와 `relation`(관계)이 없다 (R-20, R-24).

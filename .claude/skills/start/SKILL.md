@@ -23,7 +23,19 @@ argument-hint: "[T-번호]"
 
 ## 4. 이슈와 브랜치
 - 이름 규칙은 `docs/05-conventions.md` 9장을 따른다.
-- 이슈: `gh issue create --title "[종류] T-번호 작업 이름" --label 종류 --body "무엇을, 왜. 한두 문장"`. 같은 T-번호 이슈가 이미 열려 있으면 새로 만들지 않는다.
+- 이슈: 본문은 이슈 양식(`.github/ISSUE_TEMPLATE/task.yml`)의 세 칸(작업, 배경, 할 일)을 채운다. 완료 조건과 관련 문서는 작업 목록에만 두고 옮겨 적지 않는다. 같은 T-번호 이슈가 이미 열려 있으면 새로 만들지 않는다.
+
+  ```
+  gh issue create --title "[종류] T-번호 작업 이름" --label 종류 --body "### 작업
+  docs/04-tasks.md T-번호
+
+  ### 배경
+  왜 하는지 한두 문장
+
+  ### 할 일
+  - [ ] 할 일 하나
+  - [ ] 할 일 둘"
+  ```
 - 브랜치: `main`을 최신으로 받고(`git switch main && git pull --ff-only`) `git switch -c 종류/t번호-영어-설명`.
 - T-번호 없이 시작했으면 `docs/05-conventions.md` 9장 "작업 단위"로 T-번호가 필요한지 먼저 본다. 문서만 고치면 이슈 없이 `종류/영어-설명` 브랜치를 만든다. `src/`, 빌드, CI, AI 설정을 고치게 되면 작업 목록에 새 T-번호를 더하고 위처럼 이슈부터 연다.
 

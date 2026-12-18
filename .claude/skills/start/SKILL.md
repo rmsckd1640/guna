@@ -11,11 +11,11 @@ argument-hint: "[T-번호]"
 먼저 `docs/05-conventions.md` 9장을 읽는다. 규칙은 거기에만 있고, 여기에는 순서와 명령만 있다.
 
 ## 1. 상태 읽기
-`docs/STATE.md`, `git log --oneline -10`, `git status`를 본다. 다른 작업 브랜치에 있거나 커밋하지 않은 파일이 있으면 멈추고 묻는다.
+`docs/STATE.md`, `git log --oneline -10`, `git status`, 열린 이슈와 PR(`gh issue list`, `gh pr list`)을 본다. 다른 작업 브랜치에 있거나 커밋하지 않은 파일이 있으면 멈추고 묻는다.
 
 ## 2. 할 일 정하기
 - T-번호를 받았으면 `docs/04-tasks.md`에서 그 줄을 찾는다.
-- 받지 않았으면 STATE의 "다음 작업"에서 골라 제안하고, 정해지면 그 작업의 T-번호를 쓴다.
+- 받지 않았으면 9장 "작업 고르기"에 맞는 작업 몇 개를 제안하고, 정해지면 그 작업의 T-번호를 쓴다.
 - 작업 목록에 없는 일이면 9장 "새 작업"대로 번호를 정한다. 이슈 확인: `gh issue list --state all --search "T-번호 in:title"`
 - "운영자" 작업이면 AI가 할 일과 사용자가 할 일을 나눠 말한다.
 

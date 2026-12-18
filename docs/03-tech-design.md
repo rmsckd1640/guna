@@ -158,7 +158,7 @@ erDiagram
 | generating_since | 시각, 비어 있을 수 있음 | 마지막으로 생성을 시작한 때. 멈춘 생성 복구(5.4)에 씁니다 (R-12) |
 | generation | 정수, 기본 0 | 생성을 시작할 때마다 1 올립니다. 결과를 저장할 때 이 값이 같은지 봐서, 늦게 끝난 이전 작업의 결과를 버립니다 (5.1, R-13) |
 | completed_at | 시각, 비어 있을 수 있음 | `done`이 된 때 |
-| expires_at | 시각 | 삭제 기한. 만들 때 `created_at + 3일`, B가 쓰면 `created_at + 90일`로 바꿉니다. (R-40, R-41) 일수는 설정 값입니다. |
+| expires_at | 시각 | 삭제 기한. 만들 때 `created_at + 3일`, B가 쓰면 `created_at + 90일`로 바꿉니다. (R-40, R-41) 기간은 설정 값(`guna.session.wait-for-b`, `guna.session.keep`)이고 자바에서 계산해 넘깁니다. |
 | view_until | 시각 | 링크가 열리는 기한. 만들 때 `created_at + 3일`, B가 쓰면 그때부터 7일, 답이 오면 그때부터 7일로 바꿉니다. (R-48) |
 
 - AI가 준 "글 부족" 사유 문장은 저장하지 않습니다. 화면에서 쓰지 않기 때문입니다 (S-06).
@@ -249,10 +249,10 @@ V1 스키마에 함께 넣습니다. 한 번 적용한 Flyway 파일은 고치�
   - `llm_calls.outcome`
 - `feedback (session_id, who)`에 UNIQUE를 겁니다. "같은 줄을 고친다"를 `INSERT ... ON CONFLICT (session_id, who) DO UPDATE`로 하는데, UNIQUE가 없으면 이 문장이 오류를 냅니다.
 - 외래 키를 걸지 않아 인덱스가 저절로 생기지 않으므로, 삭제 작업과 조회에 쓰는 칸에 인덱스를 둡니다.
-  - `sessions (expires_at)`: 세션 삭제
-  - `feedback (session_id)`는 UNIQUE가 대신합니다. `feedback (created_at)`: 응답 삭제
-  - `llm_calls (session_id)`: 세션 삭제와 삭제 요청 조회. `llm_calls (created_at)`: 호출 기록 삭제와 하루 상한 세기
-  - `access_logs (created_at)`: 접속 기록 삭제
+  - `sessions (expires_at)`: 삭제 작업(`Cleanup`)의 세션 삭제
+  - `feedback (session_id)`는 UNIQUE가 대신합니다. `feedback (created_at)`: 삭제 작업의 90일 지난 응답 삭제
+  - `llm_calls (session_id)`: 삭제 작업의 세션 삭제와 삭제 요청 조회. `llm_calls (created_at)`: 삭제 작업의 90일 지난 호출 기록 삭제와 하루 상한 세기
+  - `access_logs (created_at)`: 삭제 작업의 90일 지난 접속 기록 삭제
   - `sessions (generating_since) WHERE state = 'generating'`: 멈춘 생성 복구(5.4). 생성 중인 줄만 담는 부분 인덱스입니다.
     복구 조회는 `state = 'generating'`을 SQL에 글자로 적습니다. `:state`처럼 값으로 넘기면 반복 실행 중에 이 인덱스를 쓰지 않을 수 있습니다.
 - 기준은 "반복 작업이 한 칸으로 골라내는 조회"입니다. 지금 규모에서는 인덱스가 없어도 빠르지만, 같은 기준으로 처음부터 둡니다.
@@ -335,13 +335,13 @@ V1 스키마에 함께 넣습니다. 한 번 적용한 Flyway 파일은 고치�
 UPDATE sessions
 SET state = 'generating', b_name = :bName, b_text = :bText, b_submitted_at = :now,
     generating_since = :now, generation = generation + 1,
-    expires_at = created_at + make_interval(days => :keepDays),
+    expires_at = :expiresAt,
     view_until = :viewUntil
 WHERE id = :id AND state = 'waiting' AND view_until > :now
 RETURNING generation;
 ```
 
-  - `:now`는 `Clock`에서 얻고, `:viewUntil`(`:now + 7일`)과 `:keepDays`(90)는 설정 값으로 자바에서 만듭니다. SQL에 `now()`나 기한 숫자를 쓰지 않습니다. 테스트에서 `Clock`을 움직여 기한을 확인하기 위해서입니다.
+  - `:now`는 `Clock`에서 얻고, `:viewUntil`(`:now + 7일`)과 `:expiresAt`(만든 때 + 90일)은 설정 값으로 자바에서 만듭니다. 만든 때는 처음에 세션을 확인할 때 함께 읽습니다. 바뀌지 않는 값이라 먼저 읽어도 됩니다. SQL에 `now()`나 기한 숫자를 쓰지 않습니다. 테스트에서 `Clock`을 움직여 기한을 확인하기 위해서입니다.
 
   3. 답 만들기는 응답을 보낸 뒤 별도 작업으로 돌립니다 (5번).
 - 응답: `200`, A-02와 같은 모양 (`state`는 `generating`)
@@ -480,14 +480,14 @@ B의 이름: {B의 이름}
 
 | 작업 | 주기 | 내용 | 관련 |
 |---|---|---|---|
-| 세션 삭제 | 1시간 | `expires_at`이 지난 세션을 지웁니다. 그 세션의 `feedback`과 `llm_calls`도 함께 지웁니다. | R-40, R-41 |
-| 응답 삭제 | 하루 | 90일 지난 `feedback`을 지웁니다. | R-42 |
-| 접속 기록 삭제 | 하루 | 90일 지난 `access_logs`를 지웁니다. | R-43 |
-| 호출 기록 삭제 | 하루 | 90일 지난 `llm_calls`를 지웁니다. | R-46 |
+| 삭제 (`Cleanup`) | 1시간 | `expires_at`이 지난 세션을 지웁니다. 그 세션의 `feedback`과 `llm_calls`도 한 트랜잭션에서 함께 지웁니다. 90일 지난 `feedback`, `access_logs`, `llm_calls`도 지웁니다. | R-40~R-43, R-46 |
 | 멈춘 생성 복구 | 1분 | 5.4 | R-12 |
-| 하루 집계 | 하루 | 전날 수치를 `daily_stats`에 넣습니다. `INSERT ... ON CONFLICT (day) DO UPDATE`로 넣어 두 번 돌아도 결과가 같습니다. | R-71 |
+| 하루 집계 | T-44에서 정함 | 전날 수치를 `daily_stats`에 넣습니다. `INSERT ... ON CONFLICT (day) DO UPDATE`로 넣어 두 번 돌아도 결과가 같습니다. | R-71 |
 
 - 삭제 작업이 늦어도 API는 `view_until`이 지난 세션을 없는 것으로 다룹니다 (R-44).
+- 삭제는 넷 다 한 작업으로 1시간마다 돕니다. 하루마다 도는 작업은 앱이 뜬 때부터 세므로, 하루 안에 다시 배포하면 돌지 않을 수 있기 때문입니다. 지울 것이 없으면 인덱스만 보고 끝납니다.
+- 하루 집계의 주기는 T-44에서 정합니다. 같은 이유로 앱이 뜬 때부터 하루를 세는 방식(`fixedDelay` 1일)은 쓰지 않습니다.
+- 보관 기간과 주기는 `guna.retention`(`feedback`, `access-logs`, `llm-calls`, `cleanup-every`)과 `guna.session.keep`에서 읽습니다. 로그에는 지운 줄 수만 남깁니다.
 - 결과 링크를 닫는 일(R-48)은 조회할 때 `view_until`을 보는 것으로 끝나므로 예약 작업이 필요 없습니다.
 - 서버가 한 대라고 가정합니다. 배포 중 두 대가 잠깐 겹쳐도 괜찮게, 모든 예약 작업은 여러 번 돌아도 결과가 같게 만듭니다 (조건 붙은 UPDATE·DELETE, 집계는 upsert). 잠금은 서버를 늘릴 때 다시 봅니다 (D-2).
 
@@ -561,10 +561,10 @@ B의 이름: {B의 이름}
 |---|---|
 | 1. 수집 항목: 글, 별칭, 응답과 한 줄, 접속 기록 | `sessions`, `feedback`, `access_logs`, `llm_calls` |
 | 2. 목적: 답 생성, 품질 점검·개선. AI 학습에 쓰지 않음 | 글은 Anthropic API 호출과 운영자 조회에만 씁니다. |
-| 3. 글·답·별칭 3개월, 상대가 안 쓰면 3일, 결과 링크 7일 | `expires_at`, `view_until`, 세션 삭제 작업 (R-40, R-41, R-44, R-48) |
-| 3. 응답과 한 줄 3개월 | 응답 삭제 작업 (R-42) |
-| 3. 접속 기록 3개월 | 접속 기록 삭제 작업 (R-43) |
-| 3. 답을 만든 기록(세션 번호, 토큰 수) 90일 — 처리방침에는 적지 않음 (D-8) | 호출 기록 삭제 작업 (R-46) |
+| 3. 글·답·별칭 3개월, 상대가 안 쓰면 3일, 결과 링크 7일 | `expires_at`, `view_until`, 삭제 작업 (R-40, R-41, R-44, R-48) |
+| 3. 응답과 한 줄 3개월 | 삭제 작업 (R-42) |
+| 3. 접속 기록 3개월 | 삭제 작업 (R-43) |
+| 3. 답을 만든 기록(세션 번호, 토큰 수) 90일 — 처리방침에는 적지 않음 (D-8) | 삭제 작업 (R-46) |
 | 4. Anthropic으로 보내는 항목: 글과 별칭 | 5.2의 사용자 메시지. 그 밖의 것은 보내지 않습니다. |
 | 4. Anthropic 쪽 보유 최대 30일, 암호화된 통신, AI 학습에 쓰지 않음 | Anthropic의 약관과 공식 문서에 달린 내용입니다. 처리방침 문장은 그대로 둡니다 (D-8). |
 | 4. 다른 처리 업체(호스팅, DB, 오류 추적) — 처리방침에 아직 없음 | 업체를 정한 뒤 적습니다 (D-2, D-3, D-17, T-52) |

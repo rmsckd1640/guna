@@ -24,6 +24,7 @@
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
+  html { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
   body {
     background: var(--bg);
     color: var(--ink);
@@ -33,7 +34,8 @@
     word-break: keep-all;
     -webkit-font-smoothing: antialiased;
   }
-  main { max-width: 560px; margin: 0 auto; padding: 20px 20px 80px; }
+  /* 내용이 짧아도 처리방침 링크가 화면 맨 아래에 오도록 */
+  main { max-width: 560px; margin: 0 auto; padding: 20px 20px 24px; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
 
   header.top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 36px; }
   .howto { font-size: 14px; padding: 7px 14px; border-radius: 999px; }
@@ -47,6 +49,9 @@
   .guide-head b { font-size: 18px; font-weight: 800; color: var(--plum); letter-spacing: -0.5px; }
   .guide-head button { font-size: 14px; padding: 7px 14px; }
   .guide-body { padding: 20px 20px 4px; }
+  dialog.guide:not(.policy) { overflow: hidden; }
+  dialog.guide:not(.policy)[open] { display: flex; flex-direction: column; }
+  dialog.guide:not(.policy) .guide-body { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
   dialog.policy { overflow: hidden; }
   dialog.policy[open] { display: flex; flex-direction: column; height: 88vh; }
   dialog.policy iframe { flex: 1; width: 100%; border: 0; }
@@ -54,6 +59,7 @@
   .gstep > b { display: flex; align-items: center; gap: 8px; color: var(--plum); font-weight: 700; }
   .gstep > b > i { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--plum); color: #fff; font-style: normal; font-size: 13px; line-height: 22px; text-align: center; }
   .gstep > p { margin: 2px 0 10px 30px; color: var(--sub); font-size: 14px; }
+  .gstep > p b { font-weight: 700; }
   /* 사용 방법 안의 작은 그림. 캡처가 아니라 화면과 같은 모양으로 직접 그립니다. */
   .gm { margin-left: 30px; font-size: 13.5px; line-height: 1.6; }
   .gm-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
@@ -64,8 +70,6 @@
   .gm-card.a .gm-head { color: var(--a-deep); }
   .gm-card.b .gm-head { color: var(--b-deep); }
   .gm-text { min-height: 74px; padding: 10px 12px; background: #fefcfa; border: 1.5px solid var(--line); border-radius: 12px; color: var(--ink); }
-  .gm-lock { display: flex; align-items: center; gap: 6px; margin-top: 10px; padding: 7px 10px; background: var(--bg); border-radius: 10px; font-size: 12.5px; font-weight: 700; color: var(--plum); }
-  .gm-lock svg { width: 14px; height: 14px; flex: none; }
   .gm-title { margin-bottom: 10px; font-weight: 700; color: var(--plum); }
   .gm-link { display: flex; gap: 8px; }
   .gm-link span { padding: 8px 12px; border: 1.5px solid var(--line); border-radius: 12px; white-space: nowrap; }
@@ -134,7 +138,8 @@
   .notice { display: flex; gap: 10px; font-size: 13.5px; line-height: 1.6; color: var(--sub); background: var(--bg); border-radius: 14px; padding: 12px 14px; margin-top: 16px; }
   .notice b { color: var(--plum); }
   .notice span { display: block; }
-  footer.site { margin-top: 48px; font-size: 13px; text-align: center; }
+  footer.site { margin-top: auto; padding-top: 48px; font-size: 13px; text-align: center; }
+  #app > :last-child { margin-bottom: 0; }
   footer.site a { color: var(--sub); }
   .notice svg { flex: none; width: 18px; height: 18px; margin-top: 2px; }
   button { font: inherit; cursor: pointer; border-radius: 14px; border: 1.5px solid var(--line); background: #fff; color: var(--plum); font-weight: 600; padding: 12px 16px; }
@@ -345,7 +350,7 @@ function writeForm({ intro, submitLabel, onSubmit, side }) {
     text,
     el("div", { class: "meta" }, need, count),
     el("div", { class: "notice" }, icon("lock"),
-      el("span", {}, el("b", {}, "글은 상대에게 보이지 않아요."))),
+      el("span", {}, el("b", {}, "글은 상대방에게 보이지 않아요."))),
     error,
     submit);
   return [intro, form];
@@ -385,18 +390,17 @@ const introHead = () => [
 // 그림 속 글은 예시입니다. 실제 사용자 글이 아닙니다.
 const gmWrite = (key, name, text) => el("div", { class: "gm-card " + key },
   el("div", { class: "gm-head" }, icon(key === "a" ? "bubbleA" : "bubbleB"), name + " 이야기"),
-  el("div", { class: "gm-text" }, text),
-  el("div", { class: "gm-lock" }, icon("lock"), "내 글은 다른 사람에게 보이지 않아요."));
+  el("div", { class: "gm-text" }, text));
 const gmHeart = (key, name, text) => el("div", { class: "gm-heart " + key },
   el("div", { class: "gm-who" }, el("i", {}, name)), text);
 const GUIDE_STEPS = [
-  { title: "A가 먼저 이야기를 적어요", desc: "별칭은 비워도 돼요. 적은 글은 상대에게 보이지 않아요.",
+  { title: "A가 먼저 이야기를 적어요", desc: "별칭은 비워도 돼요.", strong: "적은 글은 상대방에게 보이지 않아요.",
     art: () => gmWrite("a", "민지", "1주년인데 준호가 당일 아침에 저녁 약속을 미뤘어요. 나만 이 날을 기다린 것 같았어요.") },
   { title: "B에게 링크를 보내요", desc: "같은 기기에서 이어서 쓸 수도 있어요.",
     art: () => el("div", { class: "gm-card" },
       el("div", { class: "gm-title" }, "B에게 링크 전달하기"),
       el("div", { class: "gm-link" }, el("span", {}, "B에게 보낼 링크"), el("span", {}, "링크 복사"))) },
-  { title: "B도 자기 이야기를 적어요", desc: "A가 쓴 글은 B에게 보이지 않아요.",
+  { title: "B도 자기 이야기를 적어요", desc: "다 쓰면 결과를 만들기 시작해요.",
     art: () => gmWrite("b", "준호", "1주년 날 아침에 갑자기 회사 일이 터져서 저녁 약속을 미뤘어요. 미안하다고 했는데 민지가 계속 말을 안 해요.") },
   { title: "각자의 마음을 헤아리고, 두 사람에게 제안을 해줘요", desc: "누가 옳은지는 말하지 않아요.",
     art: () => [
@@ -432,7 +436,7 @@ function openGuide() {
       el("div", { class: "guide-body" }, GUIDE_STEPS.map((step, i) =>
         el("div", { class: "gstep" },
           el("b", {}, el("i", {}, String(i + 1)), step.title),
-          el("p", {}, step.desc),
+          el("p", {}, step.desc, step.strong && [" ", el("b", {}, step.strong)]),
           el("div", { class: "gm", role: "img", "aria-label": (i + 1) + "단계 예시 그림: " + step.title }, step.art())))));
     // 바깥 어두운 부분을 누르면 닫힙니다.
     guideDialog.addEventListener("click", (e) => { if (e.target === guideDialog) guideDialog.close(); });

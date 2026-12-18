@@ -1,8 +1,8 @@
-# 지금 상태
+# 현재 상태
 
 마지막으로 고친 날: 2026-12-18
 
-## 되는 것
+## 구현 완료
 - 초기 설정 끝 (T-01, 02, 04~07, 12). DB 스키마는 `V1__create_tables.sql` (T-11), `V2__llm_calls_format_error.sql` (T-33). `./gradlew check`가 로컬, pre-push, CI에서 돈다.
 - `GET /api/health` (T-10). 오류는 `ApiException`과 전역 처리기로 `ProblemDetail`.
 - 결과 처리 (T-31). B가 글을 내거나 다시 시도하면 `ExecutorAnswerJobs`가 `answerExecutor`(부트 빌더, 가상 스레드)에서 `AnswerWork`를 돌린다. 짧은 글(R-67)은 AI 없이 글 부족, 형식이 깨진 답은 시작 2분 안이면 1번 다시 만든다. 오류는 상태 코드로 `temporary`·`capacity`로 나눈다 (설계서 5.3). 저장은 같은 `generation`일 때만, 결과 기한은 답이 온 때부터 7일.
@@ -26,13 +26,13 @@
 - 화면 (T-13). `/`, `/s/{id}`, 그 밖의 화면 주소는 `index.html`, `/privacy`는 `privacy.html`. 모든 응답에 설계서 4.3의 헤더(HSTS, CSP 전체 제외), `robots.txt`는 `/api/`만 막는다.
 - `main`은 ruleset으로 보호한다. PR로만(squash) 합치고, CI가 통과해야 합칠 수 있다.
 
-## 진행 중
+## 진행 중인 작업
 - 없음
 
-## 다음
+## 다음 작업
 1. T-51 사용 방법 그림의 문구 맞추기.
 
-## 아직 확인 안 한 것
+## 미결 사항과 알려진 제약
 - 하루 집계를 보는 화면이나 도구는 없다. 운영자가 DB에서 `daily_stats`를 직접 조회한다.
 - 하루 상한 200건은 초안이다 (D-5). 공개 전 1단계에서 호출 한 번의 비용을 잰 뒤 월 예산에 맞춰 `DAILY_GENERATION_CAP`을 다시 정한다.
 - `capacity` 오류와 하루 상한에 닿은 것을 운영자에게 알리는 도구가 없다 (D-17). 지금은 경고 로그뿐이다. 하루 상한은 답 만들기와 세션 만들기 거절 모두 경고 로그를 남긴다.

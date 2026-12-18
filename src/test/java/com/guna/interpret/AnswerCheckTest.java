@@ -61,7 +61,7 @@ class AnswerCheckTest {
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> new AnswerRules(10, 1, two, Duration.ofSeconds(-1), five, one))
         .isInstanceOf(IllegalArgumentException.class);
-    // 다시 만들기가 복구보다 늦게 끝나면 안 된다.
+    // 다시 만들기를 시작하는 마감이 복구보다 앞서야 한다.
     assertThatThrownBy(() -> new AnswerRules(10, 1, two, two, two, one))
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> new AnswerRules(10, 1, two, two, five, Duration.ZERO))

@@ -33,7 +33,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
   FixedClockConfiguration.class,
   AnswerWorkTest.FakeAi.class
 })
-@SpringBootTest
+// 예약 복구가 테스트가 넣은 줄을 먼저 바꾸지 않게 한다. 복구는 테스트에서 직접 부른다.
+@SpringBootTest(properties = "guna.answer.recover-every=1d")
 class AnswerWorkTest {
 
   private static final String LONG_A = "약속에 늦어서 서운했어요";

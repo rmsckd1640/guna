@@ -30,7 +30,9 @@ public class StuckRecovery {
   }
 
   /** 바꾼 세션 수를 돌려준다. */
-  @Scheduled(fixedDelayString = "${guna.answer.recover-every}")
+  @Scheduled(
+      initialDelayString = "${guna.answer.recover-every}",
+      fixedDelayString = "${guna.answer.recover-every}")
   public int recover() {
     // 상태는 값으로 넘기지 않고 글자로 적는다. 부분 인덱스를 쓰게 하기 위해서다 (설계서 3.7).
     int changed =

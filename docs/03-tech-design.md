@@ -389,6 +389,7 @@ RETURNING generation;
 
 1. A-03 또는 A-04가 상태를 `generating`으로 바꾼 뒤, 별도 실행기에 작업을 넘기고 바로 응답합니다.
    - 실행기는 부트의 빌더(`SimpleAsyncTaskExecutorBuilder`)로 만든 `answerExecutor`입니다. `spring.threads.virtual.enabled`로 가상 스레드를 켜서 작업마다 스레드 하나를 씁니다. 작업은 대부분 AI 답을 기다리는 시간이라 풀 크기를 정하지 않습니다. 동시에 도는 수는 하루 상한(R-51)과 요청 횟수 제한(R-50)이 막습니다. 이 설정으로 웹 요청과 예약 작업도 가상 스레드로 돕니다.
+   - `answerExecutor`가 있으면 부트는 `applicationTaskExecutor`를 만들지 않습니다. 나중에 `@Async`나 MVC 비동기를 쓰면 실행기를 따로 정해야 합니다.
    - 상태를 바꾸는 UPDATE는 트랜잭션으로 감싸지 않고 한 문장으로 바로 커밋한 뒤 작업을 넘깁니다. 커밋 전에 작업이 시작되면 바뀌기 전 상태를 읽을 수 있기 때문입니다.
    - AI 호출은 트랜잭션 밖에서 합니다. 호출이 길어도 DB 연결을 잡고 있지 않게 하기 위해서입니다.
 2. 작업은 먼저 두 글의 길이를 봅니다. 하나라도 모든 공백을 뺀 글자가 10자 미만이면 AI를 부르지 않고 `done`(`insufficient`)로 끝냅니다 (R-67). 다음으로 하루 상한을 확인합니다 (R-51). 닿았으면 `error`(`capacity`)로 끝냅니다.
@@ -469,10 +470,10 @@ B의 이름: {B의 이름}
 
 ### 5.4 멈춘 생성 복구 (R-12)
 
-서버가 답을 만드는 도중에 재시작되면 세션이 `generating`에 남습니다. 1분마다 도는 예약 작업(`guna.answer.recover-every`)이 `generating_since`가 5분(`guna.answer.stuck-after`) 넘은 세션을 `error`(`temporary`)로 바꿉니다. 기준 시각(`:now - 5분`)은 자바에서 계산해 넘깁니다. 늦게 끝난 이전 작업은 상태가 `error`이거나 다시 시도로 `generation`이 바뀌어 있어 저장되지 않습니다.
+서버가 답을 만드는 도중에 재시작되면 세션이 `generating`에 남습니다. 1분마다 도는 예약 작업(`guna.answer.recover-every`, 앱이 뜬 뒤 1분부터)이 `generating_since`가 5분(`guna.answer.stuck-after`) 넘은 세션을 `error`(`temporary`)로 바꿉니다. 기준 시각(`:now - 5분`)은 자바에서 계산해 넘깁니다. 늦게 끝난 이전 작업은 상태가 `error`이거나 다시 시도로 `generation`이 바뀌어 있어 저장되지 않습니다.
 
 - 앱이 꺼질 때는 도는 답 만들기를 30초까지 기다립니다(`spring.task.execution.shutdown`). 그 안에 끝난 작업은 결과를 저장하고, 넘은 작업은 사라져 위 복구가 정리합니다. 호스팅이 종료 신호 뒤 강제로 끄기까지 주는 시간은 호스팅을 정할 때 확인해 맞춥니다 (D-2).
-- 기다리는 동안 저장할 수 있도록 `answerExecutor`는 DB 연결(`dataSource`)보다 먼저 닫히게 합니다(`@DependsOn`). 부트의 `applicationTaskExecutor`를 그대로 쓰면 DB 연결이 먼저 닫혀, 기다린 작업이 저장하지 못하는 것을 테스트로 확인했습니다.
+- 기다리는 동안 저장할 수 있도록 `answerExecutor`는 DB 연결(`dataSource`)과 AI 호출 객체(`interpreter`)보다 먼저 닫히게 합니다(`@DependsOn`). 부트의 `applicationTaskExecutor`를 그대로 쓰면 DB 연결이 먼저 닫혀, 기다린 작업이 저장하지 못하는 것을 테스트로 확인했습니다.
 
 ## 6. 예약 작업
 

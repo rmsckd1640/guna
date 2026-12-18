@@ -229,7 +229,7 @@ class AnswerWorkTest {
   void otherFormatFailures() {
     String broken = generating(1, LONG_A, LONG_B);
     ai.then(
-        new AiReply("end_turn", null, true, 10, 10, null, null, Duration.ofSeconds(1)),
+        new AiReply("end_turn", null, true, 10, 10, null, null, Duration.ofSeconds(1), null),
         reply("end_turn", answer("ok", "A", "B", "제안")));
     work.run(broken, 1);
     assertThat(row(broken)).containsEntry("state", "done");
@@ -406,6 +406,34 @@ class AnswerWorkTest {
   }
 
   @Test
+  @DisplayName("칸 앞뒤의 공백과 줄바꿈만 지우고 저장한다 (설계서 5.3)")
+  void stripsEnds() {
+    String id = generating(1, LONG_A, LONG_B);
+    ai.then(reply("end_turn", answer("ok", " A의 마음\n", "B의\n마음 ", "\n제안\n\n")));
+
+    work.run(id, 1);
+
+    assertThat(row(id))
+        .containsEntry("a_feeling", "A의 마음")
+        .containsEntry("b_feeling", "B의\n마음")
+        .containsEntry("suggestion", "제안");
+  }
+
+  @Test
+  @DisplayName("널 문자가 섞인 답은 저장하지 않고 형식 실패로 다시 만든다 (T-35)")
+  void controlCharRegenerates() {
+    String id = generating(1, LONG_A, LONG_B);
+    ai.then(
+        reply("end_turn", answer("ok", "A의 마음\u0000", "B", "제안")),
+        reply("end_turn", answer("ok", "A의 마음", "B", "제안")));
+
+    work.run(id, 1);
+
+    assertThat(row(id)).containsEntry("state", "done").containsEntry("a_feeling", "A의 마음");
+    assertThat(outcomes(id)).containsExactly("format_error", "ok");
+  }
+
+  @Test
   @DisplayName("시작한 지 5분 넘게 generating이면 error(temporary)로 바꾸고, 5분 안이면 두다 (R-12)")
   void recoversStuck() {
     String stuck = generating(1, LONG_A, LONG_B, NOW.minus(Duration.ofMinutes(6)), OPEN_UNTIL);
@@ -493,6 +521,6 @@ class AnswerWorkTest {
   }
 
   private static AiReply reply(String stopReason, Answer answer) {
-    return new AiReply(stopReason, answer, false, 100, 50, null, null, Duration.ofSeconds(1));
+    return new AiReply(stopReason, answer, false, 100, 50, null, null, Duration.ofSeconds(1), null);
   }
 }

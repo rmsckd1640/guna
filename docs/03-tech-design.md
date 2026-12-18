@@ -190,7 +190,7 @@ erDiagram
 | cache_read_tokens, cache_write_tokens | 정수, 비어 있을 수 있음 | 위와 같습니다. |
 | latency_ms | 정수 | 걸린 시간 |
 | stop_reason | text, 비어 있을 수 있음 | 종료 사유. 응답을 받지 못했으면 비어 있음 |
-| outcome | text | `ok`, `insufficient`, `refusal`, `format_error`, `error`. `format_error`는 5.3의 형식 실패(칸 안의 괄호·태그, 깨진 JSON, 정해진 값이 아닌 `status`)이고, `error`는 그 밖의 실패(응답을 받지 못함, 길이 초과 등)입니다. `format_error`는 V2에서 더했습니다. |
+| outcome | text | `ok`, `insufficient`, `refusal`, `format_error`, `error`. `format_error`는 5.3의 형식 실패(깨진 JSON, 정해진 값이 아닌 `status`, 빈 칸, 칸 안의 제어 문자, 칸 안의 괄호·태그)이고, `error`는 그 밖의 실패(응답을 받지 못함, 길이 초과 등)입니다. `format_error`는 V2에서 더했습니다. |
 | created_at | 시각 | |
 
 - 실제로 Anthropic을 부른 경우에만 한 줄을 남깁니다. 하루 상한에 걸려 부르지 않은 경우, 짧은 글(R-67), 예시 결과 모드(9장)는 남기지 않습니다.
@@ -456,7 +456,8 @@ B의 이름: {B의 이름}
 | 그 밖의 종료 사유, 예상하지 못한 예외 | `error`, `temporary` | S-07 |
 
 - 응답을 읽기 전에 종료 사유를 먼저 확인합니다.
-- `a.feeling`, `b.feeling`, `suggestion`에 `{`, `}`, `<`, `>` 중 하나가 있으면 형식 변환 실패로 봅니다 (5.2의 측정). 자르거나 고쳐서 쓰지 않습니다. 영어가 섞였는지는 보지 않습니다. 별칭이 영어일 수 있기 때문입니다.
+- `a.feeling`, `b.feeling`, `suggestion`에 `{`, `}`, `<`, `>` 중 하나가 있으면 형식 변환 실패로 봅니다 (5.2의 측정). 줄바꿈과 탭을 뺀 제어 문자(널 문자 등)가 있어도 형식 실패입니다. 널 문자는 Postgres text에 넣을 수 없어, 지시문 시험(T-35)에서 저장이 실패했습니다. 내용은 자르거나 고쳐서 쓰지 않습니다. 칸 앞뒤의 공백과 줄바꿈만 저장할 때 지웁니다. 영어가 섞였는지는 보지 않습니다. 별칭이 영어일 수 있기 때문입니다.
+- 형식 실패 로그에는 이유(`json`, `status`, `blank`, `control`, `bracket`)와 걸린 칸 이름만 남깁니다. AI가 쓴 원문은 사용자 글이 섞일 수 있어 남기지 않습니다(R-22). 원문은 지시문 시험에서 지어낸 사례로만 봅니다.
 - 형식 변환 실패면 1번 자동으로 다시 부르고(`guna.answer.regenerations`), 또 실패하면 `error`, `temporary`입니다. 거절, 길이 초과, 호출 실패는 다시 부르지 않습니다. 거절과 길이 초과는 다시 불러도 같을 가능성이 크고, 호출 실패는 SDK가 이미 다시 시도했기 때문입니다.
 - 다시 부르는 것은 생성을 시작한 때(`generating_since`)부터 2분 안일 때만입니다(`guna.answer.regenerate-within`). 한 번 부르는 데 최악 약 1분 30초(아래)가 걸리므로, 다시 불러도 멈춘 생성 복구의 5분 전에 끝납니다. 2분이 지났으면 다시 부르지 않고 `error`, `temporary`로 끝냅니다. 돈을 쓰고도 복구가 먼저 오류로 바꿔 답을 버리게 되는 것을 막기 위해서입니다.
 - 재시도는 SDK에 맡깁니다. 기본으로 2번 더 시도하고(모두 3번), 대상은 연결 오류, 시간 초과, 408, 409, 429, 5xx입니다. `retry-after` 헤더가 있으면 그만큼 기다립니다.
@@ -542,7 +543,7 @@ B의 이름: {B의 이름}
 |---|---|
 | 단위 | 입력 다듬기와 확인 (R-01~R-06), 결과 처리 표 (5.3) |
 | 통합 (실제 Postgres, 가짜 AI) | 응답에 4.3의 헤더가 붙는다 (prod 전용인 HSTS와, T-58 전의 CSP 전체는 빼고). 전체 흐름, 동시에 B가 두 번 보내도 생성은 한 번 (R-10), 어떤 응답에도 글이 없음 (R-20), 기한이 지난 세션은 `404` (R-44, R-48), `view_until`이 지나고 `expires_at` 전인 세션은 API에서 `404`지만 DB에는 남아 있다. 다시 시도와 응답도 `404`다. 서버 틀이 만든 것을 포함해 모든 오류 응답이 `detail`이 한국어 문장인 `ProblemDetail`이다. 삭제 작업, 상한에 닿았을 때의 동작 (R-52) |
-| 지시문 시험 | `PromptSuiteTest`가 가상 사례(`src/test/resources/prompt-suite/cases.json`)를 앱과 같은 경로(`AnswerWork`, 다시 만들기, `llm_calls`)로 실제로 돌려 `build/prompt-suite.md`에 답, 결과 종류, `format_error` 수, 걸린 시간, 토큰 수를 씁니다. 한 사람의 글이 공백을 빼고 15자 넘게 그대로 나오면 표시하고, R-60~R-66과 P-2는 사람이 읽고 판단합니다. 지시문이나 모델을 바꿀 때마다 돌립니다. 실제 호출이라 비용이 들어 `GUNA_REAL_CALL=1`과 키가 있을 때만 돌고, CI에서는 돌리지 않습니다. |
+| 지시문 시험 | `PromptSuiteTest`가 가상 사례(`src/test/resources/prompt-suite/cases.json`)를 앱과 같은 경로(`AnswerWork`, 다시 만들기, `llm_calls`)로 실제로 돌려 `build/prompt-suite.md`에 답, 결과 종류, `format_error` 수, 걸린 시간, 토큰 수를 씁니다. 형식 실패한 호출은 이유와 AI가 쓴 원문을 함께 씁니다. 한 사람의 글이 공백을 빼고 15자 넘게 그대로 나오면 표시하고, R-60~R-66과 P-2는 사람이 읽고 판단합니다. 지시문이나 모델을 바꿀 때마다 돌립니다. 실제 호출이라 비용이 들어 `GUNA_REAL_CALL=1`과 키가 있을 때만 돌고, CI에서는 돌리지 않습니다. |
 
 ## 11. 배포
 

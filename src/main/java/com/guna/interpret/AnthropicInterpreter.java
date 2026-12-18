@@ -12,6 +12,7 @@ import com.anthropic.models.messages.StopReason;
 import com.anthropic.models.messages.StructuredMessage;
 import com.anthropic.models.messages.StructuredMessageCreateParams;
 import com.anthropic.models.messages.StructuredOutputConfig;
+import com.anthropic.models.messages.TextBlock;
 import com.anthropic.models.messages.TextBlockParam;
 import com.guna.interpret.AiCallFailed.Kind;
 import java.io.IOException;
@@ -97,6 +98,12 @@ public class AnthropicInterpreter implements Interpreter, AutoCloseable {
       }
     }
     var usage = message.usage();
+    String raw =
+        message.rawMessage().content().stream()
+            .flatMap(block -> block.text().stream())
+            .map(TextBlock::text)
+            .findFirst()
+            .orElse(null);
     return new AiReply(
         stopReason,
         answer,
@@ -105,7 +112,8 @@ public class AnthropicInterpreter implements Interpreter, AutoCloseable {
         usage.outputTokens(),
         usage.cacheReadInputTokens().orElse(null),
         usage.cacheCreationInputTokens().orElse(null),
-        took);
+        took,
+        raw);
   }
 
   /**

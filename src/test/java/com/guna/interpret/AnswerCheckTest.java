@@ -39,6 +39,21 @@ class AnswerCheckTest {
   }
 
   @Test
+  @DisplayName("형식이 맞지 않는 이유와 걸린 칸을 알려 준다. 줄바꿈은 괜찮고 널 문자 같은 제어 문자는 실패다")
+  void problem() {
+    assertThat(AnswerCheck.problem(ok("A", "B", "제안"))).isNull();
+    assertThat(AnswerCheck.problem(ok("첫 줄\n둘째 줄", "B", "제안"))).isNull();
+    assertThat(AnswerCheck.problem(new Answer("maybe", "", null, null, null)))
+        .isEqualTo(new AnswerCheck.Problem("status", null));
+    assertThat(AnswerCheck.problem(ok("A", " ", "제안")))
+        .isEqualTo(new AnswerCheck.Problem("blank", "b_feeling"));
+    assertThat(AnswerCheck.problem(ok("A", "B", "제안\u0000")))
+        .isEqualTo(new AnswerCheck.Problem("control", "suggestion"));
+    assertThat(AnswerCheck.problem(ok("A</br>", "B", "제안")))
+        .isEqualTo(new AnswerCheck.Problem("bracket", "a_feeling"));
+  }
+
+  @Test
   @DisplayName("insufficient면 마음과 제안 칸은 보지 않는다")
   void insufficient() {
     assertThat(AnswerCheck.wellFormed(new Answer("Insufficient", "{", null, null, null))).isTrue();

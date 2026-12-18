@@ -16,12 +16,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -35,7 +41,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @EnabledIfEnvironmentVariable(named = "GUNA_REAL_CALL", matches = "1")
 @EnabledIfEnvironmentVariable(named = "ANTHROPIC_API_KEY", matches = ".+")
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, PromptSuiteTest.Recording.class})
 @SpringBootTest(properties = "guna.answer.recover-every=1d")
 class PromptSuiteTest {
 
@@ -44,6 +50,47 @@ class PromptSuiteTest {
 
   record Case(String id, String relation, String aName, String aText, String bName, String bText) {}
 
+  /** 부를 때마다 결과를 모아 둔다. 형식 실패의 원문을 보기 위해서다. 지어낸 사례라 원문을 파일에 써도 된다. */
+  static class RecordingInterpreter implements Interpreter {
+    final Interpreter real;
+    final List<AiReply> replies = new CopyOnWriteArrayList<>();
+
+    RecordingInterpreter(Interpreter real) {
+      this.real = real;
+    }
+
+    @Override
+    public AiReply interpret(Statements statements) {
+      AiReply reply = real.interpret(statements);
+      replies.add(reply);
+      return reply;
+    }
+
+    @Override
+    public String model() {
+      return real.model();
+    }
+
+    @Override
+    public String promptVersion() {
+      return real.promptVersion();
+    }
+
+    @Override
+    public boolean example() {
+      return real.example();
+    }
+  }
+
+  @TestConfiguration
+  static class Recording {
+    @Bean
+    @Primary
+    RecordingInterpreter recordingInterpreter(@Qualifier("interpreter") Interpreter real) {
+      return new RecordingInterpreter(real);
+    }
+  }
+
   // 테스트의 앱은 키 없이 뜨게 되어 있으므로(build.gradle.kts), 이 시험만 셸의 키를 넣는다.
   @DynamicPropertySource
   static void apiKey(DynamicPropertyRegistry registry) {
@@ -51,9 +98,12 @@ class PromptSuiteTest {
   }
 
   @Autowired AnswerWork work;
-  @Autowired Interpreter ai;
+  @Autowired RecordingInterpreter ai;
   @Autowired JdbcClient jdbc;
   @Autowired Clock clock;
+
+  @Value("${guna.ai.effort}")
+  String effort;
 
   @Test
   @DisplayName("지어낸 사례를 실제로 돌려 답과 호출 기록을 남긴다")
@@ -72,7 +122,18 @@ class PromptSuiteTest {
     long maxLatency = 0;
     for (Case c : cases) {
       String id = insert(c);
+      ai.replies.clear();
       work.run(id, 1);
+      List<String> failures = new ArrayList<>();
+      for (AiReply reply : ai.replies) {
+        AnswerCheck.Problem problem =
+            "end_turn".equals(reply.stopReason()) ? AnswerWork.formatProblem(reply) : null;
+        if (problem != null) {
+          failures.add(
+              "- 형식 실패 reason=%s field=%s, 원문:\n\n```\n%s\n```\n"
+                  .formatted(problem.reason(), problem.field(), reply.raw()));
+        }
+      }
       Map<String, Object> s =
           jdbc.sql(
                   "SELECT state, result_status, error_code, a_feeling, b_feeling, suggestion"
@@ -154,14 +215,15 @@ class PromptSuiteTest {
                   s.get("b_feeling"),
                   s.get("suggestion"),
                   log,
-                  marks.isEmpty() ? "" : "- 옮겨 적은 글 표시: " + String.join(" / ", marks) + "\n"));
+                  (marks.isEmpty() ? "" : "- 옮겨 적은 글 표시: " + String.join(" / ", marks) + "\n")
+                      + String.join("", failures)));
     }
 
     String report =
         """
         # 지시문 시험 결과
 
-        - 모델: %s, 지시문 버전: %s
+        - 모델: %s, effort: %s, 지시문 버전: %s
         - 사례 %d개, 호출 %d번, 형식 실패(`format_error`) %d번, 가장 오래 걸린 호출 %.1f초
         - 상대 글을 공백 빼고 %d자 넘게 그대로 옮긴 표시가 있는 사례: %d개 (판단은 사람이 한다, P-2)
 
@@ -173,6 +235,7 @@ class PromptSuiteTest {
         """
             .formatted(
                 ai.model(),
+                effort,
                 ai.promptVersion(),
                 cases.size(),
                 calls,

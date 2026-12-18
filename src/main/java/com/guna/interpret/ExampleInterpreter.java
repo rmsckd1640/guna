@@ -32,7 +32,7 @@ class ExampleInterpreter implements Interpreter {
             new Answer.Side("(예시 결과) " + a + subject(a) + " 왜 그런 마음이었을지 여기에 한 문장으로 나와요."),
             new Answer.Side(b + subject(b) + " 왜 그런 마음이었을지 여기에 한 문장으로 나와요."),
             a + with(a) + " " + b + " 두 사람 모두에게 이렇게 해 보면 좋겠다는 제안이 여기에 한 문장으로 나와요.");
-    return new AiReply("end_turn", answer, false, 0, 0, null, null, delay);
+    return new AiReply("end_turn", answer, false, 0, 0, null, null, delay, null);
   }
 
   @Override

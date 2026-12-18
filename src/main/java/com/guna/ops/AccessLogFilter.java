@@ -65,12 +65,6 @@ public class AccessLogFilter extends OncePerRequestFilter {
     try {
       chain.doFilter(request, response);
       status = response.getStatus();
-      if (status < 400 && "GET".equals(request.getMethod())) {
-        // 화면은 DB가 필요 없으므로 먼저 내보내, DB가 늦어도 늦게 뜨지 않게 한다. 화면 파일은 길이가 정해져 있다.
-        // API(JSON)는 길이가 정해지기 전이라 내보내면 길이 없이 나뉘어 가고 끝은 결국 기록 뒤에 간다. 그래서 내보내지 않는다.
-        // 오류 응답은 오류 화면이 뒤이어 쓸 수 있어 내보내지 않는다.
-        response.flushBuffer();
-      }
     } finally {
       add(request, path, status);
     }

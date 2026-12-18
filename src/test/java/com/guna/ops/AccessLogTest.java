@@ -12,7 +12,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.sql.Timestamp;
-import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -53,7 +52,7 @@ class AccessLogTest {
     post("/api/sessions/" + id + "/retry", "{}");
     post("/api/sessions/" + id + "/feedback", "{\"who\":\"a\",\"answer\":\"yes\"}");
 
-    List<Map<String, Object>> rows = rows(4);
+    List<Map<String, Object>> rows = rows();
     assertThat(rows)
         .extracting(r -> r.get("method") + " " + r.get("path") + " " + r.get("status"))
         .containsExactly(
@@ -80,7 +79,7 @@ class AccessLogTest {
     get("/api/health");
     get("/robots.txt");
 
-    assertThat(rows(3))
+    assertThat(rows())
         .extracting(r -> r.get("method") + " " + r.get("path") + " " + r.get("status"))
         .containsExactly("GET / 200", "GET /privacy 200", "GET /s/{id} 200");
     assertThat(rows().toString()).doesNotContain("abcdefgh12345678");
@@ -92,7 +91,7 @@ class AccessLogTest {
     String big = "{\"name\":\"민수\",\"text\":\"" + "가".repeat(40_000) + "\"}";
     assertThat(post("/api/sessions", big).statusCode()).isEqualTo(413);
 
-    assertThat(rows(1))
+    assertThat(rows())
         .extracting(r -> r.get("path") + " " + r.get("status"))
         .containsExactly("/api/sessions 413");
   }
@@ -105,24 +104,9 @@ class AccessLogTest {
     assertThat(post("/api/session%73", body).statusCode()).isEqualTo(201);
     get("/s/abcdefgh12345678;x=1");
 
-    assertThat(rows(3))
+    assertThat(rows())
         .extracting(r -> r.get("method") + " " + r.get("path") + " " + r.get("status"))
         .containsExactly("POST /api/sessions 201", "POST /api/sessions 201", "GET /s/{id} 200");
-  }
-
-  @Test
-  @DisplayName("화면은 길이를 정해 먼저 내보내고, API 응답은 나뉘어 가지 않는다")
-  void flushOnlyScreens() throws Exception {
-    HttpResponse<Void> screen =
-        http.send(
-            HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/s/abcdefgh12345678"))
-                .build(),
-            HttpResponse.BodyHandlers.discarding());
-    HttpResponse<String> api = post("/api/sessions", "{\"name\":\"민수\",\"text\":\"A가 쓴 글입니다\"}");
-
-    assertThat(screen.headers().firstValue("content-length")).isPresent();
-    assertThat(api.headers().firstValue("transfer-encoding")).isEmpty();
-    assertThat(api.headers().firstValue("content-length")).isPresent();
   }
 
   @Test
@@ -135,17 +119,6 @@ class AccessLogTest {
     assertThat(AccessLogFilter.saved("POST", "/api/sessions/abc/other")).isNull();
     assertThat(AccessLogFilter.saved("GET", "/other-screen")).isNull();
     assertThat(AccessLogFilter.saved("POST", "/")).isNull();
-  }
-
-  /** 기록이 {@code expected}줄이 될 때까지 잠깐 기다린다. 화면은 응답을 먼저 내보낸 뒤 기록하므로, 응답을 받은 때 아직 기록 전일 수 있다. */
-  private List<Map<String, Object>> rows(int expected) throws InterruptedException {
-    long until = System.nanoTime() + Duration.ofSeconds(5).toNanos();
-    List<Map<String, Object>> rows = rows();
-    while (rows.size() < expected && System.nanoTime() < until) {
-      Thread.sleep(20);
-      rows = rows();
-    }
-    return rows;
   }
 
   private List<Map<String, Object>> rows() {

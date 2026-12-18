@@ -112,13 +112,12 @@ class AccessLogTest {
   @Test
   @DisplayName("남길 요청과 저장할 주소를 고른다")
   void saved() {
-    assertThat(AccessLogFilter.saved("GET", "/s/abc/")).isEqualTo("/s/{id}");
-    assertThat(AccessLogFilter.saved("POST", "/api/sessions/abc/b"))
-        .isEqualTo("/api/sessions/{id}/b");
-    assertThat(AccessLogFilter.saved("GET", "/api/sessions/abc")).isNull();
-    assertThat(AccessLogFilter.saved("POST", "/api/sessions/abc/other")).isNull();
-    assertThat(AccessLogFilter.saved("GET", "/other-screen")).isNull();
-    assertThat(AccessLogFilter.saved("POST", "/")).isNull();
+    assertThat(Routes.saved("GET", "/s/abc/")).isEqualTo("/s/{id}");
+    assertThat(Routes.saved("POST", "/api/sessions/abc/b")).isEqualTo("/api/sessions/{id}/b");
+    assertThat(Routes.saved("GET", "/api/sessions/abc")).isNull();
+    assertThat(Routes.saved("POST", "/api/sessions/abc/other")).isNull();
+    assertThat(Routes.saved("GET", "/other-screen")).isNull();
+    assertThat(Routes.saved("POST", "/")).isNull();
   }
 
   private List<Map<String, Object>> rows() {

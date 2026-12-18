@@ -50,6 +50,8 @@ tasks.withType<Test> {
 	systemProperty("spring.profiles.active", "local")
 	// 테스트의 앱은 셸에 키가 있어도 진짜 AI를 만들지 않는다.
 	systemProperty("guna.ai.api-key", "")
+	// 테스트는 모두 같은 IP에서 보내므로 요청 횟수 제한을 크게 푼다. 제한 테스트는 따로 낮춘다.
+	systemProperty("guna.rate-limit.requests", "100000")
 }
 
 spotless {

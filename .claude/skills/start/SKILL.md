@@ -23,22 +23,24 @@ argument-hint: "[T-번호]"
 `docs/01-prd.md` 11장(D 목록)에서 이 작업의 "관련" 칸에 적힌 D-번호와 작업에 걸리는 미정 항목을 본다. 미정이면 고치기 전에 묻는다.
 
 ## 4. 이슈와 브랜치
-1. 이슈: 같은 T-번호의 열린 이슈가 있으면 건너뛴다. 본문은 따옴표 친 heredoc으로 넘겨 백틱과 `$`가 셸에서 풀리지 않게 한다.
+이슈: 같은 T-번호의 열린 이슈가 있으면 새로 만들지 않는다. 그 이슈에 담당자가 있으면 멈추고 묻고, 없으면 `gh issue edit 이슈번호 --add-assignee @me`로 담당자를 정한다. 이슈가 없으면 아래처럼 만든다. 본문은 따옴표 친 heredoc으로 넘겨 백틱과 `$`가 셸에서 풀리지 않게 한다.
 
-   ```
-   gh issue create --title "[종류] T-번호 작업 이름" --label 종류 --body-file - <<'EOF'
-   ### 작업
-   docs/04-tasks.md T-번호
+```
+gh issue create --title "[종류] T-번호 작업 이름" --label 종류 --assignee @me --body-file - <<'EOF'
+### 작업
+docs/04-tasks.md T-번호
 
-   ### 배경
-   왜 하는지 한두 문장
+### 배경
+왜 하는지 한두 문장
 
-   ### 할 일
-   - [ ] 할 일 하나
-   EOF
-   ```
-2. 브랜치: `git switch main && git pull --ff-only` 뒤 `git switch -c 종류/t번호-영어-설명`
-3. 새 T-번호면 이 브랜치에서 `docs/04-tasks.md`에 줄을 더한다.
+### 할 일
+- [ ] 할 일 하나
+EOF
+```
+
+브랜치: `git switch main && git pull --ff-only` 뒤 `git switch -c 종류/t번호-영어-설명`
+
+새 T-번호면 이 브랜치에서 `docs/04-tasks.md`에 줄을 더한다.
 
 ## 5. 시작 보고
 작업, 완료 조건, 이슈 번호, 브랜치, 할 일 순서를 짧게 알린다.

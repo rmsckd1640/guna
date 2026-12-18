@@ -109,10 +109,11 @@ class ScreenTest {
     assertThat(h.firstValue("Referrer-Policy")).hasValue("no-referrer");
   }
 
-  @Test
-  @DisplayName("없는 글꼴 파일은 캐시하지 않는 404 오류 응답을 준다")
-  void fontNotFound() throws Exception {
-    var res = get(FONT_DIR + "nothing.woff2");
+  @ParameterizedTest
+  @ValueSource(strings = {FONT_DIR + "nothing.woff2", "/fonts/abc"})
+  @DisplayName("없는 글꼴 주소는 점이 없어도 화면 대신 캐시하지 않는 404 오류 응답을 준다")
+  void fontNotFound(String path) throws Exception {
+    var res = get(path);
     assertThat(res.statusCode()).isEqualTo(404);
     assertThat(res.headers().firstValue("Content-Type")).hasValue("application/problem+json");
     assertCommonHeaders(res);

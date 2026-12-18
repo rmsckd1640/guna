@@ -517,7 +517,7 @@ class AnswerWorkTest {
   }
 
   private static Answer answer(String status, String a, String b, String suggestion) {
-    return new Answer(status, "", new Answer.Side(a), new Answer.Side(b), suggestion);
+    return new Answer(status, "", a, b, suggestion);
   }
 
   private static AiReply reply(String stopReason, Answer answer) {

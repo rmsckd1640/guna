@@ -49,11 +49,11 @@ public final class AnswerCheck {
     if (status.equals("insufficient")) {
       return null;
     }
-    Problem a = field("a_feeling", answer.a() == null ? null : answer.a().feeling());
+    Problem a = field("a_feeling", answer.aFeeling());
     if (a != null) {
       return a;
     }
-    Problem b = field("b_feeling", answer.b() == null ? null : answer.b().feeling());
+    Problem b = field("b_feeling", answer.bFeeling());
     return b != null ? b : field("suggestion", answer.suggestion());
   }
 

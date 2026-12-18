@@ -24,8 +24,8 @@ class AnthropicInterpreterTest {
 
   private static final Statements STATEMENTS = new Statements("민지", "A가 쓴 글", "준호", "B가 쓴 글");
   private static final String ANSWER_JSON =
-      "{\"status\":\"ok\",\"message\":\"\",\"a\":{\"feeling\":\"A의 마음\"},"
-          + "\"b\":{\"feeling\":\"B의 마음\"},\"suggestion\":\"제안\"}";
+      "{\"status\":\"ok\",\"message\":\"\",\"a_feeling\":\"A의 마음\","
+          + "\"b_feeling\":\"B의 마음\",\"suggestion\":\"제안\"}";
 
   private final JsonMapper json = new JsonMapper();
   private final ConcurrentLinkedQueue<Captured> requests = new ConcurrentLinkedQueue<>();
@@ -96,14 +96,13 @@ class AnthropicInterpreterTest {
         .isEqualTo("json_schema");
     assertThat(
             body.get("output_config").get("format").get("schema").get("properties").propertyNames())
-        .containsExactlyInAnyOrder("status", "message", "a", "b", "suggestion");
+        .containsExactlyInAnyOrder("status", "message", "a_feeling", "b_feeling", "suggestion");
     // 설계서 5.2: 다섯 칸 모두 필수.
     JsonNode schema = body.get("output_config").get("format").get("schema");
     assertThat(schema.get("required").valueStream().map(JsonNode::asString))
-        .containsExactlyInAnyOrder("status", "message", "a", "b", "suggestion");
-    assertThat(schema.get("properties").get("a").get("$ref").asString()).isEqualTo("#/$defs/Side");
-    assertThat(schema.get("$defs").get("Side").get("required").get(0).asString())
-        .isEqualTo("feeling");
+        .containsExactlyInAnyOrder("status", "message", "a_feeling", "b_feeling", "suggestion");
+    assertThat(schema.get("properties").get("b_feeling").get("type").asString())
+        .isEqualTo("string");
     assertThat(body.get("messages").get(0).get("role").asString()).isEqualTo("user");
     assertThat(body.has("thinking")).isFalse();
   }
@@ -134,8 +133,8 @@ class AnthropicInterpreterTest {
 
     assertThat(reply.stopReason()).isEqualTo("end_turn");
     assertThat(reply.answer().status()).isEqualTo("ok");
-    assertThat(reply.answer().a().feeling()).isEqualTo("A의 마음");
-    assertThat(reply.answer().b().feeling()).isEqualTo("B의 마음");
+    assertThat(reply.answer().aFeeling()).isEqualTo("A의 마음");
+    assertThat(reply.answer().bFeeling()).isEqualTo("B의 마음");
     assertThat(reply.answer().suggestion()).isEqualTo("제안");
     assertThat(reply.inputTokens()).isEqualTo(1200);
     assertThat(reply.outputTokens()).isEqualTo(300);

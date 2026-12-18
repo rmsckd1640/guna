@@ -31,8 +31,7 @@ class AnswerCheckTest {
   @DisplayName("칸이 없거나 status가 정해진 값이 아니면 형식 실패다")
   void missing() {
     assertThat(AnswerCheck.wellFormed(null)).isFalse();
-    assertThat(AnswerCheck.wellFormed(new Answer("ok", "", null, new Answer.Side("B"), "제안")))
-        .isFalse();
+    assertThat(AnswerCheck.wellFormed(new Answer("ok", "", null, "B", "제안"))).isFalse();
     assertThat(AnswerCheck.wellFormed(ok(null, "B", "제안"))).isFalse();
     assertThat(AnswerCheck.wellFormed(new Answer("maybe", "", null, null, null))).isFalse();
     assertThat(AnswerCheck.wellFormed(new Answer(null, "", null, null, null))).isFalse();
@@ -84,6 +83,6 @@ class AnswerCheckTest {
   }
 
   private static Answer ok(String a, String b, String suggestion) {
-    return new Answer("ok", "", new Answer.Side(a), new Answer.Side(b), suggestion);
+    return new Answer("ok", "", a, b, suggestion);
   }
 }

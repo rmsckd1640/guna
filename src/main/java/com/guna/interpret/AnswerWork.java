@@ -155,8 +155,8 @@ class AnswerWork {
     return new Answer(
         answer.status(),
         answer.message(),
-        answer.a() == null ? null : new Answer.Side(strip(answer.a().feeling())),
-        answer.b() == null ? null : new Answer.Side(strip(answer.b().feeling())),
+        strip(answer.aFeeling()),
+        strip(answer.bFeeling()),
         strip(answer.suggestion()));
   }
 

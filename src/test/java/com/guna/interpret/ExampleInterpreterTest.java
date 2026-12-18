@@ -19,8 +19,8 @@ class ExampleInterpreterTest {
     assertThat(reply.stopReason()).isEqualTo("end_turn");
     assertThat(reply.formatFailed()).isFalse();
     assertThat(AnswerCheck.wellFormed(reply.answer())).isTrue();
-    assertThat(reply.answer().a().feeling()).isEqualTo("(예시 결과) 민준이 왜 그런 마음이었을지 여기에 한 문장으로 나와요.");
-    assertThat(reply.answer().b().feeling()).isEqualTo("지수가 왜 그런 마음이었을지 여기에 한 문장으로 나와요.");
+    assertThat(reply.answer().aFeeling()).isEqualTo("(예시 결과) 민준이 왜 그런 마음이었을지 여기에 한 문장으로 나와요.");
+    assertThat(reply.answer().bFeeling()).isEqualTo("지수가 왜 그런 마음이었을지 여기에 한 문장으로 나와요.");
     assertThat(reply.answer().suggestion())
         .isEqualTo("민준과 지수 두 사람 모두에게 이렇게 해 보면 좋겠다는 제안이 여기에 한 문장으로 나와요.");
   }

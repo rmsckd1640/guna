@@ -11,7 +11,7 @@ argument-hint: "[T-번호]"
 먼저 `docs/05-conventions.md` 9장을 읽는다. 규칙은 거기에만 있고, 여기에는 순서와 명령만 있다.
 
 ## 1. 상태 읽기
-`docs/STATE.md`, `git log --oneline -10`, `git status`, 열린 이슈와 PR(`gh issue list`, `gh pr list`)을 본다. 다른 작업 브랜치에 있거나 커밋하지 않은 파일이 있으면 멈추고 묻는다.
+`git log --oneline -10`, `git status`, 열린 이슈와 PR(`gh issue list`, `gh pr list`)을 본다. 다른 작업 브랜치에 있거나 커밋하지 않은 파일이 있으면 멈추고 묻는다.
 
 ## 2. 할 일 정하기
 - T-번호를 받았으면 `docs/04-tasks.md`에서 그 줄을 찾는다.

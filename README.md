@@ -38,7 +38,7 @@ guna/
 │       ├── static/             화면 (index.html, privacy.html)과 글꼴(fonts/)
 │       └── prompts/            AI 지시문
 ├── src/test/                   테스트
-├── docs/                       기획 문서, 개발 규칙, 진행 상태
+├── docs/                       기획 문서, 작업 목록, 개발 규칙
 ├── .github/                    CI, 이슈·PR 양식
 ├── .claude/                    AI 코딩 도구의 권한 설정, 훅, 스킬
 ├── .githooks/                  git 훅 (pre-push)
@@ -55,7 +55,6 @@ guna/
 | [기술 설계서](docs/03-tech-design.md) | 구조, 테이블, API, 답 만들기, 삭제, 배포 |
 | [작업 목록](docs/04-tasks.md) | 단계별 작업과 완료 조건 |
 | [개발 규칙](docs/05-conventions.md) | 버전, 구조, 코드 스타일, API·DB·테스트 규칙, 작업 흐름 (초안) |
-| [현재 상태](docs/STATE.md) | 미결 사항과 알려진 제약 |
 
 ## 작업 방식
 

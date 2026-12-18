@@ -155,7 +155,7 @@ com.guna
 
 CI(`.github/workflows/ci.yml`)는 PR과 `main`에서 자바 25로 `./gradlew check`를 돌립니다. Gradle 캐시는 `main`에서만 저장되고 PR은 그것을 읽으므로, `main` 실행을 빼지 않고 중간에 취소하지도 않습니다. 실패하면 `build/reports/`를 결과물로 올립니다. Gradle 배포판은 `gradle-wrapper.properties`의 체크섬으로 확인하므로, Gradle을 올릴 때는 `./gradlew wrapper --gradle-version <버전> --gradle-distribution-sha256-sum <값>`으로 체크섬도 같이 바꿉니다. CD는 서버를 정한 뒤(D-2) 배포 작업에서 붙입니다. 그때부터 `main`에 합치는 것이 곧 배포입니다.
 
-세션은 `docs/STATE.md`로 잇습니다. 지금 되는 것, 진행 중인 것, 다음 할 것, 아직 확인 안 한 것을 적고, 세션이 끝날 때 덮어씁니다. 한 일의 기록은 커밋 메시지와 PR 본문으로 남깁니다.
+세션은 `docs/STATE.md`로 잇습니다. 구현 완료, 진행 중인 작업, 다음 작업, 미결 사항을 적고, 세션이 끝날 때 덮어씁니다. 한 일의 기록은 커밋 메시지와 PR 본문으로 남깁니다.
 
 ## 10. 로컬 실행
 
@@ -165,7 +165,7 @@ CI(`.github/workflows/ci.yml`)는 PR과 `main`에서 자바 25로 `./gradlew che
 - 환경 변수는 `application.yml`에서 `${...}`로 이어 줍니다. 필요한 이름은 `.env.example`에 적습니다.
 - `/api/health`는 액추에이터가 아니라 `ops`의 컨트롤러로 만듭니다. DB에 `SELECT 1`이 되면 `200 { "ok": true }`, 안 되면 `503` 오류 응답입니다. Anthropic은 부르지 않습니다.
 
-## 11. AI와 일할 때
+## 11. AI 협업 규칙
 
 - 한 번에 작업 하나만 맡깁니다.
 - 새 의존성 추가와 `build.gradle.kts` 수정은 먼저 묻게 합니다.
@@ -178,6 +178,6 @@ CI(`.github/workflows/ci.yml`)는 PR과 `main`에서 자바 25로 `./gradlew che
 - 사용자 글을 AI 코딩 도구 대화에 붙여 넣지 않습니다.
 - AI가 같은 실수를 두 번 하면 `CLAUDE.md`의 "함정"에 한 줄 더합니다.
 
-## 12. 하면서 정할 것
+## 12. 미정 규칙
 
 - 패키지 안이 커졌을 때 하위 패키지로 나눌 기준

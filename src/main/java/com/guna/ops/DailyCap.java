@@ -16,8 +16,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class DailyCap {
 
-  /** 하루를 나누는 시간대 (R-51). */
-  private static final ZoneId KOREA = ZoneId.of("Asia/Seoul");
+  /** 하루를 나누는 시간대 (R-51). 하루 집계도 같은 기준을 쓴다. */
+  static final ZoneId KOREA = ZoneId.of("Asia/Seoul");
 
   private final JdbcClient jdbc;
   private final GenerationLimits limits;

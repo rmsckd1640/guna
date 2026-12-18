@@ -9,7 +9,7 @@
 - 멈춘 생성 복구 (T-34). 1분마다 5분 넘은 `generating`을 `error`(`temporary`)로 바꾼다 (`StuckRecovery`, 첫 예약 작업). 앱이 꺼질 때 도는 답 만들기를 30초까지 기다리고, 그동안 DB 연결이 살아 있다. 가상 스레드는 앱 전체에 켰다.
 - 호출 기록 (T-33). 실제로 부를 때마다(다시 만들기 포함) `llm_calls`에 한 줄. 형식 실패는 `format_error`로 따로 남는다 (V2). 응답을 못 받은 호출은 토큰이 비어 있다. 예시 결과 모드와 짧은 글은 남기지 않는다.
 - 예시 결과 모드 (T-32). 어떤 AI를 쓸지는 `AiConfig` 한 곳에서 정한다. 키가 있으면 실제 호출, 키가 없고 local(prod 아님)이면 `ExampleInterpreter`가 1.8초 뒤 고정 문장을 준다. 그 밖에는 앱이 뜨지 않는다. 예시 결과 모드면 A-02 응답에 `"mock": true`가 붙는다. 테스트의 앱은 셸에 키가 있어도 키 없이 뜬다 (`build.gradle.kts`).
-- Anthropic 호출 `AnthropicInterpreter` (T-30). `bootRun`과 `test`는 `local`을 고른다. 실제 호출 시간 재기는 `GUNA_REAL_CALL=1`일 때만 도는 `RealCallTimingTest`로 한다.
+- Anthropic 호출 `AnthropicInterpreter` (T-30). `bootRun`과 `test`는 `local`을 고른다. 실제 호출은 `GUNA_REAL_CALL=1`일 때만 도는 지시문 시험 `PromptSuiteTest`로 한다 (T-35).
 - 응답 저장 `POST /api/sessions/{id}/feedback` (T-25). 같은 사람이 다시 보내면 고친다.
 - 다시 시도 `POST /api/sessions/{id}/retry` (T-24). `error`일 때만 되고 기한은 늘리지 않는다.
 - B의 글 받기 `POST /api/sessions/{id}/b` (T-23).
@@ -20,7 +20,7 @@
 - `main`은 ruleset으로 보호한다. PR로만(squash) 합치고, CI가 통과해야 합칠 수 있다.
 
 ## 진행 중
-- 없음
+- T-35 지시문 시험 묶음. 사례 22개와 `PromptSuiteTest`는 만들었다. 사용자가 키를 넣고 한 번 돌려 결과를 확인하면 끝난다.
 
 ## 다음
 1. T-35 지시문 시험 묶음. 가상 사례 20개 이상과 돌리는 스크립트, `format_error` 빈도 보기.
@@ -31,5 +31,5 @@
 - 꺼질 때 기다리는 30초는 가정이다. 호스팅의 강제 종료 시간을 D-2에서 확인한다.
 - 실제 호출은 지어낸 사례 3건만 해 봤다 (설계서 5.2의 측정). 칸 안에 괄호와 영어 문장이 섞인 것이 1건 있었고, 얼마나 자주 생기는지는 모른다 (T-35). 제한 시간 30초도 실제 긴 글로 다시 재 본다.
 - 키는 이 폴더의 `.env`에 사용자가 넣는다. 스프링은 이 파일을 저절로 읽지 않으므로, 실제로 부르려면 `set -a; source .env; set +a` 뒤에 실행한다. 자동으로 읽게 하지 않기로 했다 (설계서 9).
-- T-32 전 점검에서 나중으로 미룬 것: 시간 재기 테스트의 설정 읽기(T-35), 보관 기한 계산(T-40)은 각 작업 칸에 적었다. 작업 번호가 없는 것은 둘이다. 스프링 오류를 한국어로 바꿀 때 `Allow` 같은 응답 헤더가 빠진다(`ApiExceptionHandler`). 쓰지 않는 validation 의존성과 지난 주석(`AiReply`)이 남아 있다.
+- T-32 전 점검에서 나중으로 미룬 것: 보관 기한 계산(T-40)은 각 작업 칸에 적었다. 작업 번호가 없는 것은 둘이다. 스프링 오류를 한국어로 바꿀 때 `Allow` 같은 응답 헤더가 빠진다(`ApiExceptionHandler`). 쓰지 않는 validation 의존성과 지난 주석(`AiReply`)이 남아 있다.
 - 로컬 DB 버전을 바꾸면 컨테이너가 뜨지 않는다. 그때는 `docker compose down -v`로 지우고 다시 띄운다 (로컬 데이터가 모두 지워짐).

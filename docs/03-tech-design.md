@@ -420,7 +420,7 @@ B의 이름: {B의 이름}
   - `status` 값의 대소문자는 보장되지 않으므로 대소문자를 무시하고 비교합니다.
   - 형식 변환에 실패한 예외의 메시지에는 AI 답 원문이 들어갑니다. 로그와 오류 추적 도구로 보내지 않습니다 (8장).
 - 클라이언트는 `AnthropicOkHttpClient.fromEnv()`를 쓰지 않고 API 키를 직접 넣어 만듭니다. `fromEnv()`는 키가 없어도 다른 인증 정보를 찾아 실제로 호출할 수 있어서, "키가 없으면 예시 결과"(9장)가 깨지기 때문입니다. 클라이언트는 앱에 하나만 둡니다.
-- 그 밖의 값도 프로토타입 값을 그대로 옮깁니다. `max_tokens`는 `16000`, `effort`는 `medium`입니다. 지시문 시험(T-35)에서 형식 실패는 `effort`를 `high`로 올려도 7번에서 5번으로만 줄었고, AI 답의 칸을 `a_feeling`, `b_feeling`으로 펼치자 0번이 되었습니다. `effort`와 structured outputs는 둘 다 `output_config`에 들어가고, 자바에서는 `StructuredOutputConfig.builder().effort(...).format(결과 record.class)`로 함께 넣습니다. 공식 문서는 `max_tokens`가 클 때 스트리밍을 권하지만, 실제로 재 보니 4~8초에 끝나므로 스트리밍 없이 부릅니다 (아래 측정).
+- 그 밖의 값도 프로토타입 값을 그대로 옮깁니다. `max_tokens`는 `16000`, `effort`는 `medium`입니다. 지시문 시험(T-35)에서 형식 실패는 `effort`를 `high`로 올려도 7번(28번 호출)에서 5번으로만 줄었고, AI 답의 칸을 `a_feeling`, `b_feeling`으로 펼치자 0번(22번 호출)이 되었습니다. `effort`와 structured outputs는 둘 다 `output_config`에 들어가고, 자바에서는 `StructuredOutputConfig.builder().effort(...).format(결과 record.class)`로 함께 넣습니다. 공식 문서는 `max_tokens`가 클 때 스트리밍을 권하지만, 실제로 재 보니 4~8초에 끝나므로 스트리밍 없이 부릅니다 (아래 측정).
 - 측정 (T-30): 한 번 부르기는 4~8초였습니다. 긴 글 1건에서 칸 안에 `','b':null}</br> I need to correct this.` 같은 글자가 섞였습니다. structured outputs는 칸이 있는지만 보장하고 칸 안의 내용은 보장하지 않습니다. 처리는 5.3에 적습니다.
 
 ### 5.3 결과 처리

@@ -1,0 +1,70 @@
+#!/bin/sh
+# 작업을 시작하기 전에 확인하고 브랜치를 만든다 (개발 규칙 9장).
+# 쓰는 법: scripts/start-task.sh T-57 feat/t57-relation-select
+# 이슈를 만드는 일은 하지 않는다. 열린 이슈가 있으면 번호를, 없으면 "없음"을 알린다.
+set -eu
+
+TYPES='feat|fix|refactor|test|docs|build|ci|chore'
+TASKS=docs/04-tasks.md
+
+if [ $# -ne 2 ]; then
+  echo "쓰는 법: scripts/start-task.sh T-번호 종류/t번호-영어-설명" >&2
+  exit 2
+fi
+task=$1
+branch=$2
+
+if ! printf '%s' "$task" | grep -Eq '^T-[0-9]+$'; then
+  echo "T-번호 형식이 아닙니다: $task (예: T-57)" >&2
+  exit 1
+fi
+if ! printf '%s' "$branch" | grep -Eq "^($TYPES)/t[0-9]+-[a-z0-9]+(-[a-z0-9]+)*$"; then
+  echo "브랜치 이름이 '종류/t번호-영어-설명'이 아닙니다: $branch" >&2
+  exit 1
+fi
+bnum=$(printf '%s' "$branch" | sed -E 's|^[a-z]+/t0*([0-9]+)-.*|\1|')
+tnum=$(printf '%s' "$task" | sed -E 's|^T-0*([0-9]+)$|\1|')
+if [ "$bnum" != "$tnum" ]; then
+  echo "브랜치의 번호(t$bnum)가 작업 번호($task)와 다릅니다." >&2
+  exit 1
+fi
+
+if [ -n "$(git status --porcelain)" ]; then
+  echo "커밋하지 않은 변경이 있습니다. 먼저 정리하세요." >&2
+  exit 1
+fi
+
+git switch -q main
+git pull -q --ff-only
+
+line=$(grep -E "^\| $task \|" "$TASKS" || true)
+if [ -z "$line" ]; then
+  echo "$TASKS에 $task 줄이 없습니다. 새 작업이면 이 브랜치에서 줄을 더합니다 (9장 \"새 작업\")."
+elif printf '%s' "$line" | grep -Eq '✅ *\| *$'; then
+  echo "$task는 이미 끝난 작업입니다(✅). 새 일은 새 T-번호로 합니다." >&2
+  exit 1
+fi
+
+# 제목이 "[종류] T-번호 "로 시작하는 이슈만 센다.
+issues=$(gh issue list --state all --search "$task in:title" --json number,state,title \
+  --jq ".[] | select(.title | test(\"^\\\\[[a-z]+\\\\] $task( |$)\")) | \"\\(.number) \\(.state)\"")
+open=$(printf '%s\n' "$issues" | awk '$2=="OPEN"{print $1; exit}')
+closed=$(printf '%s\n' "$issues" | awk '$2=="CLOSED"{print $1; exit}')
+if [ -z "$open" ] && [ -n "$closed" ]; then
+  echo "$task의 이슈 #$closed는 닫혀 있습니다. 끝난 작업이니 새 일은 새 T-번호로 합니다." >&2
+  exit 1
+fi
+
+if git show-ref -q --verify "refs/heads/$branch"; then
+  git switch -q "$branch"
+  echo "브랜치 $branch가 이미 있어 그리로 옮겼습니다."
+else
+  git switch -q -c "$branch"
+  echo "브랜치 $branch를 main에서 만들었습니다."
+fi
+
+if [ -n "$open" ]; then
+  echo "이슈: #$open (열림)"
+else
+  echo "이슈: 없음. start 스킬 4단계대로 만듭니다."
+fi

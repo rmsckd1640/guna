@@ -43,7 +43,9 @@ else
 fi
 
 # 본문: Closes #이슈번호
-if printf '%s' "$PR_BODY" | grep -Eq '(^|[^A-Za-z])Closes #[0-9]+'; then
+# HTML 주석(양식의 안내문) 안의 글자는 세지 않는다. GitHub처럼 대소문자는 가리지 않는다.
+body=$(printf '%s' "$PR_BODY" | perl -0pe 's/<!--.*?-->//gs')
+if printf '%s' "$body" | grep -Eiq '(^|[^A-Za-z])closes #[0-9]+'; then
   echo "✓ 본문에 Closes #번호"
 else
   bad "본문에 'Closes #이슈번호'가 없습니다."

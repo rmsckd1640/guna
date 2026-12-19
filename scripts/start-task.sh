@@ -55,16 +55,23 @@ if [ -z "$open" ] && [ -n "$closed" ]; then
   exit 1
 fi
 
+# 원격에 같은 브랜치가 있는지 본다. 2는 "없음", 그 밖의 실패(네트워크, 인증)는 멈춘다.
+remote=0
+git ls-remote --exit-code -q --heads origin "$branch" >/dev/null || remote=$?
+
 if git show-ref -q --verify "refs/heads/$branch"; then
   git switch -q "$branch"
   echo "로컬 브랜치 $branch로 옮겼습니다."
-elif git ls-remote --exit-code -q --heads origin "$branch" >/dev/null; then
+elif [ "$remote" -eq 0 ]; then
   git fetch -q origin "$branch"
   git switch -q "$branch"
   echo "원격 브랜치 $branch를 이어받았습니다."
-else
+elif [ "$remote" -eq 2 ]; then
   git switch -q --no-track -c "$branch" origin/main
-  echo "브랜치 $branch를 origin/main에서 만들었습니다."
+  echo "브랜치 $branch를 origin/main에서 만들었습니다. 첫 푸시는 git push -u origin $branch 입니다."
+else
+  echo "원격 브랜치를 확인하지 못했습니다(git ls-remote 종료 코드 $remote). 네트워크와 로그인을 확인하세요." >&2
+  exit 1
 fi
 
 if [ -n "$open" ]; then

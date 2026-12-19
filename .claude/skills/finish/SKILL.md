@@ -16,7 +16,7 @@ description: 그랬구나 저장소에서 작업을 끝낼 때 쓴다. 끝났다
 - `docs/04-tasks.md`에서 이 작업의 "완료" 칸에 ✅를 붙인다.
 
 ## 3. 커밋, 푸시, PR
-- 작업 브랜치에 묻지 않고 커밋하고 푸시한다.
+- 작업 브랜치에 묻지 않고 커밋하고 푸시한다. 첫 푸시는 `git push -u origin HEAD`.
 - 이 브랜치의 PR이 이미 열려 있으면(`gh pr view`) 푸시만 하고 넘어간다. 없으면 `gh pr create`로 연다. 라벨은 종류 하나, 본문은 `.github/pull_request_template.md`를 채우고 `Closes #이슈번호`를 적는다.
 
 ## 4. AI 리뷰

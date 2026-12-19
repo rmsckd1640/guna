@@ -16,7 +16,8 @@ import org.springframework.web.servlet.resource.PathResourceResolver;
  *   <li>있는 파일(`robots.txt` 등)은 그대로 준다.
  *   <li>`/privacy`는 `privacy.html`을 준다.
  *   <li>`/api/` 아래 주소, `/fonts/` 아래 주소, 점이 들어간 파일 주소는 없으면 `404` 오류 응답이 된다.
- *   <li>그 밖의 화면 주소(`/`, `/s/{id}` 포함)는 `index.html`을 준다. 화면이 주소를 보고 갈 곳을 정한다.
+ *   <li>그 밖의 화면 주소(`/s/{id}` 포함)는 `index.html`을 준다. 화면이 주소를 보고 갈 곳을 정한다. `/`는 {@link
+ *       HomeController}가 준다.
  *   <li>`/fonts/` 아래 글꼴 파일은 1년 동안 캐시하게 한다 (설계서 4.3). 폴더 이름에 판 번호가 있어 글꼴을 바꾸면 주소도 바뀐다.
  * </ul>
  */

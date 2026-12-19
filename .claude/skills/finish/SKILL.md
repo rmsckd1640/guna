@@ -21,8 +21,8 @@ description: 그랬구나 저장소에서 작업을 끝낼 때 쓴다. 끝났다
 
 ## 4. AI 리뷰
 - Agent 도구로 새 에이전트를 띄워 리뷰한다. 직접 하지 않는다. 에이전트에게는 PR 번호와 규칙 문서(`CLAUDE.md`, `docs/05-conventions.md`)를 넘기고 `/code-review --comment --include-nits --include-pre-existing <PR 번호>`를 돌리게 한다.
-- 다시 리뷰면 중요 지적을 고친 커밋 하나를 넘긴다(9장 "AI 리뷰"대로 중요 지적은 따로 커밋한다). 에이전트는 먼저 `gh api --paginate repos/{owner}/{repo}/pulls/<PR 번호>/comments`(줄 댓글)와 `gh pr view <PR 번호> --comments`(PR 댓글)로 앞 댓글과 답글을 모두 읽고, `/code-review --include-nits <PR 번호>`를 돌린 뒤, 넘긴 커밋이 바꾼 문장(`git show <커밋>`)에 대한 지적만 남긴다. 다른 줄의 지적과 두기로 답한 지적은 버린다. 남은 지적만 PR 댓글로 달고, 없으면 "다시 리뷰함(<커밋>), 지적 없음"을 남긴다.
-- 결과가 오면 9장 "AI 리뷰"대로 처리한다. 사소함만 고쳤으면 2단계의 문서 맞추기 검색을 다시 돌린다.
+- 다시 리뷰면 중요 지적을 고친 커밋 하나만 리뷰하게 한다(9장 "AI 리뷰"대로 중요 지적은 따로 커밋한다). 에이전트는 먼저 `gh api --paginate repos/{owner}/{repo}/pulls/<PR 번호>/comments`(줄 댓글)와 `gh pr view <PR 번호> --comments`(PR 댓글)로 앞 댓글과 답글을 모두 읽는다. 그다음 `git worktree add --detach <임시 폴더> <커밋>^`로 커밋 바로 앞 상태를 만들고, 그 폴더에서 `git cherry-pick -n <커밋>`으로 그 커밋의 변경만 얹은 뒤, 대상 없이 `/code-review --include-nits --max-findings all`을 돌린다. 두기로 답한 지적은 빼고, 남은 지적을 `gh api`로 PR 줄 댓글로 단다. 없으면 "다시 리뷰함(<커밋>), 지적 없음"을 남긴다. 끝나면 임시 폴더를 `git worktree remove --force <임시 폴더>`로 지운다.
+- 결과가 오면 9장 "AI 리뷰"대로 처리한다. 지적을 고쳤으면 등급과 상관없이 2단계의 문서 맞추기 검색을 다시 돌린다.
 
 ## 5. 끝 보고
 PR 주소, 검사 결과, 리뷰 처리 결과를 짧게 알린다. 합치기는 사용자가 한다.

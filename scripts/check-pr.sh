@@ -3,6 +3,9 @@
 # 쓰는 법: PR_BRANCH=... PR_TITLE=... PR_BODY=... PR_AUTHOR=... scripts/check-pr.sh
 # CI(.github/workflows/pr-rules.yml)가 부르고, 손으로 돌려도 된다.
 set -u
+: "${PR_BRANCH:?PR_BRANCH(브랜치 이름)가 필요합니다}"
+: "${PR_TITLE:?PR_TITLE(PR 제목)이 필요합니다}"
+PR_BODY=${PR_BODY:-}
 
 TYPES='feat|fix|refactor|test|docs|build|ci|chore'
 TASKS=docs/04-tasks.md

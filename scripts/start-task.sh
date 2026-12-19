@@ -1,6 +1,7 @@
 #!/bin/sh
 # 작업을 시작하기 전에 확인하고 브랜치를 만든다 (개발 규칙 9장).
 # 쓰는 법: scripts/start-task.sh T-57 feat/t57-relation-select
+# 확인은 모두 origin/main에서 하고, 다 통과해야 브랜치를 옮긴다. 로컬 main으로 옮기지 않는다.
 # 이슈를 만드는 일은 하지 않는다. 열린 이슈가 있으면 번호를, 없으면 "없음"을 알린다.
 set -eu
 
@@ -11,33 +12,32 @@ if [ $# -ne 2 ]; then
   echo "쓰는 법: scripts/start-task.sh T-번호 종류/t번호-영어-설명" >&2
   exit 2
 fi
-task=$1
 branch=$2
 
-if ! printf '%s' "$task" | grep -Eq '^T-[0-9]+$'; then
-  echo "T-번호 형식이 아닙니다: $task (예: T-57)" >&2
+if ! printf '%s' "$1" | grep -Eq '^T-[0-9]+$'; then
+  echo "T-번호 형식이 아닙니다: $1 (예: T-57)" >&2
   exit 1
 fi
 if ! printf '%s' "$branch" | grep -Eq "^($TYPES)/t[0-9]+-[a-z0-9]+(-[a-z0-9]+)*$"; then
   echo "브랜치 이름이 '종류/t번호-영어-설명'이 아닙니다: $branch" >&2
   exit 1
 fi
+tnum=$(printf '%s' "$1" | sed -E 's|^T-0*([0-9]+)$|\1|')
 bnum=$(printf '%s' "$branch" | sed -E 's|^[a-z]+/t0*([0-9]+)-.*|\1|')
-tnum=$(printf '%s' "$task" | sed -E 's|^T-0*([0-9]+)$|\1|')
 if [ "$bnum" != "$tnum" ]; then
-  echo "브랜치의 번호(t$bnum)가 작업 번호($task)와 다릅니다." >&2
+  echo "브랜치의 번호(t$bnum)가 작업 번호($1)와 다릅니다." >&2
   exit 1
 fi
+task=$(printf 'T-%02d' "$tnum")
 
 if [ -n "$(git status --porcelain)" ]; then
   echo "커밋하지 않은 변경이 있습니다. 먼저 정리하세요." >&2
   exit 1
 fi
 
-git switch -q main
-git pull -q --ff-only
+git fetch -q origin main
 
-line=$(grep -E "^\| $task \|" "$TASKS" || true)
+line=$(git show "origin/main:$TASKS" | grep -E "^\| $task \|" || true)
 if [ -z "$line" ]; then
   echo "$TASKS에 $task 줄이 없습니다. 새 작업이면 이 브랜치에서 줄을 더합니다 (9장 \"새 작업\")."
 elif printf '%s' "$line" | grep -Eq '✅ *\| *$'; then
@@ -46,7 +46,7 @@ elif printf '%s' "$line" | grep -Eq '✅ *\| *$'; then
 fi
 
 # 제목이 "[종류] T-번호 "로 시작하는 이슈만 센다.
-issues=$(gh issue list --state all --search "$task in:title" --json number,state,title \
+issues=$(gh issue list --state all --search "\"$task\" in:title" --json number,state,title \
   --jq ".[] | select(.title | test(\"^\\\\[[a-z]+\\\\] $task( |$)\")) | \"\\(.number) \\(.state)\"")
 open=$(printf '%s\n' "$issues" | awk '$2=="OPEN"{print $1; exit}')
 closed=$(printf '%s\n' "$issues" | awk '$2=="CLOSED"{print $1; exit}')
@@ -57,10 +57,14 @@ fi
 
 if git show-ref -q --verify "refs/heads/$branch"; then
   git switch -q "$branch"
-  echo "브랜치 $branch가 이미 있어 그리로 옮겼습니다."
+  echo "로컬 브랜치 $branch로 옮겼습니다."
+elif git ls-remote --exit-code -q --heads origin "$branch" >/dev/null; then
+  git fetch -q origin "$branch"
+  git switch -q "$branch"
+  echo "원격 브랜치 $branch를 이어받았습니다."
 else
-  git switch -q -c "$branch"
-  echo "브랜치 $branch를 main에서 만들었습니다."
+  git switch -q --no-track -c "$branch" origin/main
+  echo "브랜치 $branch를 origin/main에서 만들었습니다."
 fi
 
 if [ -n "$open" ]; then

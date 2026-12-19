@@ -414,6 +414,7 @@ WHERE id = :id AND state = 'generating' AND generation = :generation AND view_un
 - `:generation`에는 A-03·A-04가 돌려받은 값을 넣습니다. 바뀐 줄이 0개면 결과를 버립니다. `error`로 바꿀 때도 `state = 'generating' AND generation = :generation` 조건을 씁니다. 기한(`view_until`)은 보지 않습니다. 링크는 어차피 닫혀 있고, 멈춘 생성 복구(5.4)도 기한을 보지 않으므로 상태를 정리해 두는 쪽에 맞춥니다.
 - `view_until > :now`는 이미 닫힌 링크가 늦게 온 답으로 다시 열리지 않게 합니다 (R-44, R-48). 기한 직전에 다시 시도하고 기한이 지난 뒤 답이 오면 그 답은 버립니다.
 - `:resultUntil`은 `:now + guna.session.result-view`(7일)입니다. 분석 기간(`guna.session.analysis`)과 따로 바꿀 수 있게 설정을 나눕니다. 답이 늦게 와도 결과를 7일 볼 수 있게 기한을 다시 잡습니다 (R-48). `error`로 바꿀 때는 기한을 바꾸지 않습니다.
+- 화면 문장에 3일(S-02 "3일 안에 B가 쓰지 않으면 지워져요.")과 7일(S-05 "이 링크는 7일 뒤 닫혀요.")이 글자로 적혀 있습니다. `guna.session.wait-for-b`나 `result-view`를 바꾸면 화면 문장도 같이 고칩니다.
 - 시각을 같은지 비교하지 않고 정수를 비교합니다. 자바와 Postgres의 시각 정밀도가 달라 생기는 문제를 피하기 위해서입니다.
 
 ### 5.2 호출 내용
@@ -503,7 +504,7 @@ B의 이름: {B의 이름}
 | 장치 | 내용 | 관련 |
 |---|---|---|
 | 요청 횟수 제한 | IP별로(IPv6는 앞 64비트가 같으면 같은 IP) A-01, A-03, A-04, A-05를 합쳐 1분에 10번까지. 넘으면 `429`와 `Retry-After`(초). 카운터는 서버 메모리에 둡니다. | R-50 |
-| 하루 생성 상한 | 환경 변수 `DAILY_GENERATION_CAP` (초안 200, 설정 `guna.generation.daily-cap`). 한국 시간 자정 이후의 `llm_calls` 줄 수로 셉니다. 자정 시각은 자바에서 `Clock`과 `Asia/Seoul`로 구해 넘깁니다. 실패한 호출도 포함됩니다. | R-51, R-52 |
+| 하루 생성 상한 | 환경 변수 `DAILY_GENERATION_CAP` (초안 200, 설정 `guna.generation.daily-cap`). 한국 시간 자정 이후의 `llm_calls` 줄 수로 셉니다. 자정 시각은 자바에서 `Clock`과 `Asia/Seoul`로 구해 넘깁니다. 실패한 호출도 포함됩니다. 상한에 닿아 거절하면 답 만들기와 세션 만들기 모두 경고 로그를 남깁니다. 알림 도구(D-17)가 생기기 전까지 운영자가 볼 수 있는 신호는 이것뿐입니다. | R-51, R-52 |
 | 본문 크기 제한 | 요청 본문 64KB까지 | |
 | Anthropic 월 한도 | 콘솔에서 월 지출 한도를 설정합니다 (운영자). | |
 

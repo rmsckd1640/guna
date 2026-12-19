@@ -21,7 +21,7 @@ description: 그랬구나 저장소에서 작업을 끝낼 때 쓴다. 끝났다
 
 ## 4. AI 리뷰
 - Agent 도구로 새 에이전트를 띄워 리뷰한다. 직접 하지 않는다. 에이전트에게는 PR 번호와 규칙 문서(`CLAUDE.md`, `docs/05-conventions.md`)를 넘기고 `/code-review --comment --include-nits --include-pre-existing <PR 번호>`를 돌리게 한다.
-- 다시 리뷰면 그 차례에 반영한 커밋들도 넘긴다. 에이전트는 먼저 `gh api --paginate repos/rmsckd1640/guna/pulls/<PR 번호>/comments`(줄 댓글)와 `gh pr view <PR 번호> --comments`(PR 댓글)로 앞 댓글과 답글을 모두 읽고, `/code-review --include-nits <PR 번호>`를 돌린 뒤, 넘긴 커밋이 바꾼 줄(`git show <커밋>`)에 대한 지적만 남기고 나머지는 버린다. 두기로 답한 지적도 버린다. 남은 지적만 PR 댓글로 단다.
+- 다시 리뷰면 중요 지적을 고친 커밋 하나를 넘긴다(9장 "AI 리뷰"대로 중요 지적은 따로 커밋한다). 에이전트는 먼저 `gh api --paginate repos/{owner}/{repo}/pulls/<PR 번호>/comments`(줄 댓글)와 `gh pr view <PR 번호> --comments`(PR 댓글)로 앞 댓글과 답글을 모두 읽고, `/code-review --include-nits <PR 번호>`를 돌린 뒤, 넘긴 커밋이 바꾼 문장(`git show <커밋>`)에 대한 지적만 남긴다. 다른 줄의 지적과 두기로 답한 지적은 버린다. 남은 지적만 PR 댓글로 달고, 없으면 "다시 리뷰함(<커밋>), 지적 없음"을 남긴다.
 - 결과가 오면 9장 "AI 리뷰"대로 처리한다. 사소함만 고쳤으면 2단계의 문서 맞추기 검색을 다시 돌린다.
 
 ## 5. 끝 보고

@@ -60,7 +60,7 @@ class RetryTest {
     assertThat(res.statusCode()).isEqualTo(200);
     JsonNode body = json.readTree(res.body());
     assertThat(body.propertyNames())
-        // 테스트에는 키가 없어 예시 결과 모드라 mock이 붙는다 (설계서 9).
+        // 테스트에는 키가 없어 예시 결과 모드라 mock이 붙는다 (개발 규칙 8).
         .containsExactly("id", "state", "aName", "bName", "error", "result", "mock");
     assertThat(body.get("state").asString()).isEqualTo("generating");
     assertThat(body.get("error").isNull()).isTrue();

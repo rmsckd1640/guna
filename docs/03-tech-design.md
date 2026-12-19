@@ -216,7 +216,7 @@ erDiagram
 | b_submitted | B까지 쓴 세션 수 |
 | done_ok, done_insufficient | 정상 결과 수, 글 부족 수 |
 | generation_errors | 오류로 끝난 호출 수(`error`, `format_error`). 기획서 9의 오류율입니다. |
-| generations | 전체 호출 수 (다시 만들기 포함) |
+| generations | 전체 호출 수 (다시 만들기 포함). `llm_calls` 줄 수라 실제로 부른 것만 셉니다 (3.3) |
 | fb_yes, fb_no | 응답 수 |
 | input_tokens, output_tokens | 토큰 합계 |
 | cache_read_tokens, cache_write_tokens | 캐시 토큰 합계. 건당 비용을 계산하려면 네 가지 토큰 수가 모두 필요합니다. |
@@ -260,6 +260,7 @@ erDiagram
 화면 주소: `GET /`, `GET /s/{id}`(둘 다 `index.html`), `GET /privacy`.
 
 - 화면 파일은 `Cache-Control: no-store`로 보냅니다.
+- 글꼴은 Pretendard 조각 파일을 `/fonts/pretendard-1.3.9/`에 두고, 화면에 쓰인 글자가 든 조각만 받습니다 (D-9).
 - `/fonts/` 아래 글꼴 파일은 `Cache-Control: max-age=31536000, public, immutable`(1년)로 보냅니다. 폴더 이름에 판 번호가 있어서, 글꼴을 바꾸면 주소가 바뀌고 브라우저가 새로 받습니다.
 - `/s/{id}`와 `/privacy`가 아닌 화면 주소는 모두 `index.html`로 넘깁니다.
 - `/api`와 `/api/` 아래 주소, `/fonts/` 아래 주소, 점이 든 파일 주소(`/favicon.ico` 등)는 화면 주소가 아니라서, 없으면 `404` 오류 응답을 줍니다.
@@ -472,7 +473,6 @@ B의 이름: {B의 이름}
 - 하루 집계도 같은 이유로 1시간마다 어제를 다시 셉니다. 주기는 앱이 뜬 때부터 세므로, 배포 간격보다 길면 한 번도 돌지 않는 날이 생깁니다. 다음 날 중 한 번이라도 돌면 빠지지 않고, 다음 날 내내 앱이 꺼져 있으면 그 날은 줄이 없습니다. 지난 날은 다시 세지 않습니다. 기한이 지난 세션이 지워지면 수가 줄기 때문입니다.
 - 결과 링크를 닫는 일(R-48)은 조회할 때 `view_until`을 보는 것으로 끝나므로 예약 작업이 필요 없습니다.
 - 서버가 한 대라고 가정합니다. 배포 중 두 대가 잠깐 겹쳐도 괜찮게, 모든 예약 작업은 여러 번 돌아도 결과가 같게 만듭니다 (조건 붙은 UPDATE·DELETE, 집계는 upsert). 잠금은 서버를 늘릴 때 다시 봅니다 (D-2).
-
 - 보관 기간과 주기는 `guna.retention`(`feedback`, `access-logs`, `llm-calls`, `cleanup-every`)과 `guna.session.keep`에서 읽습니다.
 
 ## 7. 남용과 비용 방지

@@ -203,7 +203,7 @@ erDiagram
 
 - `/api/health`와 2~3초마다 오는 상태 확인(A-02)은 줄 수가 많아지므로 남기지 않습니다. 보내는 요청(A-01, A-03, A-04, A-05)과 화면 첫 접속(`/`, `/privacy`, `/s/{id}`)만 남깁니다. 보내는 요청은 요청 횟수 제한(7장)이 세는 요청과 같습니다.
 - 접속 기록 필터는 요청 횟수 제한 필터와 본문 크기 필터보다 바깥에서 돌아, 막힌 요청(`429`, `413`)과 오류 응답도 응답 코드와 함께 남깁니다. 기록을 넣은 뒤 응답을 내보내므로, 손님이 응답을 받았을 때는 기록이 이미 있습니다.
-- IP는 `request.getRemoteAddr()`만 읽고 `X-Forwarded-For`를 직접 읽지 않습니다. 프록시 뒤에서 실제 IP로 바꾸는 일은 부트 설정에 맡깁니다. 호스팅을 정할 때 `server.forward-headers-strategy: native`로 켜고, 호스팅 프록시의 주소 대역을 `server.tomcat.remoteip.internal-proxies`(또는 `trusted-proxies`)에 넣습니다. 그러면 Tomcat이 믿는 프록시가 붙인 값만 받아들여, 사용자가 넣은 가짜 헤더를 막습니다. `framework` 값은 헤더를 검사 없이 믿으므로 쓰지 않습니다 (D-2).
+- IP는 `request.getRemoteAddr()`만 읽고 `X-Forwarded-For`를 직접 읽지 않습니다. 프록시 뒤에서 실제 IP로 바꾸는 일은 부트 설정에 맡깁니다. 호스팅을 정할 때 `server.forward-headers-strategy: native`로 켜고, 호스팅 프록시의 주소 대역을 `server.tomcat.remoteip.internal-proxies`(또는 `trusted-proxies`)에 넣습니다. 그러면 Tomcat이 믿는 프록시가 붙인 값만 받아들여, 사용자가 넣은 가짜 헤더를 막습니다. `framework` 값은 헤더를 검사 없이 믿으므로 쓰지 않습니다. 이 설정을 하지 않으면 모든 접속이 프록시 IP 하나로 보여, 접속 기록이 쓸모없어지고 모든 사용자가 요청 횟수 제한(R-50) 하나를 나눠 씁니다 (D-2).
 
 ### 3.5 daily_stats
 
@@ -420,7 +420,7 @@ B의 이름: {B의 이름}
   - `status` 값의 대소문자는 보장되지 않으므로 대소문자를 무시하고 비교합니다.
   - 형식 변환에 실패한 예외의 메시지에는 AI 답 원문이 들어갑니다. 로그와 오류 추적 도구로 보내지 않습니다 (8장).
 - 클라이언트는 `AnthropicOkHttpClient.fromEnv()`를 쓰지 않고 API 키를 직접 넣어 만듭니다. `fromEnv()`는 키가 없어도 다른 인증 정보를 찾아 실제로 호출할 수 있어서, "키가 없으면 예시 결과"(9장)가 깨지기 때문입니다. 클라이언트는 앱에 하나만 둡니다.
-- 그 밖의 값도 프로토타입 값을 그대로 옮깁니다. `max_tokens`는 `16000`, `effort`는 `medium`입니다. `effort`와 structured outputs는 둘 다 `output_config`에 들어가고, 자바에서는 `StructuredOutputConfig.builder().effort(...).format(결과 record.class)`로 함께 넣습니다. 공식 문서는 `max_tokens`가 클 때 스트리밍을 권하지만, 실제로 재 보니 4~8초에 끝나므로 스트리밍 없이 부릅니다 (아래 측정).
+- 그 밖의 값도 프로토타입 값을 그대로 옮깁니다. `max_tokens`는 `16000`, `effort`는 `medium`입니다. 지시문 시험(T-35)에서 형식 실패는 `effort`를 `high`로 올려도 7번(28번 호출)에서 5번으로만 줄었고, AI 답의 칸을 `a_feeling`, `b_feeling`으로 펼치자 0번(22번 호출)이 되었습니다. `effort`와 structured outputs는 둘 다 `output_config`에 들어가고, 자바에서는 `StructuredOutputConfig.builder().effort(...).format(결과 record.class)`로 함께 넣습니다. 공식 문서는 `max_tokens`가 클 때 스트리밍을 권하지만, 실제로 재 보니 4~8초에 끝나므로 스트리밍 없이 부릅니다 (아래 측정).
 - 측정 (T-30): 한 번 부르기는 4~8초였습니다. 긴 글 1건에서 칸 안에 `','b':null}</br> I need to correct this.` 같은 글자가 섞였습니다. structured outputs는 칸이 있는지만 보장하고 칸 안의 내용은 보장하지 않습니다. 처리는 5.3에 적습니다.
 
 ### 5.3 결과 처리

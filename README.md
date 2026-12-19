@@ -39,7 +39,7 @@ guna/
 │       └── prompts/            AI 지시문
 ├── src/test/                   테스트
 ├── docs/                       기획 문서, 작업 목록, 개발 규칙
-├── .github/                    CI, 이슈·PR 양식
+├── .github/                    CI, 이슈·PR 양식, Dependabot
 ├── .claude/                    AI 코딩 도구의 권한 설정, 훅
 ├── .githooks/                  git 훅 (pre-push)
 ├── scripts/                    PR 규칙 확인(check-pr.sh)

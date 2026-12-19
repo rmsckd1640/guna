@@ -17,12 +17,12 @@ description: 그랬구나 저장소에서 작업을 끝낼 때 쓴다. 끝났다
 
 ## 3. 커밋, 푸시, PR
 - 작업 브랜치에 묻지 않고 커밋하고 푸시한다. 첫 푸시는 `git push -u origin HEAD`.
-- 이 브랜치의 PR이 이미 열려 있으면(`gh pr view`) 푸시만 하고 넘어간다. 없으면 `gh pr create`로 연다. 라벨은 종류 하나, 본문은 `.github/pull_request_template.md`를 채우고 `Closes #이슈번호`를 적는다.
+- 이 브랜치의 PR이 이미 열려 있으면(`gh pr view`) 푸시만 하고 넘어간다. 없으면 `gh pr create`로 연다. 제목은 9장 "커밋" 칸의 형식이다. 라벨은 종류 하나, 본문은 `.github/pull_request_template.md`를 채우고 `Closes #이슈번호`를 적는다.
 
 ## 4. AI 리뷰
-- Agent 도구로 새 에이전트를 띄워 리뷰한다. 직접 하지 않는다. 에이전트에게는 PR 번호와 규칙 문서(`CLAUDE.md`, `docs/05-conventions.md`)만 넘기고 `/code-review --comment --include-nits --include-pre-existing <PR 번호>`를 돌리게 한다.
-- 다시 리뷰면 `--include-pre-existing`을 빼고, 고친 커밋을 알려 주며 그 커밋이 바꾼 줄에 대한 지적만 달게 한다. 앞 댓글과 답글을 먼저 읽게 한다.
-- 결과가 오면 9장 "AI 리뷰"대로 모든 지적을 표 하나로 보이고, 사용자의 답을 받은 뒤 반영하고 답글을 단다.
+- Agent 도구로 새 에이전트를 띄워 리뷰한다. 직접 하지 않는다. 에이전트에게는 PR 번호와 규칙 문서(`CLAUDE.md`, `docs/05-conventions.md`)를 넘기고 `/code-review --comment --include-nits --include-pre-existing <PR 번호>`를 돌리게 한다.
+- 다시 리뷰면 그 차례에 반영한 커밋들도 넘긴다. 에이전트는 먼저 `gh api repos/rmsckd1640/guna/pulls/<PR 번호>/comments`로 앞 댓글과 답글을 읽고, `/code-review --include-nits <PR 번호>`를 돌린 뒤, 넘긴 커밋이 바꾼 줄(`git show <커밋>`)에 대한 지적만 남기고 나머지는 버린다. 두기로 답한 지적도 버린다. 남은 지적만 PR 댓글로 단다.
+- 결과가 오면 9장 "AI 리뷰"대로 처리한다. 사소함만 고쳤으면 2단계의 문서 맞추기 검색을 다시 돌린다.
 
 ## 5. 끝 보고
 PR 주소, 검사 결과, 리뷰 처리 결과를 짧게 알린다. 합치기는 사용자가 한다.

@@ -40,9 +40,9 @@ guna/
 ├── src/test/                   테스트
 ├── docs/                       기획 문서, 작업 목록, 개발 규칙
 ├── .github/                    CI, 이슈·PR 양식
-├── .claude/                    AI 코딩 도구의 권한 설정, 훅, 스킬
+├── .claude/                    AI 코딩 도구의 권한 설정, 훅
 ├── .githooks/                  git 훅 (pre-push)
-├── scripts/                    작업 시작 확인(start-task.sh), PR 규칙 확인(check-pr.sh)
+├── scripts/                    PR 규칙 확인(check-pr.sh)
 ├── CLAUDE.md                   AI 코딩 도구용 규칙
 └── compose.yaml                로컬 Postgres
 ```

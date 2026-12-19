@@ -11,7 +11,7 @@ argument-hint: "[T-번호]"
 먼저 `docs/05-conventions.md` 9장을 읽는다. 규칙은 거기에만 있고, 여기에는 순서와 명령만 있다.
 
 ## 1. 상태 읽기
-`git log --oneline -10`, `git status`, 열린 이슈와 PR(`gh issue list`, `gh pr list`)을 본다. 다른 작업 브랜치에 있거나 커밋하지 않은 파일이 있으면 멈추고 묻는다.
+`git log --oneline -10`, `git status`, 열린 이슈와 담당자(`gh issue list --json number,title,assignees`), 열린 PR(`gh pr list`)을 본다. 다른 작업 브랜치에 있거나 커밋하지 않은 파일이 있으면 멈추고 묻는다.
 
 ## 2. 할 일 정하기
 - T-번호를 받았으면 `docs/04-tasks.md`에서 그 줄을 찾는다.
@@ -40,7 +40,7 @@ EOF
 
 브랜치: `git switch main && git pull --ff-only` 뒤 `git switch -c 종류/t번호-영어-설명`
 
-새 T-번호면 이 브랜치에서 `docs/04-tasks.md`에 줄을 더한다.
+작업 목록에 이 작업의 줄이 없으면 이 브랜치에서 `docs/04-tasks.md`에 더한다.
 
 ## 5. 시작 보고
 작업, 완료 조건, 이슈 번호, 브랜치, 할 일 순서를 짧게 알린다.

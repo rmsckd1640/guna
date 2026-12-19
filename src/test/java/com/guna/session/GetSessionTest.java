@@ -50,7 +50,7 @@ class GetSessionTest {
     String id = insert("waiting", null, null, null);
     JsonNode body = getOk(id);
     assertThat(body.propertyNames())
-        // 테스트에는 키가 없어 예시 결과 모드라 mock이 붙는다 (설계서 9).
+        // 테스트에는 키가 없어 예시 결과 모드라 mock이 붙는다 (개발 규칙 8).
         .containsExactly("id", "state", "aName", "bName", "error", "result", "mock");
     assertThat(body.get("id").asString()).isEqualTo(id);
     assertThat(body.get("state").asString()).isEqualTo("waiting");
@@ -58,7 +58,7 @@ class GetSessionTest {
     assertThat(body.get("bName").isNull()).isTrue();
     assertThat(body.get("error").isNull()).isTrue();
     assertThat(body.get("result").isNull()).isTrue();
-    // 테스트에는 키가 없어 예시 결과 모드다 (설계서 9).
+    // 테스트에는 키가 없어 예시 결과 모드다 (개발 규칙 8).
     assertThat(body.get("mock").asBoolean()).isTrue();
   }
 

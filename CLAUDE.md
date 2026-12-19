@@ -9,13 +9,13 @@
 - 실행: `./gradlew bootRun` (Docker 필요. `compose.yaml`의 Postgres가 자동으로 뜬다)
 
 # 규칙
-- 작업은 `docs/04-tasks.md`의 T-번호 하나씩, 그 번호의 브랜치에서 한다. 문서만 고쳐도 모든 PR은 T-번호와 이슈를 단다 (예외: Dependabot PR). `main`에 직접 커밋하지 않는다.
+- 작업은 `docs/04-tasks.md`의 T-번호 하나씩, 그 번호의 브랜치에서 한다. 시작은 `start` 스킬(`/start T-55`), 끝은 `finish` 스킬(`/finish`)의 절차를 따른다. 사용자가 스킬 이름을 말하지 않아도 같다.
+- 작업 규칙은 `docs/05-conventions.md` 9장, 코드 규칙은 같은 문서의 나머지 장, 동작 기준은 `docs/02-functional-spec.md`와 `docs/03-tech-design.md`에 있다.
 - 작업 중에 찾은 상관없는 일은 지금 PR에서 고치지 않고 적어 둔다 (어디에 적는지는 개발 규칙 9장).
 - 리뷰는 직접 하지 않고 새 에이전트에게 PR 번호와 규칙 문서만 주고 맡긴다.
-- 시작은 `start` 스킬(`/start T-55`), 끝은 `finish` 스킬(`/finish`)의 절차를 따른다. 사용자가 스킬 이름을 말하지 않아도 같다. 자세한 작업 규칙(새 작업, 이슈, 이름, PR, AI 리뷰)은 `docs/05-conventions.md` 9장에 있다.
 - 작업 브랜치의 커밋과 푸시는 묻지 않고 한다. 합치기, 강제 푸시, 브랜치 삭제, 저장소 설정 변경은 먼저 묻는다.
 - 커밋과 PR 제목은 `feat: 세션 만들기`처럼 쓰고 T-번호는 넣지 않는다.
-- 자세한 규칙은 `docs/05-conventions.md`, 동작 기준은 `docs/02-functional-spec.md`와 `docs/03-tech-design.md`.
+- 작업 규칙(개발 규칙 9장, 스킬, 이 파일의 규칙)은 같은 불편을 실제로 두 번 겪었을 때만 고친다. 처음이면 개발 규칙 12장에 한 줄로 적어 둔다.
 - 사용자에게는 한국어로, 짧고 쉬운 문장으로 답한다.
 
 - 부트 4 기준으로 짠다. Jackson 3이라 패키지는 `tools.jackson`이고, 애너테이션만 `com.fasterxml.jackson.annotation`이다.

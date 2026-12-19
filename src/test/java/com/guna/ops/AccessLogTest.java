@@ -97,6 +97,37 @@ class AccessLogTest {
   }
 
   @Test
+  @DisplayName("기록이 늦게 들어가도, 응답을 받았을 때는 이미 남아 있다")
+  void beforeResponse() throws Exception {
+    // DB가 기록 한 줄을 넣는 데 0.3초 걸리게 한다. 응답이 기록보다 먼저 나가면 아래 읽기에서 줄이 빠진다.
+    jdbc.sql(
+            """
+            CREATE FUNCTION slow_access_log() RETURNS trigger AS $$
+            BEGIN PERFORM pg_sleep(0.3); RETURN NEW; END $$ LANGUAGE plpgsql
+            """)
+        .update();
+    jdbc.sql(
+            """
+            CREATE TRIGGER slow_access_log BEFORE INSERT ON access_logs
+            FOR EACH ROW EXECUTE FUNCTION slow_access_log()
+            """)
+        .update();
+    try {
+      post("/api/sessions", "{\"name\":\"민수\",\"text\":\"A가 쓴 글입니다\"}");
+      assertThat(rows()).hasSize(1);
+      post("/api/sessions", "{\"name\":\"민수\",\"text\":\"" + "가".repeat(40_000) + "\"}");
+      assertThat(rows()).hasSize(2);
+      get("/");
+      assertThat(rows())
+          .extracting(r -> r.get("method") + " " + r.get("path") + " " + r.get("status"))
+          .containsExactly("POST /api/sessions 201", "POST /api/sessions 413", "GET / 200");
+    } finally {
+      jdbc.sql("DROP TRIGGER slow_access_log ON access_logs").update();
+      jdbc.sql("DROP FUNCTION slow_access_log()").update();
+    }
+  }
+
+  @Test
   @DisplayName("주소에 ';' 값을 붙이거나 글자를 %xx로 바꿔 써도 같은 요청으로 남는다")
   void oddPaths() throws Exception {
     String body = "{\"name\":\"민수\",\"text\":\"A가 쓴 글입니다\"}";

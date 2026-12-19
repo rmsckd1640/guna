@@ -68,7 +68,7 @@ class SchemaTest {
   }
 
   @Test
-  @DisplayName("설계서 3.7의 인덱스가 모두 있다")
+  @DisplayName("V 파일에 둔 인덱스가 모두 있다 (설계서 3.7의 기준)")
   void indexesExist() {
     var indexes =
         jdbc.sql("SELECT indexname FROM pg_indexes WHERE schemaname = 'public'")

@@ -20,7 +20,7 @@ description: 그랬구나 저장소에서 작업을 끝낼 때 쓴다. 끝났다
 - `gh pr create`로 연다. 라벨은 종류 하나, 본문은 `.github/pull_request_template.md`를 채우고 `Closes #이슈번호`를 적는다.
 
 ## 4. AI 리뷰
-- Agent 도구로 새 에이전트를 띄워 리뷰한다. 직접 하지 않는다. 에이전트에게는 PR 번호와 규칙 문서(`CLAUDE.md`, `docs/05-conventions.md`)만 넘기고 `/code-review --comment <PR 번호>`를 돌리게 한다.
+- Agent 도구로 새 에이전트를 띄워 리뷰한다. 직접 하지 않는다. 에이전트에게는 PR 번호와 규칙 문서(`CLAUDE.md`, `docs/05-conventions.md`)만 넘기고 `/code-review --comment --include-nits --include-pre-existing <PR 번호>`를 돌리게 한다. 다시 리뷰면 고친 커밋도 알려 준다.
 - 결과가 오면 9장 "AI 리뷰"대로 처리한다.
 
 ## 5. 끝 보고

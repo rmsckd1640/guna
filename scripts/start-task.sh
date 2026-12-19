@@ -45,13 +45,13 @@ elif printf '%s' "$line" | grep -Eq '✅ *\| *$'; then
   exit 1
 fi
 
-# 제목이 "[종류] T-번호 "로 시작하는 이슈만 센다.
-issues=$(gh issue list --state all --search "\"$task\" in:title" --json number,state,title \
-  --jq ".[] | select(.title | test(\"^\\\\[[a-z]+\\\\] $task( |$)\")) | \"\\(.number) \\(.state)\"")
+# 제목이 "[종류] T-번호 "로 시작하는 이슈만 센다. "계획 안 함"으로 닫힌 이슈는 세지 않는다.
+issues=$(gh issue list --state all --search "\"$task\" in:title" --json number,state,stateReason,title \
+  --jq ".[] | select(.title | test(\"^\\\\[[a-z]+\\\\] $task( |$)\")) | select(.stateReason != \"NOT_PLANNED\") | \"\\(.number) \\(.state)\"")
 open=$(printf '%s\n' "$issues" | awk '$2=="OPEN"{print $1; exit}')
 closed=$(printf '%s\n' "$issues" | awk '$2=="CLOSED"{print $1; exit}')
 if [ -z "$open" ] && [ -n "$closed" ]; then
-  echo "$task의 이슈 #$closed는 닫혀 있습니다. 끝난 작업이니 새 일은 새 T-번호로 합니다." >&2
+  echo "$task의 이슈 #$closed는 완료로 닫혀 있습니다. 끝난 작업이니 새 일은 새 T-번호로 합니다." >&2
   exit 1
 fi
 

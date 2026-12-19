@@ -130,20 +130,26 @@ class ErrorResponseTest {
   }
 
   @Test
-  @DisplayName("JSON이 아닌 본문은 415")
+  @DisplayName("JSON이 아닌 본문은 415이고 Accept 헤더가 남는다")
   void unsupportedMediaType() throws Exception {
     var req =
         request("/api/probe/a")
             .header("Content-Type", "text/plain")
             .POST(BodyPublishers.ofString("안녕"))
             .build();
-    assertProblem(send(req), 415, ApiException.DEFAULT_DETAIL);
+    var res = send(req);
+    assertProblem(res, 415, ApiException.DEFAULT_DETAIL);
+    assertThat(res.headers().firstValue("Accept"))
+        .hasValueSatisfying(v -> assertThat(v).contains("application/json"));
   }
 
   @Test
-  @DisplayName("허용하지 않는 방식은 405")
+  @DisplayName("허용하지 않는 방식은 405이고 Allow 헤더가 남는다")
   void methodNotAllowed() throws Exception {
-    assertProblem(postJson("/api/health", "{}"), 405, ApiException.DEFAULT_DETAIL);
+    var res = postJson("/api/health", "{}");
+    assertProblem(res, 405, ApiException.DEFAULT_DETAIL);
+    assertThat(res.headers().firstValue("Allow"))
+        .hasValueSatisfying(v -> assertThat(v).contains("GET"));
   }
 
   @Test

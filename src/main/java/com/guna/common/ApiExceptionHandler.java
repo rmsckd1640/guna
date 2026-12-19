@@ -33,7 +33,12 @@ public class ApiExceptionHandler {
   @ExceptionHandler(Exception.class)
   ResponseEntity<ProblemDetail> handleOther(Exception e) {
     if (e instanceof ErrorResponse spring) {
-      return respond(spring.getStatusCode(), ApiException.defaultDetail(spring.getStatusCode()));
+      // 405의 Allow, 415의 Accept 같은 스프링이 붙인 헤더는 그대로 둔다.
+      return ResponseEntity.status(spring.getStatusCode())
+          .headers(spring.getHeaders())
+          .body(
+              ProblemDetail.forStatusAndDetail(
+                  spring.getStatusCode(), ApiException.defaultDetail(spring.getStatusCode())));
     }
     // 메시지에 사용자 글이 섞일 수 있어 예외 클래스 이름만 남긴다 (R-22).
     log.error("예상하지 못한 오류: {}", e.getClass().getName());

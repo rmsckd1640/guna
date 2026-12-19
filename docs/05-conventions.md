@@ -12,7 +12,7 @@
 | 자바 | 25 (LTS) | Gradle toolchain으로 25를 고정합니다. |
 | 스프링 부트 | 4.2.0 | |
 | 빌드 | Gradle, Kotlin DSL | |
-| 웹 | `spring-boot-starter-webmvc`, 입력 확인 `spring-boot-starter-validation` | 부트 4에서 `starter-web`의 이름이 바뀌었습니다. |
+| 웹 | `spring-boot-starter-webmvc` | 부트 4에서 `starter-web`의 이름이 바뀌었습니다. |
 | DB | PostgreSQL | |
 | DB 접근 | `JdbcClient` (`spring-boot-starter-jdbc`) | 테이블이 다섯 개이고 서로 관계가 없으며, 상태 변경이 조건 붙은 UPDATE라 SQL을 직접 보고 검토하는 쪽이 쉽습니다. JPA와 Spring Data JDBC는 쓰지 않습니다. |
 | 스키마 변경 | Flyway | `spring-boot-starter-flyway`와 `flyway-database-postgresql`이 함께 필요합니다. |

@@ -3,7 +3,7 @@ package com.guna.interpret;
 import java.time.Duration;
 
 /**
- * 한 번 부른 결과. 결과를 어떻게 저장할지는 T-31에서 정한다.
+ * 한 번 부른 결과. 저장과 다시 부르기는 {@link AnswerWork}가 정한다 (설계서 5.3).
  *
  * @param stopReason 종료 사유 ({@code end_turn}, {@code refusal}, {@code max_tokens} 등)
  * @param answer 종료 사유가 {@code end_turn}이고 형식 변환에 성공했을 때만 있다

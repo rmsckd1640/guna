@@ -33,7 +33,7 @@ flowchart TB
 - 개발: GitHub (main + 짧은 브랜치) → Actions (빌드·테스트) → 호스팅 자동 배포 (T-62)
 
 - 세션의 모든 상태는 DB에 있습니다. 서버 메모리에는 요청 횟수 제한의 카운터와 진행 중인 답 만들기 작업만 둡니다. 서버가 재시작되면 둘 다 사라져도 괜찮습니다. 카운터는 처음부터 다시 세고, 끊긴 작업은 세션이 `generating`으로 남아 멈춘 생성 복구(5.4)가 `error`로 바꿉니다.
-- 화면은 지금의 `index.html`, `privacy.html`을 그대로 쓰고 스프링이 정적 파일로 내려줍니다. 기능 명세서 5번의 화면 쪽 차이만 고칩니다.
+- 화면은 `index.html`, `privacy.html`과 그 스크립트·스타일 파일을 스프링이 정적 파일로 내려줍니다. 기능 명세서 5번의 화면 쪽 차이만 고칩니다.
 
 ### 한 세션의 흐름
 
@@ -357,13 +357,15 @@ RETURNING generation;
 |---|---|---|
 | `Cache-Control` | `no-store` | 개인 결과가 브라우저와 중간 서버에 남지 않게 합니다. 글꼴 파일은 예외입니다. |
 | `X-Content-Type-Options` | `nosniff` | 브라우저가 파일 종류를 멋대로 추측하지 않게 합니다. |
-| `Content-Security-Policy` | `frame-ancestors 'self'` | 다른 사이트가 화면을 틀 안에 넣지 못하게 합니다. 처리방침이 같은 사이트의 틀(`<iframe src="/privacy">`)로 열리므로 `'none'`이 아니라 `'self'`입니다. |
+| `Content-Security-Policy` | `default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'` | 화면이 우리 서버의 파일만 쓰게 해서, 사용자 글이나 AI 답에 스크립트가 섞여도 실행되지 않게 합니다(XSS의 두 번째 방어선). `frame-ancestors`는 다른 사이트가 화면을 틀 안에 넣지 못하게 하고, 처리방침이 같은 사이트의 틀(`<iframe src="/privacy">`)로 열리므로 `'none'`이 아니라 `'self'`입니다. |
 | `Referrer-Policy` | `no-referrer` | 결과 링크는 아는 사람이면 누구나 여는 주소라, 다른 곳으로 주소가 새지 않게 합니다. |
 | `X-Robots-Tag` | `noindex`. `/s/`와 `/api/` 응답에만 | 검색엔진이 결과 화면을 색인하지 않게 합니다. 처음 화면 `/`과 처리방침은 검색에 나와야 하므로 붙이지 않습니다. |
 | `Strict-Transport-Security` | prod에서만. 처음에는 `max-age=86400`(하루). 아직 없고 T-61에서 붙입니다. | 첫 접속부터 HTTPS만 쓰게 합니다. 한번 길게 걸면 되돌리기 어려워서, 도메인을 정하고(D-4) 문제가 없으면 늘립니다. `includeSubDomains`와 `preload`는 그때 정합니다. |
 
 - `robots.txt`는 `/api/`만 막습니다. `/s/`를 막으면 검색엔진이 페이지를 열지 않아 `noindex`를 보지 못하고, 다른 곳에 링크가 걸리면 주소가 검색에 나올 수 있습니다 (Google 검색 센터 "noindex로 색인 차단" 문서).
-- 스크립트 출처를 막는 CSP 전체(`default-src 'self'; base-uri 'none'; form-action 'self'`)는 화면의 인라인 스크립트·스타일을 빼야 켤 수 있어서, 화면을 고칠 때(T-58) 켭니다. 사용자 글과 AI 답을 화면에 넣는 곳이라 XSS를 막는 두 번째 방어선이 됩니다.
+- 이 CSP는 인라인 스크립트·스타일을 막습니다. 그래서 스크립트와 스타일은 별도 파일(`index.js`, `index.css`, `privacy.js`, `privacy.css`)에 두고, 아이콘도 `data:` 주소가 아닌 `favicon.svg` 파일로 둡니다. 화면 스크립트는 `style` 속성을 만들지 않고 `index.css`의 클래스를 붙입니다. 이 파일들도 화면 파일처럼 `no-store`로 보냅니다.
+- 이 CSP는 우리 서버 파일 밖의 스크립트, 실행 중에 만드는 `<style>`, 인라인 스크립트를 막습니다. 브라우저에서 도는 외부 서비스(방문 분석, 브라우저용 오류 추적 등), 호스팅이 페이지에 끼워 넣는 스크립트, 새 화면 도구를 붙이면 CSP도 함께 고칩니다.
+- 방문이 늘어 매번 받는 스크립트·스타일이 부담되면, 글꼴처럼 파일 이름에 판 번호를 붙이고 오래 캐시합니다. `index.html`은 계속 `no-store`로 둡니다.
 
 ## 5. 답 만들기
 

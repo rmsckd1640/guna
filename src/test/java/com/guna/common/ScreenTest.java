@@ -105,7 +105,7 @@ class ScreenTest {
     var h = res.headers();
     assertThat(h.firstValue("Cache-Control")).hasValue("max-age=31536000, public, immutable");
     assertThat(h.firstValue("X-Content-Type-Options")).hasValue("nosniff");
-    assertThat(h.firstValue("Content-Security-Policy")).hasValue("frame-ancestors 'self'");
+    assertThat(h.firstValue("Content-Security-Policy")).hasValue(ResponseHeadersFilter.CSP);
     assertThat(h.firstValue("Referrer-Policy")).hasValue("no-referrer");
   }
 
@@ -119,11 +119,49 @@ class ScreenTest {
     assertCommonHeaders(res);
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {"/", "/privacy"})
+  @DisplayName("화면에는 인라인 스크립트, 스타일, 이벤트 속성이 없다 (CSP 전체를 켤 수 있게)")
+  void noInline(String path) throws Exception {
+    var body = get(path).body();
+    assertThat(body).doesNotContain("<style").doesNotContain("style=");
+    // src 없는 <script>는 속성이 붙어 있어도(type="module" 등) 인라인 스크립트다.
+    assertThat(body).doesNotContainPattern("<script(?![^>]*\\ssrc=)");
+    assertThat(body).doesNotContainPattern("\\son[a-z]+=");
+    assertThat(body).doesNotContain("data:").doesNotContain("javascript:");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"/index.js", "/privacy.js"})
+  @DisplayName("화면 스크립트는 style을 다루지 않는다 (CSP가 style 속성을 막으므로 클래스를 쓴다)")
+  void noInlineStyleFromScript(String path) throws Exception {
+    assertThat(get(path).body()).doesNotContain("style");
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {
+        "/index.js:text/javascript",
+        "/index.css:text/css",
+        "/privacy.js:text/javascript",
+        "/privacy.css:text/css",
+        "/favicon.svg:image/svg+xml"
+      })
+  @DisplayName("화면의 스크립트, 스타일, 아이콘 파일은 캐시하지 않고 공통 헤더를 붙여 준다")
+  void screenFiles(String pathAndType) throws Exception {
+    var parts = pathAndType.split(":");
+    var res = get(parts[0]);
+    assertThat(res.statusCode()).isEqualTo(200);
+    assertThat(res.headers().firstValue("Content-Type"))
+        .hasValueSatisfying(v -> assertThat(v).startsWith(parts[1]));
+    assertCommonHeaders(res);
+  }
+
   private void assertCommonHeaders(HttpResponse<String> res) {
     var h = res.headers();
     assertThat(h.firstValue("Cache-Control")).hasValue("no-store");
     assertThat(h.firstValue("X-Content-Type-Options")).hasValue("nosniff");
-    assertThat(h.firstValue("Content-Security-Policy")).hasValue("frame-ancestors 'self'");
+    assertThat(h.firstValue("Content-Security-Policy")).hasValue(ResponseHeadersFilter.CSP);
     assertThat(h.firstValue("Referrer-Policy")).hasValue("no-referrer");
     assertThat(h.firstValue("Strict-Transport-Security")).isEmpty();
   }

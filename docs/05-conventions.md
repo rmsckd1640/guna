@@ -19,6 +19,7 @@
 | 포매터 | Spotless + google-java-format (공백 2칸, 100자) | 가장 많이 쓰이고 자바 25를 공식 지원해서 골랐습니다. |
 | 테스트 | JUnit Jupiter(부트가 정한 버전), AssertJ, Testcontainers 2.x(`testcontainers-postgresql`), `spring-boot-testcontainers` | 테스트 스타터는 `spring-boot-starter-webmvc-test`처럼 기술별로 나뉘어 있습니다. |
 | AI 호출 | Anthropic 공식 자바 SDK `com.anthropic:anthropic-java` | Spring AI는 쓰지 않습니다. |
+| 오류 추적 | Sentry 공식 SDK `io.sentry:sentry-spring-boot-4` | 부트 4용입니다. 로그 연동(`sentry-logback`)은 넣지 않고 코드에서 직접 보냅니다 (설계서 8). |
 
 라이브러리 버전은 `build.gradle.kts` 한 곳에서만 정합니다.
 
@@ -31,7 +32,7 @@ com.guna
 ├── session      세션 만들기, 조회, B 글 받기, 다시 시도 (A-01~A-04), 멈춘 생성 복구 (설계서 5.4)
 ├── interpret    AI 호출, 지시문 읽기, 결과 처리, 생성 실행기 (설계서 5), 예시 결과 모드 (설계서 9)
 ├── feedback     "맞아요 / 달라요" (A-05)
-├── ops          상태 확인 (A-06), 요청 제한, 하루 상한, 접속 기록, 삭제 작업, 하루 집계
+├── ops          상태 확인 (A-06), 요청 제한, 하루 상한, 접속 기록, 삭제 작업, 하루 집계, 오류 추적 (설계서 8)
 └── common       오류 응답, 설정 값, 화면 주소 연결
 ```
 

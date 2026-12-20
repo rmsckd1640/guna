@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.guna.FixedClockConfiguration;
 import com.guna.TestcontainersConfiguration;
 import com.guna.interpret.AiCallFailed.Kind;
+import com.guna.ops.SentryEvents;
 import com.guna.session.SessionRepository;
 import com.guna.session.StuckRecovery;
 import java.sql.Timestamp;
@@ -276,6 +277,29 @@ class AnswerWorkTest {
         .containsEntry("state", "error")
         .containsEntry("error_code", "capacity");
     assertThat(ai.calls).isEqualTo(2);
+  }
+
+  @Test
+  @DisplayName("오류 추적으로는 AI가 막힌 때의 알림과 예상하지 못한 예외만 보내고, 잠시 뒤 다시 할 실패는 보내지 않는다 (설계서 5.3, 8)")
+  void reportsToErrorTracking() {
+    try (SentryEvents events = SentryEvents.start()) {
+      ai.then(new AiCallFailed(Kind.TEMPORARY, 529, "OverloadedException"));
+      work.run(generating(1, LONG_A, LONG_B), 1);
+      assertThat(events.all()).isEmpty();
+
+      ai.then(new AiCallFailed(Kind.CAPACITY, 400, "BadRequestException"));
+      work.run(generating(1, LONG_A, LONG_B), 1);
+      assertThat(events.all()).singleElement().asString().contains("AI 호출이 막힘: status=400");
+
+      ai.then(new IllegalStateException("뜻밖의 오류 " + LONG_A));
+      work.run(generating(1, LONG_A, LONG_B), 1);
+      assertThat(events.all())
+          .hasSize(2)
+          .last()
+          .asString()
+          .contains("\"type\":\"IllegalStateException\"", "AnswerWork")
+          .doesNotContain(LONG_A);
+    }
   }
 
   @Test

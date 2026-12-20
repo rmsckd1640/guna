@@ -34,6 +34,12 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 .tips { margin: 0 0 24px; color: var(--sub); }
 .tips b { color: var(--plum); font-weight: 700; }
 .tips ol { margin: 2px 0 0; padding-left: 22px; }
+.relation { margin: 0 0 24px; }
+.relation b { color: var(--plum); font-weight: 700; }
+.relation small { font-weight: 500; color: var(--sub); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chips button { border-radius: 999px; padding: 7px 14px; font-size: 14px; font-weight: 600; }
+.chips button[aria-pressed="true"] { background: var(--plum); border-color: var(--plum); color: #fff; }
 dialog.guide { border: none; border-radius: 22px; padding: 0; width: min(92vw, 420px); max-height: 88vh; background: var(--bg); color: var(--ink); }
 dialog.guide::backdrop { background: rgba(58, 42, 46, 0.5); }
 .guide-head { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; background: var(--bg); border-bottom: 1px solid var(--line); }

@@ -22,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
 /** 가짜 HTTP 서버로 요청 모양과 응답 읽기를 확인한다. 실제 Anthropic은 부르지 않는다. */
 class AnthropicInterpreterTest {
 
-  private static final Statements STATEMENTS = new Statements("민지", "A가 쓴 글", "준호", "B가 쓴 글");
+  private static final Statements STATEMENTS = new Statements("민지", "A가 쓴 글", "준호", "B가 쓴 글", null);
   private static final String ANSWER_JSON =
       "{\"status\":\"ok\",\"message\":\"\",\"a_feeling\":\"A의 마음\","
           + "\"b_feeling\":\"B의 마음\",\"suggestion\":\"제안\"}";
@@ -115,6 +115,26 @@ class AnthropicInterpreterTest {
             """
             A의 이름: 민지
             B의 이름: 준호
+
+            <a_statement>
+            A가 쓴 글
+            </a_statement>
+
+            <b_statement>
+            B가 쓴 글
+            </b_statement>\
+            """);
+  }
+
+  @Test
+  @DisplayName("관계가 있으면 이름 아래에 한 줄로 넣는다 (D-19)")
+  void userMessageWithRelation() {
+    assertThat(UserMessage.of(new Statements("민지", "A가 쓴 글", "준호", "B가 쓴 글", "친구")))
+        .isEqualTo(
+            """
+            A의 이름: 민지
+            B의 이름: 준호
+            두 사람의 관계: 친구
 
             <a_statement>
             A가 쓴 글
@@ -272,7 +292,7 @@ class AnthropicInterpreterTest {
   void toStringHidesSecrets() {
     assertThat(properties(2).toString()).doesNotContain("test-key");
     assertThat(STATEMENTS.toString()).doesNotContain("민지", "A가 쓴 글", "B가 쓴 글");
-    assertThat(new Statements("A", "글", "B", null).toString()).contains("bText=null");
+    assertThat(new Statements("A", "글", "B", null, null).toString()).contains("bText=null");
   }
 
   @Test

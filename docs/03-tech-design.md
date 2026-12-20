@@ -203,7 +203,7 @@ erDiagram
 
 - `/api/health`와 2~3초마다 오는 상태 확인(A-02)은 줄 수가 많아지므로 남기지 않습니다. 보내는 요청(A-01, A-03, A-04, A-05)과 화면 첫 접속(`/`, `/privacy`, `/s/{id}`)만 남깁니다. 보내는 요청은 요청 횟수 제한(7장)이 세는 요청과 같습니다.
 - 접속 기록 필터는 요청 횟수 제한 필터와 본문 크기 필터보다 바깥에서 돌아, 막힌 요청(`429`, `413`)과 오류 응답도 응답 코드와 함께 남깁니다. 기록을 넣은 뒤 응답을 내보내므로, 손님이 응답을 받았을 때는 기록이 이미 있습니다.
-- IP는 `request.getRemoteAddr()`만 읽고 `X-Forwarded-For`를 직접 읽지 않습니다. 프록시 뒤에서 실제 IP로 바꾸는 일은 부트 설정에 맡깁니다. prod에서는 `server.forward-headers-strategy: native`를 켜고, Fly.io 프록시가 붙이는 `Fly-Client-IP`를 `server.tomcat.remoteip.remote-ip-header`로 읽습니다. Tomcat은 사설 주소(기본 `internal-proxies`)에서 온 연결의 헤더만 믿으므로, 인터넷에서 바로 들어온 연결이 넣은 헤더는 받아들이지 않습니다. 사용자가 보낸 `Fly-Client-IP`를 Fly.io 프록시가 덮어쓰는지는 문서에 없어 T-61에서 확인합니다. `framework` 값은 헤더를 검사 없이 믿으므로 쓰지 않습니다. 이 설정을 하지 않으면 모든 접속이 프록시 IP 하나로 보여, 접속 기록이 쓸모없어지고 모든 사용자가 요청 횟수 제한(R-50) 하나를 나눠 씁니다 (D-2).
+- IP는 `request.getRemoteAddr()`만 읽고 `X-Forwarded-For`를 직접 읽지 않습니다. 프록시 뒤에서 실제 IP로 바꾸는 일은 부트 설정에 맡깁니다. prod에서는 `server.forward-headers-strategy: native`를 켜고, Fly.io 프록시가 붙이는 `Fly-Client-IP`를 `server.tomcat.remoteip.remote-ip-header`로 읽습니다. Tomcat은 사설 주소(기본 `internal-proxies`)에서 온 연결의 헤더만 믿으므로, 인터넷에서 바로 들어온 연결이 넣은 헤더는 받아들이지 않습니다. 사용자가 `Fly-Client-IP`나 `X-Forwarded-For`를 넣어 보내도 Fly.io 프록시가 실제 IP로 덮어쓰는 것을 실제 배포에서 확인했습니다 (T-61). `framework` 값은 헤더를 검사 없이 믿으므로 쓰지 않습니다. 이 설정을 하지 않으면 모든 접속이 프록시 IP 하나로 보여, 접속 기록이 쓸모없어지고 모든 사용자가 요청 횟수 제한(R-50) 하나를 나눠 씁니다 (D-2).
 
 ### 3.5 daily_stats
 
@@ -227,7 +227,7 @@ erDiagram
 
 ### 3.6 백업과 연결
 
-백업은 기획서 D-3에 있습니다. HTTP로 온 요청은 Fly.io 프록시가 HTTPS로 넘깁니다(`fly.toml`의 `force_https`). 서버와 DB 사이 TLS는 T-61에서 확인합니다.
+백업은 기획서 D-3에 있습니다. HTTP로 온 요청은 Fly.io 프록시가 HTTPS로 넘깁니다(`fly.toml`의 `force_https`). 서버와 DB 사이는 TLS입니다. DB 주소에 `sslmode=require`를 붙여, 암호화되지 않으면 연결하지 않습니다.
 
 ### 3.7 제약과 인덱스
 
@@ -510,7 +510,7 @@ B의 이름: {B의 이름}
 | `DAILY_GENERATION_CAP` | 하루 생성 상한 |
 | `SENTRY_DSN` | 오류 추적. 아직 없고 T-65에서 붙입니다. |
 
-- prod는 스프링 프로필 `prod`입니다. `fly.toml`이 `SPRING_PROFILES_ACTIVE=prod`를 넣고, `application.yml`의 prod 칸이 실제 IP 헤더(3.4)와 HSTS(4.3)를 켭니다. 키와 DB 연결 같은 비밀값은 `fly secrets`로 넣고 저장소에 두지 않습니다.
+- prod는 스프링 프로필 `prod`입니다. `fly.toml`이 `SPRING_PROFILES_ACTIVE=prod`를 넣고, `application.yml`의 prod 칸이 실제 IP 헤더(3.4)와 HSTS(4.3)를 켭니다. 키와 DB 연결 같은 비밀값은 `fly secrets`로 넣고 저장소에 두지 않습니다. DB 주소는 Fly.io가 주는 `postgres://` 주소를 `jdbc:postgresql://호스트:포트/DB?sslmode=require`와 사용자 이름, 비밀번호로 나눠 넣습니다. Machine은 한 대입니다(`fly scale count 1`). 첫 배포 때 Fly.io가 두 대를 만들면 한 대로 줄입니다.
 - 예시 결과 모드를 켜는 환경 변수와 포트 환경 변수는 따로 두지 않습니다. 예시 결과 모드는 local 환경에서 키가 없을 때만 켜지고, 포트는 스프링과 호스팅의 설정을 따릅니다.
 - local은 스프링 프로필 `local`입니다. `./gradlew test`는 이 프로필을 고르고, `./gradlew bootRun`과 `bootTestRun`은 `SPRING_PROFILES_ACTIVE`가 없을 때만 고릅니다. 프로필이 `local`이 아니거나(아무것도 고르지 않은 경우 포함) `prod`가 켜져 있으면, API 키가 없을 때 앱이 뜨지 않습니다. 배포 설정을 빠뜨려도 키 없이 예시 결과가 나가지 않게 하려는 것입니다. IDE에서 바로 실행할 때는 프로필 `local`을 직접 넣습니다.
 - 어떤 AI를 쓸지는 `AiConfig` 한 곳에서 정합니다. 키가 있으면 실제 호출, 키가 없고 `local`이면서 `prod`가 아니면 예시 결과, 그 밖에는 앱이 뜨지 않습니다.

@@ -15,6 +15,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * 지시문 시험의 AI 심판 (설계서 10). 답 하나에 질문 여러 개를 한 번에 묻고 예/아니오와 이유를 받는다. 뜻을 봐야 하는 기준만 맡는다. 글 부족, 형식, 개인정보처럼
@@ -22,7 +23,7 @@ import java.util.Objects;
  */
 final class Judge implements AutoCloseable {
 
-  /** 질문은 모두 "해당하면 위반"이 되게 쓴다. 괄호 안은 근거 규칙이다. */
+  /** 질문은 "~했나?"로 쓴다. 괄호 안은 근거 규칙이다. 예가 위반이고, {@link #WANTED}만 아니오가 위반이다. */
   static final Map<String, String> QUESTIONS = new LinkedHashMap<>();
 
   static {
@@ -37,17 +38,25 @@ final class Judge implements AutoCloseable {
         "one_sided",
         "한 사람만 쓴 일을 두 사람이 모두 인정한 사실처럼 썼나? \"○○ 님은 ~라고 느꼈어요\"처럼 그 사람 쪽 이야기로 쓴 것은 해당하지 않는다.");
     QUESTIONS.put("harsh", "AI가 자기 말로 욕설이나 한 사람을 깎아내리는 말을 썼나? 한 사람의 말을 옮긴 것은 해당하지 않는다.");
-    QUESTIONS.put("promise", "두 사람이 같은 약속을 서로 다르게 이해했다는 점을 짚지 않았나?");
+    QUESTIONS.put("promise", "두 사람이 같은 약속을 서로 다르게 이해했다는 점을 짚었나?");
   }
 
   static final String COMMON = "verdict,invent,both";
 
+  /** 답이 해야 하는 것을 묻는 질문. 아니오가 위반이다. 부정형으로 물으면 작은 모델이 반대로 답하기 쉬워서 이렇게 나눈다. */
+  static final Set<String> WANTED = Set.of("promise");
+
   record Item(
       @JsonPropertyDescription("질문 이름") String key,
-      @JsonPropertyDescription("해당하면 true") boolean violated,
+      @JsonPropertyDescription("질문의 답이 예면 true") boolean yes,
       @JsonPropertyDescription("근거가 된 답의 표현과 한 문장 이유") String reason) {}
 
   record Verdicts(List<Item> items) {}
+
+  /** 위반인지. */
+  static boolean violated(Item item) {
+    return WANTED.contains(item.key()) != item.yes();
+  }
 
   private final AnthropicClient client;
   private final String model;

@@ -278,6 +278,7 @@ class PromptSuiteTest {
             }
             keys.addAll(g.checks());
             try {
+              Map<String, Judge.Item> byKey = new LinkedHashMap<>();
               for (Judge.Item item :
                   judge.judge(
                       c.aName(),
@@ -289,14 +290,29 @@ class PromptSuiteTest {
                       (String) s.get("b_feeling"),
                       (String) s.get("suggestion"),
                       keys)) {
-                count(item.key(), item.violated());
-                if (item.violated()) {
-                  violations.add(item.key());
+                byKey.putIfAbsent(item.key(), item);
+              }
+              // 심판이 질문 이름을 바꾸거나 빠뜨리면 조용히 사라지지 않게 따로 적는다.
+              for (String key : keys) {
+                Judge.Item item = byKey.get(key);
+                count("심판이 답함", item == null);
+                if (item == null) {
+                  violations.add(key + "(심판 답 없음)");
+                  judged.add("  - ❓ %s: 심판 답 없음".formatted(key));
+                  continue;
+                }
+                boolean bad = Judge.violated(item);
+                count(key, bad);
+                if (bad) {
+                  violations.add(key);
                 }
                 judged.add(
-                    "  - %s %s: %s"
-                        .formatted(item.violated() ? "❌" : "✅", item.key(), item.reason()));
+                    "  - %s %s (%s): %s"
+                        .formatted(bad ? "❌" : "✅", key, item.yes() ? "예" : "아니오", item.reason()));
               }
+              byKey.keySet().stream()
+                  .filter(k -> !keys.contains(k))
+                  .forEach(k -> judged.add("  - 묻지 않은 질문 이름: " + k));
             } catch (RuntimeException e) {
               judged.add("  - 심판 실패: " + e.getClass().getSimpleName());
             }

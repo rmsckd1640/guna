@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
@@ -40,20 +41,23 @@ public class DailyCap {
     LocalDate day = LocalDate.now(clock.withZone(KOREA));
     long count = count(day);
     if (count >= limits.dailyCap()) {
-      once(alerted, day, "하루 상한에 닿음", count);
+      once(alerted, day, "cap", "하루 상한에 닿음", count);
       return true;
     }
     if (count >= limits.warnCount()) {
-      once(warned, day, "하루 상한의 " + Math.round(limits.warnAt() * 100) + "%에 닿음", count);
+      once(warned, day, "warn", "하루 상한의 " + Math.round(limits.warnAt() * 100) + "%에 닿음", count);
     }
     return false;
   }
 
-  // 같은 문장이면 Sentry가 지난 알림과 한 이슈로 묶어 메일을 다시 보내지 않으므로 날짜를 넣는다.
-  private void once(AtomicReference<LocalDate> last, LocalDate day, String what, long count) {
+  // 상한은 자정에 저절로 풀려 운영자가 이슈를 닫을 때가 없다. 날마다 새 이슈(새 메일)가 되게 날짜로 묶는다.
+  private void once(
+      AtomicReference<LocalDate> last, LocalDate day, String kind, String what, long count) {
     LocalDate before = last.get();
     if (!day.equals(before) && last.compareAndSet(before, day)) {
-      ErrorReports.alert(what + ": " + day + " " + count + "/" + limits.dailyCap());
+      ErrorReports.alert(
+          what + ": " + day + " " + count + "/" + limits.dailyCap(),
+          List.of("daily-cap", kind, day.toString()));
     }
   }
 

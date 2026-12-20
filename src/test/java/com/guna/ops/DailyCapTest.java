@@ -94,14 +94,18 @@ class DailyCapTest {
       assertThat(five.reached()).isFalse();
       assertThat(five.reached()).isFalse();
       assertThat(events.all()).hasSize(1);
-      assertThat(events.all().get(0)).contains("하루 상한의 80%에 닿음: 2026-12-17 4/5");
+      assertThat(events.all().get(0))
+          .contains("하루 상한의 80%에 닿음: 2026-12-17 4/5")
+          .contains("\"fingerprint\":[\"daily-cap\",\"warn\",\"2026-12-17\"]");
 
       calls(1);
       assertThat(five.reached()).isTrue();
       assertThat(five.reached()).isTrue();
       List<String> sent = events.all();
       assertThat(sent).hasSize(2);
-      assertThat(sent.get(1)).contains("하루 상한에 닿음: 2026-12-17 5/5");
+      assertThat(sent.get(1))
+          .contains("하루 상한에 닿음: 2026-12-17 5/5")
+          .contains("\"fingerprint\":[\"daily-cap\",\"cap\",\"2026-12-17\"]");
     }
   }
 

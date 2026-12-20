@@ -19,8 +19,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -66,7 +64,6 @@ class AnswerWorkTest {
     final Deque<Object> script = new ArrayDeque<>();
     volatile int calls;
     volatile Runnable onCall = () -> {};
-    volatile Statements last;
 
     @Override
     public String model() {
@@ -81,7 +78,6 @@ class AnswerWorkTest {
     @Override
     public synchronized AiReply interpret(Statements statements) {
       calls++;
-      last = statements;
       onCall.run();
       Object next = script.poll();
       if (next instanceof RuntimeException e) {
@@ -140,31 +136,6 @@ class AnswerWorkTest {
         .containsEntry("cache_write_tokens", null)
         .containsEntry("created_at", Timestamp.from(NOW));
     assertThat((Integer) calls.getFirst().get("latency_ms")).isNotNull().isGreaterThanOrEqualTo(0);
-  }
-
-  @ParameterizedTest
-  @CsvSource(
-      value = {
-        "couple,연인·부부",
-        "family,가족",
-        "friend,친구",
-        "coworker,직장 동료",
-        "other,NULL",
-        "NULL,NULL"
-      },
-      nullValues = "NULL")
-  @DisplayName("고른 관계는 AI에게 이름으로 넘기고, 고르지 않았거나 \"그 외\"면 넘기지 않는다 (D-19)")
-  void relation(String stored, String sent) {
-    String id = generating(1, LONG_A, LONG_B);
-    jdbc.sql("UPDATE sessions SET relation = :relation WHERE id = :id")
-        .param("relation", stored)
-        .param("id", id)
-        .update();
-    ai.then(reply("end_turn", answer("ok", "A의 마음", "B의 마음", "제안")));
-
-    work.run(id, 1);
-
-    assertThat(ai.last.relation()).isEqualTo(sent);
   }
 
   @Test

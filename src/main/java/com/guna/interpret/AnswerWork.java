@@ -3,7 +3,6 @@ package com.guna.interpret;
 import com.guna.interpret.AiCallFailed.Kind;
 import com.guna.ops.DailyCap;
 import com.guna.session.InputRules;
-import com.guna.session.Relation;
 import com.guna.session.SessionLimits;
 import java.time.Clock;
 import java.time.Instant;
@@ -70,9 +69,7 @@ class AnswerWork {
       save(id, generation, "insufficient", null, "short");
       return;
     }
-    String relation = Relation.from(job.relation()).flatMap(Relation::label).orElse(null);
-    Statements statements =
-        new Statements(job.aName(), job.aText(), job.bName(), job.bText(), relation);
+    Statements statements = new Statements(job.aName(), job.aText(), job.bName(), job.bText());
     int regenerated = 0;
     while (true) {
       // 부르기 직전마다 하루 상한을 본다. 다시 만들기도 센다 (R-51). 부르지 않았으므로 호출 기록은 남기지 않는다.

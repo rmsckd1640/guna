@@ -11,13 +11,7 @@ import org.springframework.stereotype.Repository;
 class AnswerStore {
 
   /** 답 만들기에 필요한 것. */
-  record Job(
-      String aName,
-      String aText,
-      String bName,
-      String bText,
-      String relation,
-      Instant generatingSince) {}
+  record Job(String aName, String aText, String bName, String bText, Instant generatingSince) {}
 
   private final JdbcClient jdbc;
 
@@ -29,7 +23,7 @@ class AnswerStore {
   Optional<Job> find(String id, int generation) {
     return jdbc.sql(
             """
-            SELECT a_name, a_text, b_name, b_text, relation, generating_since
+            SELECT a_name, a_text, b_name, b_text, generating_since
             FROM sessions
             WHERE id = :id AND state = 'generating' AND generation = :generation
             """)
@@ -41,7 +35,6 @@ class AnswerStore {
                 rs.getString("a_text"),
                 rs.getString("b_name"),
                 rs.getString("b_text"),
-                rs.getString("relation"),
                 rs.getTimestamp("generating_since").toInstant()))
         .optional();
   }

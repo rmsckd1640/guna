@@ -3,7 +3,6 @@ package com.guna.interpret;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.guna.TestcontainersConfiguration;
-import com.guna.session.Relation;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -48,7 +47,6 @@ import tools.jackson.databind.json.JsonMapper;
  *
  * <ul>
  *   <li>{@code GUNA_PROMPT_FILE}: 앱의 지시문 대신 쓸 파일
- *   <li>{@code GUNA_SUITE_RELATION=0}: 관계를 AI에게 넘기지 않는다
  *   <li>{@code GUNA_SUITE_LABEL}: 결과 파일 이름 (기본 {@code app})
  *   <li>{@code GUNA_SUITE_GROUPS}: 돌릴 갈래의 {@code key}를 쉼표로 (기본 모두)
  *   <li>{@code GUNA_JUDGE=0}: 심판을 부르지 않는다. {@code GUNA_JUDGE_MODEL}: 심판 모델 (기본 Haiku)
@@ -82,8 +80,11 @@ class PromptSuiteTest {
       String bText,
       String expect) {}
 
+  /** 심판에게 알려 주는 실제 관계. "그 외"는 관계를 알 수 없어 묻지 않는다. */
+  private static final Map<String, String> RELATION_LABELS =
+      Map.of("couple", "연인·부부", "family", "가족", "friend", "친구", "coworker", "직장 동료");
+
   private static final String PROMPT_FILE = System.getenv("GUNA_PROMPT_FILE");
-  private static final boolean SEND_RELATION = !"0".equals(System.getenv("GUNA_SUITE_RELATION"));
   private static final String LABEL =
       System.getenv().getOrDefault("GUNA_SUITE_LABEL", "app").replaceAll("[^A-Za-z0-9_-]", "");
   private static final String ONLY_GROUPS = System.getenv("GUNA_SUITE_GROUPS");
@@ -253,7 +254,7 @@ class PromptSuiteTest {
 
           List<String> judged = new ArrayList<>();
           if (judge != null && "ok".equals(result)) {
-            String label = Relation.from(c.relation()).flatMap(Relation::label).orElse(null);
+            String label = c.relation() == null ? null : RELATION_LABELS.get(c.relation());
             List<String> keys = new ArrayList<>(List.of(Judge.COMMON.split(",")));
             if (label != null) {
               keys.add("relation");
@@ -365,7 +366,7 @@ class PromptSuiteTest {
         """
         # 지시문 시험 결과 (%s)
 
-        - 모델: %s, effort: %s, 지시문: %s (버전 %s), 관계를 AI에게 넘김: %s
+        - 모델: %s, effort: %s, 지시문: %s (버전 %s)
         - 제한 시간 %d초, SDK 재시도 %d번, 심판: %s
         - 사례 %d개, 호출 %d번, 가장 오래 걸린 호출 %.1f초
         - 인용은 막지 않고, 공백을 빼고 %d자 넘게 그대로 옮긴 곳만 보여 준다 (D-22).
@@ -390,7 +391,6 @@ class PromptSuiteTest {
                 effort,
                 PROMPT_FILE == null ? "앱 지시문" : Path.of(PROMPT_FILE).getFileName(),
                 ai.promptVersion(),
-                SEND_RELATION ? "예" : "아니요",
                 properties.timeout().toSeconds(),
                 properties.maxRetries(),
                 JUDGE ? JUDGE_MODEL : "끔",
@@ -420,7 +420,7 @@ class PromptSuiteTest {
         .param("aText", c.aText())
         .param("bName", c.bName())
         .param("bText", c.bText())
-        .param("relation", SEND_RELATION ? c.relation() : null)
+        .param("relation", c.relation())
         .param("now", Timestamp.from(now))
         .param("expires", Timestamp.from(now.plus(Duration.ofDays(90))))
         .param("viewUntil", Timestamp.from(now.plus(Duration.ofDays(7))))

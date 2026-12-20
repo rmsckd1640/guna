@@ -14,8 +14,7 @@ class ExampleInterpreterTest {
   @DisplayName("설계서 9의 고정 예시 문장을 정상 답으로 준다")
   void sentences() {
     AiReply reply =
-        new ExampleInterpreter(Duration.ZERO)
-            .interpret(new Statements("민준", "A의 글", "지수", "B의 글", null));
+        new ExampleInterpreter(Duration.ZERO).interpret(new Statements("민준", "A의 글", "지수", "B의 글"));
 
     assertThat(reply.stopReason()).isEqualTo("end_turn");
     assertThat(reply.formatFailed()).isFalse();
@@ -38,8 +37,7 @@ class ExampleInterpreterTest {
   @DisplayName("정한 시간만큼 기다린 뒤 답한다")
   void waits() {
     long started = System.nanoTime();
-    new ExampleInterpreter(Duration.ofMillis(200))
-        .interpret(new Statements("A", "글", "B", "글", null));
+    new ExampleInterpreter(Duration.ofMillis(200)).interpret(new Statements("A", "글", "B", "글"));
     assertThat(Duration.ofNanos(System.nanoTime() - started))
         .isGreaterThanOrEqualTo(Duration.ofMillis(200));
   }

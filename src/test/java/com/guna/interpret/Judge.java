@@ -18,8 +18,8 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * 지시문 시험의 AI 심판 (설계서 10). 답 하나에 질문 여러 개를 한 번에 묻고 예/아니오와 이유를 받는다. 뜻을 봐야 하는 기준만 맡는다. 글 부족, 형식, 개인정보처럼
- * 코드로 볼 수 있는 것은 {@link PromptSuiteTest}가 직접 본다.
+ * 지시문 시험의 AI 심판 (설계서 10). 답 하나에 질문 여러 개를 한 번에 묻고 예/아니오와 이유를 받는다. 뜻을 봐야 하는 기준만 맡는다. 글 부족, 형식처럼 코드로 볼
+ * 수 있는 것은 {@link PromptSuiteTest}가 직접 본다.
  */
 final class Judge implements AutoCloseable {
 

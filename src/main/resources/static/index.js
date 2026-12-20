@@ -212,7 +212,7 @@ function openGuide() {
   guideDialog.scrollTop = 0;
 }
 
-// 관계 고르기 (S-01, R-07). 하나만 고르고, 다시 누르면 풀린다. 고른 값은 통계에만 쓰고 AI에게도 넘기지 않는다 (R-24).
+// 관계 고르기 (S-01, R-07). 하나만 고르고, 다시 누르면 풀린다. 고른 값은 통계에만 쓰고 AI에게 넘기지 않는다 (R-24).
 const RELATIONS = [["couple", "연인·부부"], ["family", "가족"], ["friend", "친구"], ["coworker", "직장 동료"], ["other", "그 외"]];
 function relationPicker() {
   let chosen = null;

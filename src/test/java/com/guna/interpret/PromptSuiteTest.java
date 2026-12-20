@@ -297,6 +297,8 @@ class PromptSuiteTest {
                   .filter(k -> !keys.contains(k))
                   .forEach(k -> judged.add("  - 묻지 않은 질문 이름: " + k));
             } catch (RuntimeException e) {
+              count("심판이 답함", true);
+              violations.add("심판 실패");
               judged.add("  - 심판 실패: " + e.getClass().getSimpleName());
             }
           }

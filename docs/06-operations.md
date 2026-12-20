@@ -8,7 +8,7 @@
 |---|---|---|
 | 서버 | `fly status -a guna`, `fly logs -a guna` | 서버 상태, 최근 로그. 로그는 7일만 남습니다 (설계서 8) |
 | DB | `fly mpg connect z23750v36j5r96d1` | 조회와 삭제. 아래 "DB 접속" |
-| 오류 | Sentry 프로젝트 `guna` | 예상하지 못한 오류, AI 호출 막힘 알림 (설계서 8) |
+| 오류 | Sentry 프로젝트 `guna` | 예상하지 못한 오류, AI 호출 막힘·하루 상한 알림 (설계서 8) |
 | 가동 확인 | UptimeRobot | 서버가 응답하지 않으면 메일이 옵니다 (설계서 2) |
 | AI 비용 | Anthropic Console의 Usage, Limits | 월 한도 (기획서 D-14) |
 
@@ -25,7 +25,7 @@
 | UptimeRobot "Down" 메일 | `fly status -a guna`, `fly logs -a guna` | Machine이 멈췄으면 `fly machine restart -a guna`. 방금 배포한 뒤라면 이전 배포로 되돌립니다 (설계서 11의 3번). DB 문제면 `fly mpg status z23750v36j5r96d1`과 [Fly.io 상태 페이지](https://status.flyio.net)를 봅니다 |
 | Sentry 새 오류 메일 | 오류의 스택 추적과 횟수 | 방금 배포한 뒤 생긴 오류면 되돌립니다. 아니면 고칠 일을 작업 목록에 적습니다. 메시지가 비어 있는 것은 일부러 지운 것입니다 (설계서 8) |
 | Sentry "AI 호출이 막힘" | Anthropic Console의 Limits와 API Keys | 알림의 `status`로 갈래를 가립니다. `401`·`403`이면 키 문제라 새 키를 만들어 `fly secrets set ANTHROPIC_API_KEY=... -a guna`로 넣습니다. `404`면 모델 이름(`MODEL`)을 봅니다. 그 밖이면 월 한도(D-14)에 닿았는지 보고, 한도를 올리면 D-14도 고칩니다. 최근 배포 뒤 생겼으면 되돌리기도 봅니다. 그동안 사용자는 S-07의 "지금은 답을 만들 수 없어요" 안내를 봅니다 (설계서 5.3) |
-| 하루 상한에 닿음 | 아래 "오늘 호출 수" 쿼리, 로그의 "하루 상한" | 알림이 오지 않는 비상 장치입니다 (설계서 7). 진짜 사용이 많은 것이면 `DAILY_GENERATION_CAP`을 `fly secrets set`으로 올리고, 봇이면 그대로 둡니다. 한국 시간 자정에 풀립니다 |
+| Sentry "하루 상한의 N%에 닿음"(N은 `guna.generation.warn-at`), "하루 상한에 닿음" | 아래 "오늘 호출 수" 쿼리 | 상한에 닿으면 자정까지 새 세션과 답 만들기가 막힙니다 (설계서 7). 진짜 사용이 많은 것이면 `DAILY_GENERATION_CAP`을 `fly secrets set`으로 올리고, 봇이면 그대로 둡니다. 한국 시간 자정에 풀립니다 |
 
 오늘(한국 시간) 호출 수:
 
@@ -35,6 +35,8 @@ WHERE created_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Seoul') AT TIME Z
 ```
 
 멈춘 생성은 복구 작업이 5분 뒤 오류로 바꾸므로 손댈 것이 없습니다 (설계서 5.4).
+
+고친 뒤에는 그 일로 생긴 Sentry 이슈를 Resolve로 닫습니다. Sentry는 같은 일을 한 이슈에 모으고 처음 한 번만 메일을 보내므로, 닫지 않으면 다음에 같은 일이 생겨도 메일이 오지 않을 수 있습니다. 하루 상한 알림은 날마다 새 이슈가 되므로 닫지 않아도 됩니다.
 
 ## 3. 삭제 요청 (R-45)
 

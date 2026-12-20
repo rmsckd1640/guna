@@ -17,6 +17,8 @@ server:
     whitelabel:
       enabled: false
 
+# prod에서 바뀌는 값은 파일 끝의 prod 칸에서 덮어쓴다 (설계서 9).
+
 guna:
   input:
     text-max: 2000
@@ -66,3 +68,23 @@ guna:
     # 생성을 시작한 뒤 이만큼 지나도 generating이면 오류로 바꾼다. 이 일을 하는 주기 (R-12, 설계서 5.4).
     stuck-after: 5m
     recover-every: 1m
+  # 브라우저가 HTTPS만 쓰도록 기억하는 시간 (설계서 4.3). 0이면 붙이지 않고, prod에서만 켠다.
+  hsts:
+    max-age: 0s
+
+---
+# 실제 서비스 (설계서 9). 호스팅(fly.toml)이 SPRING_PROFILES_ACTIVE=prod로 고른다.
+spring:
+  config:
+    activate:
+      on-profile: prod
+server:
+  # 호스팅 프록시가 붙인 실제 IP와 https 여부를 Tomcat이 받아들인다 (설계서 3.4). Tomcat은 사설 주소에서 온 연결만 프록시로 믿는다.
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      remote-ip-header: Fly-Client-IP
+guna:
+  hsts:
+    # 처음에는 하루. 도메인을 정하고(D-4) 문제가 없으면 늘린다.
+    max-age: 1d

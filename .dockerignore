@@ -1,0 +1,7 @@
+# 이미지에는 빌드에 필요한 파일만 넣는다. 키가 든 파일은 절대 넣지 않는다.
+*
+!gradlew
+!gradle/
+!settings.gradle.kts
+!build.gradle.kts
+!src/main/

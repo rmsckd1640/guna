@@ -14,7 +14,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 /**
  * 모든 응답(화면, API, 오류)에 설계서 4.3의 헤더를 붙인다. 응답을 만들기 전에 붙이므로 오류 응답에도 남는다.
  *
- * <p>HSTS(prod 전용)는 T-61에서 붙인다. 다른 필터가 바로 답하는 경우(요청 횟수 제한 429, 64KB 초과 413)에도 붙도록 가장 먼저 돈다.
+ * <p>HSTS는 prod에서만 붙인다({@link HstsProperties}). 호스팅이 HTTP를 HTTPS로 넘기므로 요청이 HTTPS인지 따로 보지 않는다. 브라우저는
+ * HTTP로 받은 HSTS를 무시한다. 다른 필터가 바로 답하는 경우(요청 횟수 제한 429, 64KB 초과 413)에도 붙도록 가장 먼저 돈다.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -24,6 +25,12 @@ public class ResponseHeadersFilter extends OncePerRequestFilter {
   static final String CSP =
       "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'";
 
+  private final String hsts;
+
+  public ResponseHeadersFilter(HstsProperties hsts) {
+    this.hsts = hsts.headerValue();
+  }
+
   @Override
   protected void doFilterInternal(
       HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -32,6 +39,9 @@ public class ResponseHeadersFilter extends OncePerRequestFilter {
     response.setHeader("X-Content-Type-Options", "nosniff");
     response.setHeader("Content-Security-Policy", CSP);
     response.setHeader("Referrer-Policy", "no-referrer");
+    if (hsts != null) {
+      response.setHeader("Strict-Transport-Security", hsts);
+    }
     String path = request.getRequestURI();
     if (path.startsWith("/s/") || path.startsWith("/api/")) {
       response.setHeader("X-Robots-Tag", "noindex");

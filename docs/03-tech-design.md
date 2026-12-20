@@ -88,12 +88,12 @@ sequenceDiagram
 
 ## 2. 기술 선택
 
-서버는 스프링 부트와 자바입니다 (D-1). 버전과 도구는 [개발 규칙](05-conventions.md) 1장에 있습니다. 아래는 아직 정하지 않은 자리입니다.
+서버는 스프링 부트와 자바입니다 (D-1). 버전과 도구는 [개발 규칙](05-conventions.md) 1장에 있습니다.
 
 | 자리 | 선택 | 상태 |
 |---|---|---|
-| 호스팅 | 상시 서버를 주는 곳 | 미정 (D-2) |
-| DB 업체 | Postgres를 주는 곳 | 미정 (D-3) |
+| 호스팅 | Fly.io 도쿄(`nrt`). 설정은 `fly.toml`, 이미지는 `Dockerfile` | 확정 (D-2) |
+| DB 업체 | Fly.io 관리형 Postgres 도쿄 | 확정 (D-3) |
 | 오류 추적 | Sentry | 가정 (D-17) |
 
 ## 3. 데이터
@@ -203,7 +203,7 @@ erDiagram
 
 - `/api/health`와 2~3초마다 오는 상태 확인(A-02)은 줄 수가 많아지므로 남기지 않습니다. 보내는 요청(A-01, A-03, A-04, A-05)과 화면 첫 접속(`/`, `/privacy`, `/s/{id}`)만 남깁니다. 보내는 요청은 요청 횟수 제한(7장)이 세는 요청과 같습니다.
 - 접속 기록 필터는 요청 횟수 제한 필터와 본문 크기 필터보다 바깥에서 돌아, 막힌 요청(`429`, `413`)과 오류 응답도 응답 코드와 함께 남깁니다. 기록을 넣은 뒤 응답을 내보내므로, 손님이 응답을 받았을 때는 기록이 이미 있습니다.
-- IP는 `request.getRemoteAddr()`만 읽고 `X-Forwarded-For`를 직접 읽지 않습니다. 프록시 뒤에서 실제 IP로 바꾸는 일은 부트 설정에 맡깁니다. 호스팅을 정할 때 `server.forward-headers-strategy: native`로 켜고, 호스팅 프록시의 주소 대역을 `server.tomcat.remoteip.internal-proxies`(또는 `trusted-proxies`)에 넣습니다. 그러면 Tomcat이 믿는 프록시가 붙인 값만 받아들여, 사용자가 넣은 가짜 헤더를 막습니다. `framework` 값은 헤더를 검사 없이 믿으므로 쓰지 않습니다. 이 설정을 하지 않으면 모든 접속이 프록시 IP 하나로 보여, 접속 기록이 쓸모없어지고 모든 사용자가 요청 횟수 제한(R-50) 하나를 나눠 씁니다 (D-2).
+- IP는 `request.getRemoteAddr()`만 읽고 `X-Forwarded-For`를 직접 읽지 않습니다. 프록시 뒤에서 실제 IP로 바꾸는 일은 부트 설정에 맡깁니다. prod에서는 `server.forward-headers-strategy: native`를 켜고, Fly.io 프록시가 붙이는 `Fly-Client-IP`를 `server.tomcat.remoteip.remote-ip-header`로 읽습니다. Tomcat은 사설 주소(기본 `internal-proxies`)에서 온 연결의 헤더만 믿으므로, 인터넷에서 바로 들어온 연결이 넣은 헤더는 받아들이지 않습니다. 사용자가 `Fly-Client-IP`나 `X-Forwarded-For`를 넣어 보내도 Fly.io 프록시가 실제 IP로 덮어쓰는 것을 실제 배포에서 확인했습니다 (T-61). `framework` 값은 헤더를 검사 없이 믿으므로 쓰지 않습니다. 이 설정을 하지 않으면 모든 접속이 프록시 IP 하나로 보여, 접속 기록이 쓸모없어지고 모든 사용자가 요청 횟수 제한(R-50) 하나를 나눠 씁니다 (D-2).
 
 ### 3.5 daily_stats
 
@@ -227,7 +227,7 @@ erDiagram
 
 ### 3.6 백업과 연결
 
-백업은 기획서 D-3, 서버와 DB 사이 TLS와 HTTPS 넘기기는 T-61에서 정합니다.
+백업은 기획서 D-3에 있습니다. HTTP로 온 요청은 Fly.io 프록시가 HTTPS로 넘깁니다(`fly.toml`의 `force_https`). 서버와 DB 사이는 TLS입니다. DB 주소에 `sslmode=require`를 붙여, 암호화되지 않으면 연결하지 않습니다.
 
 ### 3.7 제약과 인덱스
 
@@ -360,7 +360,7 @@ RETURNING generation;
 | `Content-Security-Policy` | `default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'` | 화면이 우리 서버의 파일만 쓰게 해서, 사용자 글이나 AI 답에 스크립트가 섞여도 실행되지 않게 합니다(XSS의 두 번째 방어선). `frame-ancestors`는 다른 사이트가 화면을 틀 안에 넣지 못하게 하고, 처리방침이 같은 사이트의 틀(`<iframe src="/privacy">`)로 열리므로 `'none'`이 아니라 `'self'`입니다. |
 | `Referrer-Policy` | `no-referrer` | 결과 링크는 아는 사람이면 누구나 여는 주소라, 다른 곳으로 주소가 새지 않게 합니다. |
 | `X-Robots-Tag` | `noindex`. `/s/`와 `/api/` 응답에만 | 검색엔진이 결과 화면을 색인하지 않게 합니다. 처음 화면 `/`과 처리방침은 검색에 나와야 하므로 붙이지 않습니다. |
-| `Strict-Transport-Security` | prod에서만. 처음에는 `max-age=86400`(하루). 아직 없고 T-61에서 붙입니다. | 첫 접속부터 HTTPS만 쓰게 합니다. 한번 길게 걸면 되돌리기 어려워서, 도메인을 정하고(D-4) 문제가 없으면 늘립니다. `includeSubDomains`와 `preload`는 그때 정합니다. |
+| `Strict-Transport-Security` | prod에서만(`guna.hsts.max-age`). 처음에는 `max-age=86400`(하루). | 첫 접속부터 HTTPS만 쓰게 합니다. 한번 길게 걸면 되돌리기 어려워서, 도메인을 정하고(D-4) 문제가 없으면 늘립니다. `includeSubDomains`와 `preload`는 그때 정합니다. |
 
 - `robots.txt`는 `/api/`만 막습니다. `/s/`를 막으면 검색엔진이 페이지를 열지 않아 `noindex`를 보지 못하고, 다른 곳에 링크가 걸리면 주소가 검색에 나올 수 있습니다 (Google 검색 센터 "noindex로 색인 차단" 문서).
 - 이 CSP는 인라인 스크립트·스타일을 막습니다. 그래서 스크립트와 스타일은 별도 파일(`index.js`, `index.css`, `privacy.js`, `privacy.css`)에 두고, 아이콘도 `data:` 주소가 아닌 `favicon.svg` 파일로 둡니다. 화면 스크립트는 `style` 속성을 만들지 않고 `index.css`의 클래스를 붙입니다. 이 파일들도 화면 파일처럼 `no-store`로 보냅니다.
@@ -456,7 +456,7 @@ B의 이름: {B의 이름}
 
 서버가 답을 만드는 도중에 재시작되면 세션이 `generating`에 남습니다. 1분마다 도는 예약 작업(`guna.answer.recover-every`, 앱이 뜬 뒤 1분부터)이 `generating_since`가 5분(`guna.answer.stuck-after`) 넘은 세션을 `error`(`temporary`)로 바꿉니다. 기준 시각(`:now - 5분`)은 자바에서 계산해 넘깁니다. 늦게 끝난 이전 작업은 상태가 `error`이거나 다시 시도로 `generation`이 바뀌어 있어 저장되지 않습니다.
 
-- 앱이 꺼질 때는 도는 답 만들기를 30초까지 기다립니다(`spring.task.execution.shutdown`). 그 안에 끝난 작업은 결과를 저장하고, 넘은 작업은 사라져 위 복구가 정리합니다. 호스팅이 종료 신호 뒤 강제로 끄기까지 주는 시간은 호스팅을 정할 때 확인해 맞춥니다 (D-2).
+- 앱이 꺼질 때는 도는 답 만들기를 30초까지 기다립니다(`spring.task.execution.shutdown`). 그 안에 끝난 작업은 결과를 저장하고, 넘은 작업은 사라져 위 복구가 정리합니다. 호스팅은 종료 신호(`SIGTERM`) 뒤 40초를 기다린 다음 강제로 끕니다 (`fly.toml`의 `kill_timeout`).
 - 기다리는 동안 저장할 수 있도록 `answerExecutor`는 DB 연결(`dataSource`)과 AI 호출 객체(`interpreter`)보다 먼저 닫히게 합니다(`@DependsOn`). 부트의 `applicationTaskExecutor`를 쓰면 DB 연결이 먼저 닫혀 저장하지 못하기 때문입니다.
 
 ## 6. 예약 작업
@@ -500,7 +500,7 @@ B의 이름: {B의 이름}
 | 환경 | 용도 | AI 호출 | DB |
 |---|---|---|---|
 | local | 개발 | 키가 없으면 예시 결과, 있으면 실제 호출 | 로컬 Postgres |
-| prod | 실제 서비스 | 실제 호출 | 관리형 Postgres (D-2에 따라 방법이 달라집니다) |
+| prod | 실제 서비스 | 실제 호출 | Fly.io 관리형 Postgres (D-3) |
 
 | 환경 변수 | 설명 |
 |---|---|
@@ -510,6 +510,7 @@ B의 이름: {B의 이름}
 | `DAILY_GENERATION_CAP` | 하루 생성 상한 |
 | `SENTRY_DSN` | 오류 추적. 아직 없고 T-65에서 붙입니다. |
 
+- prod는 스프링 프로필 `prod`입니다. `fly.toml`이 `SPRING_PROFILES_ACTIVE=prod`를 넣고, `application.yml`의 prod 칸이 실제 IP 헤더(3.4)와 HSTS(4.3)를 켭니다. 키와 DB 연결 같은 비밀값은 `fly secrets`로 넣고 저장소에 두지 않습니다. DB 주소는 Fly.io가 주는 `postgres://` 주소를 `jdbc:postgresql://호스트:포트/DB?sslmode=require`와 사용자 이름, 비밀번호로 나눠 넣습니다. Machine은 한 대입니다(`fly scale count 1`). 첫 배포 때 Fly.io가 두 대를 만들면 한 대로 줄입니다.
 - 예시 결과 모드를 켜는 환경 변수와 포트 환경 변수는 따로 두지 않습니다. 예시 결과 모드는 local 환경에서 키가 없을 때만 켜지고, 포트는 스프링과 호스팅의 설정을 따릅니다.
 - local은 스프링 프로필 `local`입니다. `./gradlew test`는 이 프로필을 고르고, `./gradlew bootRun`과 `bootTestRun`은 `SPRING_PROFILES_ACTIVE`가 없을 때만 고릅니다. 프로필이 `local`이 아니거나(아무것도 고르지 않은 경우 포함) `prod`가 켜져 있으면, API 키가 없을 때 앱이 뜨지 않습니다. 배포 설정을 빠뜨려도 키 없이 예시 결과가 나가지 않게 하려는 것입니다. IDE에서 바로 실행할 때는 프로필 `local`을 직접 넣습니다.
 - 어떤 AI를 쓸지는 `AiConfig` 한 곳에서 정합니다. 키가 있으면 실제 호출, 키가 없고 `local`이면서 `prod`가 아니면 예시 결과, 그 밖에는 앱이 뜨지 않습니다.
@@ -530,11 +531,11 @@ B의 이름: {B의 이름}
 
 브랜치와 CI는 [개발 규칙](05-conventions.md) 9장에 있습니다.
 
-1. `main`에 합쳐지면 호스팅이 자동으로 배포합니다 (D-2에 따라 방법이 달라집니다. 아직 없고 T-62에서 붙입니다).
+1. `Dockerfile`로 이미지를 만들어 `fly.toml`대로 Fly.io에 올립니다. 블루그린 배포라 새 Machine이 `/api/health`를 통과한 뒤 요청을 넘기고 옛 Machine을 끕니다. `main`에 합쳐지면 자동으로 배포하는 일은 아직 없고 T-62에서 붙입니다.
 2. 배포 뒤 `/api/health`와 실제 한 번 써 보기로 확인합니다.
-3. 문제가 있으면 호스팅의 이전 배포로 되돌립니다 (D-2에 따라 방법이 달라집니다).
+3. 문제가 있으면 이전 배포로 되돌립니다 (방법은 T-62에서 적습니다).
 
-DB 변경은 이전 코드에서도 돌아가게 합니다. 열을 지우거나 이름을 바꿀 때는 두 번에 나눕니다.
+배포 중에는 두 버전이 잠깐 함께 돕니다. 그래서 DB 변경은 이전 코드에서도 돌아가게 합니다. 열을 지우거나 이름을 바꿀 때는 두 번에 나눕니다.
 
 ## 12. 처리방침과 구현의 대응
 

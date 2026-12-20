@@ -30,3 +30,16 @@ jobs:
         with:
           name: reports
           path: build/reports/
+
+  # main에서 check가 통과하면 Fly.io에 올린다 (설계서 11). 키는 저장소 비밀값 FLY_API_TOKEN(앱 guna 전용 배포 토큰)이다.
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: superfly/flyctl-actions/setup-flyctl@1.6
+      - run: flyctl deploy --remote-only
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

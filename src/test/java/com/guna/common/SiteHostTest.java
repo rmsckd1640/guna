@@ -51,7 +51,7 @@ class SiteHostTest {
   }
 
   @Test
-  @DisplayName("넘길 주소가 있는데 대표 주소가 없으면 앱이 뜨지 않는다")
+  @DisplayName("넘길 주소가 있는데 대표 주소가 없으면 설정을 받지 않는다")
   void requiresHost() {
     assertThatThrownBy(() -> new SiteHost(" ", List.of("guna.fly.dev")))
         .isInstanceOf(IllegalArgumentException.class);

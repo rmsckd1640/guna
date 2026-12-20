@@ -516,7 +516,7 @@ B의 이름: {B의 이름}
 | `DAILY_GENERATION_CAP` | 하루 생성 상한 |
 | `SENTRY_DSN` | 오류 추적 주소. 없으면(local, 테스트) 보내지 않습니다. prod는 `fly secrets`로 넣습니다. |
 
-- prod는 스프링 프로필 `prod`입니다. `fly.toml`이 `SPRING_PROFILES_ACTIVE=prod`를 넣고, `application.yml`의 prod 칸이 실제 IP 헤더(3.4)와 HSTS(4.3)를 켭니다. 키와 DB 연결 같은 비밀값은 `fly secrets`로 넣고 저장소에 두지 않습니다. DB 주소는 Fly.io가 주는 `postgres://` 주소를 `jdbc:postgresql://호스트:포트/DB?sslmode=require`와 사용자 이름, 비밀번호로 나눠 넣습니다. Machine은 한 대입니다(`fly scale count 1`). 첫 배포 때 Fly.io가 두 대를 만들면 한 대로 줄입니다.
+- prod는 스프링 프로필 `prod`입니다. `fly.toml`이 `SPRING_PROFILES_ACTIVE=prod`를 넣고, `application.yml`의 prod 칸이 실제 IP 헤더(3.4), HSTS(4.3), 대표 주소로 넘기기(4.3)를 켭니다. 키와 DB 연결 같은 비밀값은 `fly secrets`로 넣고 저장소에 두지 않습니다. DB 주소는 Fly.io가 주는 `postgres://` 주소를 `jdbc:postgresql://호스트:포트/DB?sslmode=require`와 사용자 이름, 비밀번호로 나눠 넣습니다. Machine은 한 대입니다(`fly scale count 1`). 첫 배포 때 Fly.io가 두 대를 만들면 한 대로 줄입니다.
 - 예시 결과 모드를 켜는 환경 변수와 포트 환경 변수는 따로 두지 않습니다. 예시 결과 모드는 local 환경에서 키가 없을 때만 켜지고, 포트는 스프링과 호스팅의 설정을 따릅니다.
 - local은 스프링 프로필 `local`입니다. `./gradlew test`는 이 프로필을 고르고, `./gradlew bootRun`과 `bootTestRun`은 `SPRING_PROFILES_ACTIVE`가 없을 때만 고릅니다. 프로필이 `local`이 아니거나(아무것도 고르지 않은 경우 포함) `prod`가 켜져 있으면, API 키가 없을 때 앱이 뜨지 않습니다. 배포 설정을 빠뜨려도 키 없이 예시 결과가 나가지 않게 하려는 것입니다. IDE에서 바로 실행할 때는 프로필 `local`을 직접 넣습니다.
 - 어떤 AI를 쓸지는 `AiConfig` 한 곳에서 정합니다. 키가 있으면 실제 호출, 키가 없고 `local`이면서 `prod`가 아니면 예시 결과, 그 밖에는 앱이 뜨지 않습니다.

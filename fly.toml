@@ -11,6 +11,7 @@ kill_timeout = 40
 
 [env]
   SPRING_PROFILES_ACTIVE = "prod"
+  # 로그 시각을 한국 시간으로 보려는 것이다. 코드는 이 값에 기대지 않고 시간대를 직접 정한다 (개발 규칙 7장).
   TZ = "Asia/Seoul"
 
 # 새 Machine이 헬스 체크를 통과한 뒤 요청을 넘기고 옛 Machine을 끈다. 배포 중에 끊기지 않는다.

@@ -39,7 +39,7 @@ guna/
 │       └── prompts/            AI 지시문
 ├── src/test/                   테스트
 ├── docs/                       기획 문서, 작업 목록, 개발 규칙
-├── .github/                    CI, 이슈·PR 양식, Dependabot
+├── .github/                    CI, PR 양식, Dependabot
 ├── .claude/                    AI 코딩 도구의 권한 설정, 훅
 ├── .githooks/                  git 훅 (pre-push)
 ├── scripts/                    PR 규칙 확인(check-pr.sh)
@@ -63,5 +63,5 @@ guna/
 
 ## 작업 방식
 
-- 작업 흐름(T-번호, 이슈, 브랜치, PR, 리뷰)은 [개발 규칙](docs/05-conventions.md) 9장, AI와 함께 일하는 규칙은 11장에 있습니다.
+- 작업 흐름(T-번호, 브랜치, PR, 리뷰)은 [개발 규칙](docs/05-conventions.md) 9장, AI와 함께 일하는 규칙은 11장에 있습니다.
 - 사용자 글은 로그, 오류 추적 도구, 분석 도구에 남기지 않습니다.

@@ -1,0 +1,37 @@
+# Fly.io 설정 (설계서 11, D-2). 앱 이름은 처음 만들 때 정한 이름으로 바꾼다.
+app = "guna"
+primary_region = "nrt"
+
+# 앱은 도는 답 만들기를 30초까지 기다린 뒤 꺼진다 (설계서 5.4). 그보다 길게 기다려 준다.
+kill_signal = "SIGTERM"
+kill_timeout = 40
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  SPRING_PROFILES_ACTIVE = "prod"
+  TZ = "Asia/Seoul"
+
+# 새 Machine이 헬스 체크를 통과한 뒤 요청을 넘기고 옛 Machine을 끈다. 배포 중에 끊기지 않는다.
+[deploy]
+  strategy = "bluegreen"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # 요청이 없어도 끄지 않는다. 예약 작업(삭제, 복구, 집계)이 돌아야 한다.
+  auto_stop_machines = "off"
+  auto_start_machines = false
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    grace_period = "40s"
+    interval = "15s"
+    timeout = "5s"
+    method = "GET"
+    path = "/api/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"

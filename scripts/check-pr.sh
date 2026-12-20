@@ -27,7 +27,7 @@ if printf '%s' "$PR_BRANCH" | grep -Eq "^($TYPES)/t[0-9]+-[a-z0-9]+(-[a-z0-9]+)*
   task=$(printf 'T-%02d' "$(printf '%s' "$num" | sed 's/^0*//')")
   echo "✓ 브랜치 $PR_BRANCH ($task)"
 elif printf '%s' "$PR_BRANCH" | grep -Eq "^($TYPES)/[a-z][a-z0-9]*(-[a-z0-9]+)*$" &&
-  ! printf '%s' "$PR_BRANCH" | grep -Eq "^[a-z]+/t[0-9]+(-|$)"; then
+  ! printf '%s' "$PR_BRANCH" | grep -Eq "^[a-z]+/t[0-9]"; then
   echo "✓ 브랜치 $PR_BRANCH (작업 목록에 없는 일)"
 else
   bad "브랜치 이름이 '종류/t번호-영어-설명'이나 '종류/영어-설명'이 아닙니다: $PR_BRANCH (예: feat/t21-create-session, docs/fix-typo)"

@@ -31,17 +31,55 @@ jobs:
           name: reports
           path: build/reports/
 
-  # main에서 check가 통과하면 Fly.io에 올린다 (설계서 11). 키는 production 환경의 비밀값 FLY_API_TOKEN(앱 guna 전용 배포 토큰)이고, 이 환경은 main에서만 쓸 수 있다.
+  # main에서 check가 통과하면 Fly.io에 올린다. 서버와 상관없는 파일만 바뀌었으면 건너뛴다(아래 changes, 설계서 11). 키는 production 환경의 비밀값 FLY_API_TOKEN(앱 guna 전용 배포 토큰)이고, 이 환경은 main에서만 쓸 수 있다.
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: check
     environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      # 마지막으로 성공한 main 실행을 찾으려고 실행 기록을 읽는다.
+      actions: read
     steps:
       - uses: actions/checkout@v7
+        with:
+          # 마지막으로 성공한 커밋과 비교하려고 기록을 모두 받는다.
+          fetch-depth: 0
+      # 마지막으로 이 CI가 끝까지 성공한 main 커밋과 비교한다. 테스트와 배포가 이 실행 안에 함께 있어서,
+      # 성공했다면 그 커밋의 서버 파일이 서버에 있다(배포했거나, 바뀐 서버 파일이 없어 건너뜀).
+      # 취소·실패한 실행은 기준이 되지 못해 그 변경도 비교에 들어간다.
+      # 바뀐 파일이 모두 서버와 상관없는 아래 목록 안이면 배포를 건너뛴다. 목록 밖의 파일이 하나라도 바뀌었거나
+      # 기준 커밋을 찾을 수 없으면 배포한다. 지시문(src/main/resources/prompts/*.md)은 src/main 안이라 배포된다.
+      - id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push \
+            --status success --limit 1 --json headSha -q '.[0].headSha' || true)
+          echo "비교 기준: ${base:-없음}"
+          skip='^(docs/|src/test/|\.claude/|\.githooks/|scripts/|README\.md$|CLAUDE\.md$|compose\.yaml$|\.env\.example$|\.gitignore$|\.gitattributes$|gradlew\.bat$)'
+          # 바뀐 파일 목록이 비면(비교 실패 포함) 진짜 "변경 없음"과 구분할 수 없어 배포 쪽으로 보낸다.
+          changed=""
+          if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+            changed=$(git diff --name-only "$base" "$GITHUB_SHA" || true)
+          fi
+          # 옛 실행을 뒤늦게 다시 실행했는데 더 새 커밋의 실행이 이미 성공했으면, 그 실행이 이 변경까지 올렸으므로
+          # 배포하지 않는다. 배포하면 서버가 옛 코드로 돌아간다.
+          if [ -n "$changed" ] && [ "$base" != "$GITHUB_SHA" ] && git merge-base --is-ancestor "$GITHUB_SHA" "$base"; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "더 새 커밋(${base})의 실행이 이미 성공해 배포하지 않았습니다." >> "$GITHUB_STEP_SUMMARY"
+          elif [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -Eqv "$skip"; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "서버와 상관없는 파일만 바뀌어 배포를 건너뛰었습니다." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
       # 토큰과 같은 일에서 도는 바깥 액션이라 태그 대신 커밋으로 고정한다. Dependabot이 둘 다 갱신한다.
-      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
-      - run: flyctl deploy --remote-only
+      - if: steps.changes.outputs.deploy == 'true'
+        uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+      - if: steps.changes.outputs.deploy == 'true'
+        run: flyctl deploy --remote-only
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

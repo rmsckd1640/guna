@@ -533,7 +533,7 @@ B의 이름: {B의 이름}
 
 브랜치와 CI는 [개발 규칙](05-conventions.md) 9장에 있습니다.
 
-1. `Dockerfile`로 이미지를 만들어 `fly.toml`대로 Fly.io에 올립니다. 블루그린 배포라 새 Machine이 `/api/health`를 통과한 뒤 요청을 넘기고 옛 Machine을 끕니다. `main`에 합쳐져 CI의 `check`가 통과하면 같은 실행의 `deploy`가 `flyctl deploy --remote-only`로 올립니다. 이미지는 Fly.io의 빌더에서 만듭니다. 토큰은 GitHub 환경 `production`의 비밀값 `FLY_API_TOKEN`이고(이 환경은 `main`에서만 쓸 수 있습니다), 앱 `guna`에만 쓸 수 있는 배포 토큰(`fly tokens create deploy`)입니다.
+1. `Dockerfile`로 이미지를 만들어 `fly.toml`대로 Fly.io에 올립니다. 블루그린 배포라 새 Machine이 `/api/health`를 통과한 뒤 요청을 넘기고 옛 Machine을 끕니다. `main`에 합쳐져 CI의 `check`가 통과하면 같은 실행의 `deploy`가 `flyctl deploy --remote-only`로 올립니다. 마지막으로 CI가 끝까지 성공한 `main` 커밋과 비교해, 그 사이에 바뀐 파일이 모두 서버와 상관없는 것(문서, 테스트, `.claude/`, `scripts/` 등. 목록은 `ci.yml`)이면 배포를 건너뜁니다. 테스트와 배포가 한 실행 안에 있어서 "끝까지 성공"은 "서버가 그 커밋과 같다"는 뜻이고, 취소되거나 실패한 실행의 변경은 다음 실행의 비교에 들어갑니다. 옛 실행을 뒤늦게 다시 실행해도 더 새 커밋의 실행이 이미 성공했으면 배포하지 않습니다. 그 실행이 옛 변경까지 올렸고, 배포하면 서버가 옛 코드로 돌아가기 때문입니다. 배포를 다른 워크플로로 떼어 내면 이 전제가 깨지므로 판단도 함께 바꿉니다. 이미지는 Fly.io의 빌더에서 만듭니다. 토큰은 GitHub 환경 `production`의 비밀값 `FLY_API_TOKEN`이고(이 환경은 `main`에서만 쓸 수 있습니다), 앱 `guna`에만 쓸 수 있는 배포 토큰(`fly tokens create deploy`)입니다.
 2. 배포 뒤 `/api/health`와 실제 한 번 써 보기로 확인합니다.
 3. 문제가 있으면 이전 배포로 되돌립니다. `fly releases -a guna --image`로 이전 이미지를 찾아 `fly deploy -a guna --image <이미지>`로 다시 올립니다. 이것도 블루그린이라 끊기지 않습니다. 비밀값(`fly secrets`)은 이미지에 없어서 되돌아가지 않습니다. 그다음 `main`에서 문제가 된 PR을 되돌리는 PR을 합칩니다. 그러지 않으면 다음 합치기 때 문제가 다시 올라갑니다. DB 변경(Flyway)은 되돌리지 않으므로, 이전 코드가 새 DB에서 돌아가야 합니다 (아래 문단).
 

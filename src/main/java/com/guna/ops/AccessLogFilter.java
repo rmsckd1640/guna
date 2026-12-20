@@ -26,7 +26,7 @@ import org.springframework.web.util.ContentCachingResponseWrapper;
  * 두어도 된다.
  */
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE + 1)
+@Order(Ordered.HIGHEST_PRECEDENCE + 2)
 public class AccessLogFilter extends OncePerRequestFilter {
 
   private static final Logger log = LoggerFactory.getLogger(AccessLogFilter.class);

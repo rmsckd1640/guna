@@ -364,6 +364,7 @@ RETURNING generation;
 | `X-Robots-Tag` | `noindex`. `/s/`와 `/api/` 응답에만 | 검색엔진이 결과 화면을 색인하지 않게 합니다. 처음 화면 `/`과 처리방침은 검색에 나와야 하므로 붙이지 않습니다. |
 | `Strict-Transport-Security` | prod에서만(`guna.hsts.max-age`). 처음에는 `max-age=86400`(하루). | 첫 접속부터 HTTPS만 쓰게 합니다. 한번 길게 걸면 되돌리기 어려워서, 도메인을 정하고(D-4) 문제가 없으면 늘립니다. `includeSubDomains`와 `preload`는 그때 정합니다. |
 
+- 대표 주소는 `guna.kr`입니다(`guna.site.host`). `guna.fly.dev`와 `www.guna.kr`(`guna.site.redirect-from`)로 들어오면 `SiteHostFilter`가 같은 경로와 쿼리로 `308` 넘깁니다. 링크와 검색 결과가 한 주소로 모이게 하려는 것입니다. `308`이라 POST도 본문째 다시 보냅니다. 다른 필터보다 먼저 돌아 넘기는 요청은 접속 기록과 요청 횟수에 세지 않고, 호스팅의 상태 확인이 끊기지 않게 `/api/health`는 넘기지 않습니다. local과 테스트는 넘길 주소가 없어 넘기지 않습니다.
 - `robots.txt`는 `/api/`만 막습니다. `/s/`를 막으면 검색엔진이 페이지를 열지 않아 `noindex`를 보지 못하고, 다른 곳에 링크가 걸리면 주소가 검색에 나올 수 있습니다 (Google 검색 센터 "noindex로 색인 차단" 문서).
 - 이 CSP는 인라인 스크립트·스타일을 막습니다. 그래서 스크립트와 스타일은 별도 파일(`index.js`, `index.css`, `privacy.js`, `privacy.css`)에 두고, 아이콘도 `data:` 주소가 아닌 `favicon.svg` 파일로 둡니다. 화면 스크립트는 `style` 속성을 만들지 않고 `index.css`의 클래스를 붙입니다. 이 파일들도 화면 파일처럼 `no-store`로 보냅니다.
 - 이 CSP는 우리 서버 파일 밖의 스크립트, 실행 중에 만드는 `<style>`, 인라인 스크립트를 막습니다. 브라우저에서 도는 외부 서비스(방문 분석, 브라우저용 오류 추적 등), 호스팅이 페이지에 끼워 넣는 스크립트, 새 화면 도구를 붙이면 CSP도 함께 고칩니다.

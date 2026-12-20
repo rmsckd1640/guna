@@ -531,7 +531,7 @@ B의 이름: {B의 이름}
 
 브랜치와 CI는 [개발 규칙](05-conventions.md) 9장에 있습니다.
 
-1. `Dockerfile`로 이미지를 만들어 `fly.toml`대로 Fly.io에 올립니다. 블루그린 배포라 새 Machine이 `/api/health`를 통과한 뒤 요청을 넘기고 옛 Machine을 끕니다. `main`에 합쳐져 CI의 `check`가 통과하면 같은 실행의 `deploy`가 `flyctl deploy --remote-only`로 올립니다. 이미지는 Fly.io의 빌더에서 만듭니다. 토큰은 저장소 비밀값 `FLY_API_TOKEN`이고, 앱 `guna`에만 쓸 수 있는 배포 토큰(`fly tokens create deploy`)입니다.
+1. `Dockerfile`로 이미지를 만들어 `fly.toml`대로 Fly.io에 올립니다. 블루그린 배포라 새 Machine이 `/api/health`를 통과한 뒤 요청을 넘기고 옛 Machine을 끕니다. `main`에 합쳐져 CI의 `check`가 통과하면 같은 실행의 `deploy`가 `flyctl deploy --remote-only`로 올립니다. 이미지는 Fly.io의 빌더에서 만듭니다. 토큰은 GitHub 환경 `production`의 비밀값 `FLY_API_TOKEN`이고(이 환경은 `main`에서만 쓸 수 있습니다), 앱 `guna`에만 쓸 수 있는 배포 토큰(`fly tokens create deploy`)입니다.
 2. 배포 뒤 `/api/health`와 실제 한 번 써 보기로 확인합니다.
 3. 문제가 있으면 이전 배포로 되돌립니다. `fly releases -a guna --image`로 이전 이미지를 찾아 `fly deploy -a guna --image <이미지>`로 다시 올립니다. 이것도 블루그린이라 끊기지 않습니다. 비밀값(`fly secrets`)은 이미지에 없어서 되돌아가지 않습니다. 그다음 `main`에서 문제가 된 PR을 되돌리는 PR을 합칩니다. 그러지 않으면 다음 합치기 때 문제가 다시 올라갑니다. DB 변경(Flyway)은 되돌리지 않으므로, 이전 코드가 새 DB에서 돌아가야 합니다 (아래 문단).
 

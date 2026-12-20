@@ -13,10 +13,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      # PR 제목과 본문은 사용자가 쓴 값이라 셸에 바로 넣지 않고 환경 변수로 넘긴다.
+      # PR 제목은 사용자가 쓴 값이라 셸에 바로 넣지 않고 환경 변수로 넘긴다.
       - run: scripts/check-pr.sh
         env:
           PR_BRANCH: ${{ github.head_ref }}
           PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BODY: ${{ github.event.pull_request.body }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}

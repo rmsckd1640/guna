@@ -30,3 +30,18 @@ jobs:
         with:
           name: reports
           path: build/reports/
+
+  # main에서 check가 통과하면 Fly.io에 올린다 (설계서 11). 키는 production 환경의 비밀값 FLY_API_TOKEN(앱 guna 전용 배포 토큰)이고, 이 환경은 main에서만 쓸 수 있다.
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: check
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      # 토큰과 같은 일에서 도는 바깥 액션이라 태그 대신 커밋으로 고정한다. Dependabot이 둘 다 갱신한다.
+      - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
+      - run: flyctl deploy --remote-only
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

@@ -153,7 +153,7 @@ AI 리뷰는 이렇게 합니다.
 
 PR을 열면 CI(`.github/workflows/pr-rules.yml`, `scripts/check-pr.sh`)가 브랜치 이름, PR 제목, 작업 목록의 ✅(번호가 있는 브랜치만)를 확인합니다 (Dependabot PR 제외). 손으로 돌려 볼 수도 있습니다.
 
-CI(`.github/workflows/ci.yml`)는 PR과 `main`에서 자바 25로 `./gradlew check`를 돌립니다. Gradle 캐시는 `main`에서만 저장되고 PR은 그것을 읽으므로, `main` 실행을 빼지 않고 중간에 취소하지도 않습니다. 실패하면 `build/reports/`를 결과물로 올립니다. Gradle 배포판은 `gradle-wrapper.properties`의 체크섬으로 확인하므로, Gradle을 올릴 때는 `./gradlew wrapper --gradle-version <버전> --gradle-distribution-sha256-sum <값>`으로 체크섬도 같이 바꿉니다. CD는 T-62에서 붙입니다. 그때부터 `main`에 합치는 것이 곧 배포입니다.
+CI(`.github/workflows/ci.yml`)는 PR과 `main`에서 자바 25로 `./gradlew check`를 돌립니다. Gradle 캐시는 `main`에서만 저장되고 PR은 그것을 읽으므로, `main` 실행을 빼지 않고 중간에 취소하지도 않습니다. 실패하면 `build/reports/`를 결과물로 올립니다. Gradle 배포판은 `gradle-wrapper.properties`의 체크섬으로 확인하므로, Gradle을 올릴 때는 `./gradlew wrapper --gradle-version <버전> --gradle-distribution-sha256-sum <값>`으로 체크섬도 같이 바꿉니다. `main`에서는 `check`가 통과하면 `deploy`가 Fly.io에 올립니다(설계서 11). `main`에 합치는 것이 곧 배포입니다.
 
 작업은 이 순서로 합니다.
 
@@ -205,4 +205,5 @@ CI(`.github/workflows/ci.yml`)는 PR과 `main`에서 자바 25로 `./gradlew che
 겪은 불편: 작업 흐름에서 한 번 겪었거나 생길 것 같은 불편입니다. 같은 일을 다시 겪으면 맞는 장을 고치고 여기서 지웁니다.
 
 - 사소한 지적: 문서를 줄이거나 옮기면서 다른 문서·코드 주석이 가리키는 장 번호나 이름이 끊김 (T-16, PR 하나에서 여러 번)
+- 운영자 확인이 합친 뒤에야 되는 작업(T-62 자동 배포)도 9장 규칙대로 PR 안에서 ✅를 붙였고, 확인은 합친 직후 `main` CI에서 함
 - 생길 것 같은 일: 작업을 병렬로 하게 되면 같은 일을 두 곳에서 잡지 않게, 시작할 때 초안 PR을 열어 작업을 잡는다 (이슈를 없앨 때 적음)

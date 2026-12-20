@@ -148,8 +148,12 @@ class DailyCapTest {
       assertThat(two.reached()).isTrue();
       List<String> sent = events.all();
       assertThat(sent).hasSize(4);
-      assertThat(sent.get(2)).contains("하루 상한의 50%에 닿음: 2026-12-18 1/2");
-      assertThat(sent.get(3)).contains("하루 상한에 닿음: 2026-12-18 2/2");
+      assertThat(sent.get(2))
+          .contains("하루 상한의 50%에 닿음: 2026-12-18 1/2")
+          .contains("\"fingerprint\":[\"daily-cap\",\"warn\",\"2026-12-18\"]");
+      assertThat(sent.get(3))
+          .contains("하루 상한에 닿음: 2026-12-18 2/2")
+          .contains("\"fingerprint\":[\"daily-cap\",\"cap\",\"2026-12-18\"]");
     }
   }
 

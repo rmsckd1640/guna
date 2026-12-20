@@ -24,8 +24,9 @@ public final class ErrorReports {
   }
 
   /**
-   * 운영자가 알아야 하는 일을 {@code group}이 같은 것끼리만 한 이슈로 묶어 보낸다. Sentry는 문장 속 숫자와 날짜를 지우고 묶을 수 있어, 날마다 새
-   * 이슈(새 메일)가 돼야 하는 알림은 날짜를 {@code group}에 넣는다.
+   * 운영자가 알아야 하는 일. 사용자 글이 없는 문장만 넘긴다. {@link ErrorScrubber}는 이 문장을 지우지 않는다. {@code group}이 같은 것끼리만
+   * 한 이슈로 묶어 보낸다. Sentry는 문장 속 숫자와 날짜를 지우고 묶을 수 있어, 날마다 새 이슈(새 메일)가 돼야 하는 알림은 날짜를 {@code group}에
+   * 넣는다.
    */
   public static void alert(String message, List<String> group) {
     Sentry.captureMessage(message, SentryLevel.ERROR, scope -> scope.setFingerprint(group));

@@ -14,6 +14,7 @@ import java.net.http.HttpResponse;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -122,7 +123,7 @@ class DailyCapTest {
           }
 
           @Override
-          public Clock withZone(java.time.ZoneId zone) {
+          public Clock withZone(ZoneId zone) {
             return Clock.fixed(now[0], zone);
           }
 
@@ -131,24 +132,32 @@ class DailyCapTest {
             return now[0];
           }
         };
-    DailyCap one = new DailyCap(jdbc, new GenerationLimits(1, 0.5), clock);
+    DailyCap two = new DailyCap(jdbc, new GenerationLimits(2, 0.5), clock);
     try (SentryEvents events = SentryEvents.start()) {
       calls(1);
-      assertThat(one.reached()).isTrue();
-      assertThat(one.reached()).isTrue();
-      assertThat(events.all()).hasSize(1);
+      assertThat(two.reached()).isFalse();
+      calls(1);
+      assertThat(two.reached()).isTrue();
+      assertThat(two.reached()).isTrue();
+      assertThat(events.all()).hasSize(2);
 
       now[0] = tomorrow;
       call(tomorrow, "ok");
-      assertThat(one.reached()).isTrue();
-      assertThat(events.all()).hasSize(2);
-      assertThat(events.all().get(1)).contains("하루 상한에 닿음: 2026-12-18 1/1");
+      assertThat(two.reached()).isFalse();
+      call(tomorrow, "ok");
+      assertThat(two.reached()).isTrue();
+      List<String> sent = events.all();
+      assertThat(sent).hasSize(4);
+      assertThat(sent.get(2)).contains("하루 상한의 50%에 닿음: 2026-12-18 1/2");
+      assertThat(sent.get(3)).contains("하루 상한에 닿음: 2026-12-18 2/2");
     }
   }
 
   @Test
-  @DisplayName("warn-at은 0보다 크고 1보다 작아야 한다")
+  @DisplayName("warn-at은 0보다 크고 1보다 작아야 하고, 알릴 횟수는 상한에 곱해 올림한다")
   void rejectsBadWarnAt() {
+    assertThat(new GenerationLimits(100, 0.7).warnCount()).isEqualTo(70);
+    assertThat(new GenerationLimits(200, 0.8).warnCount()).isEqualTo(160);
     assertThatThrownBy(() -> new GenerationLimits(5, 1.0))
         .isInstanceOf(IllegalArgumentException.class);
     assertThatThrownBy(() -> new GenerationLimits(5, 0))

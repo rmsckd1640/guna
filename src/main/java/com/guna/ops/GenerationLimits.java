@@ -1,5 +1,7 @@
 package com.guna.ops;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
@@ -23,6 +25,10 @@ public record GenerationLimits(int dailyCap, double warnAt) {
 
   /** 미리 알리는 호출 수. 상한의 {@code warnAt} 비율을 올림한다. */
   public long warnCount() {
-    return (long) Math.ceil(dailyCap * warnAt);
+    // double 곱셈 오차(100 × 0.7 = 70.00000000000001)로 한 칸 밀리지 않게 십진수로 센다.
+    return BigDecimal.valueOf(dailyCap)
+        .multiply(BigDecimal.valueOf(warnAt))
+        .setScale(0, RoundingMode.CEILING)
+        .longValueExact();
   }
 }

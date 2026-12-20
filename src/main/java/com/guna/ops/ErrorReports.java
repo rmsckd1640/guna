@@ -18,7 +18,7 @@ public final class ErrorReports {
     Sentry.captureException(e);
   }
 
-  /** 운영자가 고쳐야 하는 일. 사용자 글이 없는 고정 문장만 넘긴다. */
+  /** 운영자가 고쳐야 하는 일. 사용자 글이 없는 문장만 넘긴다. 날짜, 횟수, 상태 코드 같은 값만 붙인다. */
   public static void alert(String message) {
     Sentry.captureMessage(message, SentryLevel.ERROR);
   }

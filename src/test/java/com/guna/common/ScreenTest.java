@@ -124,16 +124,18 @@ class ScreenTest {
   @DisplayName("화면에는 인라인 스크립트, 스타일, 이벤트 속성이 없다 (CSP 전체를 켤 수 있게)")
   void noInline(String path) throws Exception {
     var body = get(path).body();
-    assertThat(body).doesNotContain("<style").doesNotContain("<script>").doesNotContain("style=");
+    assertThat(body).doesNotContain("<style").doesNotContain("style=");
+    // src 없는 <script>는 속성이 붙어 있어도(type="module" 등) 인라인 스크립트다.
+    assertThat(body).doesNotContainPattern("<script(?![^>]*\\ssrc=)");
     assertThat(body).doesNotContainPattern("\\son[a-z]+=");
     assertThat(body).doesNotContain("data:").doesNotContain("javascript:");
   }
 
-  @Test
-  @DisplayName("화면 스크립트는 style 속성을 만들지 않는다 (CSP가 막으므로 클래스를 쓴다)")
-  void noInlineStyleFromScript() throws Exception {
-    var body = get("/index.js").body();
-    assertThat(body).doesNotContain("style:").doesNotContain(".style").doesNotContain("cssText");
+  @ParameterizedTest
+  @ValueSource(strings = {"/index.js", "/privacy.js"})
+  @DisplayName("화면 스크립트는 style을 다루지 않는다 (CSP가 style 속성을 막으므로 클래스를 쓴다)")
+  void noInlineStyleFromScript(String path) throws Exception {
+    assertThat(get(path).body()).doesNotContain("style");
   }
 
   @ParameterizedTest

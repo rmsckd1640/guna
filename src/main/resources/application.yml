@@ -72,6 +72,15 @@ guna:
   hsts:
     max-age: 0s
 
+# 오류 추적 (설계서 8). SENTRY_DSN이 없으면(local, 테스트) 아무것도 보내지 않는다.
+# 보내기 직전에 ErrorScrubber가 예외 메시지와 요청 정보를 지운다. 성능 추적, 프로파일링, 로그 보내기는 켜지 않는다.
+sentry:
+  dsn: ${SENTRY_DSN:}
+  environment: local
+  send-default-pii: false
+  max-request-body-size: none
+  in-app-includes: com.guna
+
 ---
 # 실제 서비스 (설계서 9). 호스팅(fly.toml)이 SPRING_PROFILES_ACTIVE=prod로 고른다.
 spring:
@@ -84,6 +93,8 @@ server:
   tomcat:
     remoteip:
       remote-ip-header: Fly-Client-IP
+sentry:
+  environment: prod
 guna:
   hsts:
     # 처음에는 하루. 도메인을 정하고(D-4) 문제가 없으면 늘린다.

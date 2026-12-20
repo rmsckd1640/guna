@@ -2,6 +2,7 @@ package com.guna.interpret;
 
 import com.guna.interpret.AiCallFailed.Kind;
 import com.guna.ops.DailyCap;
+import com.guna.ops.ErrorReports;
 import com.guna.session.InputRules;
 import com.guna.session.SessionLimits;
 import java.time.Clock;
@@ -58,6 +59,7 @@ class AnswerWork {
     } catch (RuntimeException e) {
       log.error(
           "답 만들기 실패: session={} generation={} cause={}", id, generation, e.getClass().getName());
+      ErrorReports.exception(e);
       fail(id, generation, Kind.TEMPORARY);
     }
   }
@@ -91,6 +93,10 @@ class AnswerWork {
             e.kind().code(),
             e.status(),
             e.causeClass());
+        if (e.kind() == Kind.CAPACITY) {
+          // 지출 한도, 인증 실패 등은 다음 날에도 풀리지 않아 운영자가 고친다 (설계서 5.3).
+          ErrorReports.alert("AI 호출이 막힘: status=" + e.status());
+        }
         fail(id, generation, e.kind());
         return;
       } catch (RuntimeException e) {
@@ -210,6 +216,7 @@ class AnswerWork {
               clock.instant()));
     } catch (RuntimeException e) {
       log.error("호출 기록 실패: session={} cause={}", id, e.getClass().getName());
+      ErrorReports.exception(e);
     }
   }
 
@@ -244,6 +251,7 @@ class AnswerWork {
       // 여기서도 실패하면 멈춘 생성 복구(T-34)가 정리한다.
       log.error(
           "오류 저장 실패: session={} generation={} cause={}", id, generation, e.getClass().getName());
+      ErrorReports.exception(e);
     }
   }
 }

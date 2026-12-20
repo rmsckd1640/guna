@@ -65,6 +65,7 @@ public class AccessLogFilter extends OncePerRequestFilter {
       logs.add(request.getRemoteAddr(), request.getMethod(), path, status, clock.instant());
     } catch (RuntimeException e) {
       log.error("접속 기록 실패: {}", e.getClass().getName());
+      ErrorReports.exception(e);
     }
   }
 }

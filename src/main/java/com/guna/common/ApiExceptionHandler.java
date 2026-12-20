@@ -1,5 +1,6 @@
 package com.guna.common;
 
+import com.guna.ops.ErrorReports;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
@@ -42,6 +43,7 @@ public class ApiExceptionHandler {
     }
     // 메시지에 사용자 글이 섞일 수 있어 예외 클래스 이름만 남긴다 (R-22).
     log.error("예상하지 못한 오류: {}", e.getClass().getName());
+    ErrorReports.exception(e);
     return respond(HttpStatus.INTERNAL_SERVER_ERROR, ApiException.SERVER_DETAIL);
   }
 

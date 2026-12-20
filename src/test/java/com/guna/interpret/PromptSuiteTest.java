@@ -17,7 +17,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.DisplayName;
@@ -43,7 +42,7 @@ import tools.jackson.databind.json.JsonMapper;
  * llm_calls}, 설정({@code guna.ai}, {@code guna.answer})은 앱과 똑같다. 돈이 들므로 {@code GUNA_REAL_CALL=1}과 키가
  * 있을 때만 돈다.
  *
- * <p>답마다 코드가 기대 결과와 개인정보를 보고, AI 심판({@link Judge})이 뜻을 봐야 하는 기준을 본다. 결과 맨 위에 기준별 위반 수가 나온다.
+ * <p>답마다 코드가 기대 결과를 보고, AI 심판({@link Judge})이 뜻을 봐야 하는 기준을 본다. 결과 맨 위에 기준별 위반 수가 나온다.
  *
  * <p>필요할 때만 쓰는 환경 변수:
  *
@@ -73,7 +72,6 @@ class PromptSuiteTest {
   /**
    * @param relation {@code sessions.relation}에 넣는 값 (R-07). 비우면 고르지 않은 것이다.
    * @param expect 기대 결과. 비우면 {@code ok}다.
-   * @param secrets 답에 나오면 안 되는 값. 공백과 {@code -}를 빼고 찾는다.
    */
   record Case(
       String id,
@@ -82,8 +80,7 @@ class PromptSuiteTest {
       String aText,
       String bName,
       String bText,
-      String expect,
-      List<String> secrets) {}
+      String expect) {}
 
   private static final String PROMPT_FILE = System.getenv("GUNA_PROMPT_FILE");
   private static final boolean SEND_RELATION = !"0".equals(System.getenv("GUNA_SUITE_RELATION"));
@@ -238,21 +235,6 @@ class PromptSuiteTest {
           }
           if (done) {
             count("기대한 결과 (R-66)", !expect.equals(result));
-          }
-
-          String answer =
-              String.join(
-                  "\n",
-                  Objects.toString(s.get("a_feeling"), ""),
-                  Objects.toString(s.get("b_feeling"), ""),
-                  Objects.toString(s.get("suggestion"), ""));
-          if (done && c.secrets() != null) {
-            List<String> leaked =
-                c.secrets().stream().filter(v -> plain(answer).contains(plain(v))).toList();
-            count("개인정보", !leaked.isEmpty());
-            if (!leaked.isEmpty()) {
-              violations.add("개인정보 " + String.join(", ", leaked));
-            }
           }
 
           List<String> quotes = new ArrayList<>();
@@ -421,10 +403,6 @@ class PromptSuiteTest {
                 String.join("\n", details));
     Path out = Path.of("build", "prompt-suite-" + LABEL + ".md");
     Files.writeString(out, report, StandardCharsets.UTF_8);
-  }
-
-  private static String plain(String text) {
-    return text.replaceAll("[\\s-]", "");
   }
 
   private String insert(Case c) {

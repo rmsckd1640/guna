@@ -1,6 +1,6 @@
 package com.guna.interpret;
 
-/** AI에게 보내는 사용자 메시지 (설계서 5.2의 틀). 관계 한 줄은 D-19를 정한 뒤 더한다. */
+/** AI에게 보내는 사용자 메시지 (설계서 5.2의 틀). 관계는 보내지 않는다 (D-19). */
 final class UserMessage {
 
   private UserMessage() {}

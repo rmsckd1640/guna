@@ -212,13 +212,28 @@ function openGuide() {
   guideDialog.scrollTop = 0;
 }
 
+// 관계 고르기 (S-01, R-07). 하나만 고르고, 다시 누르면 풀린다. 고른 값은 통계에만 쓰고 AI에게 넘기지 않는다 (R-24).
+const RELATIONS = [["couple", "연인·부부"], ["family", "가족"], ["friend", "친구"], ["coworker", "직장 동료"], ["other", "그 외"]];
+function relationPicker() {
+  let chosen = null;
+  const buttons = RELATIONS.map(([value, label]) => el("button", { type: "button", "aria-pressed": "false", onclick: () => {
+    chosen = chosen === value ? null : value;
+    buttons.forEach((b, i) => b.setAttribute("aria-pressed", String(RELATIONS[i][0] === chosen)));
+  } }, label));
+  const node = el("div", { class: "relation", role: "group", "aria-labelledby": "relation-title" },
+    el("b", { id: "relation-title" }, "어떤 사이인가요? ", el("small", {}, "(선택)")),
+    el("div", { class: "chips" }, buttons));
+  return { node, value: () => chosen };
+}
+
 /* ---------- 화면들 ---------- */
 function renderHome() {
+  const relation = relationPicker();
   show(writeForm({
-    intro: [stepsBar(1), introHead()],
+    intro: [stepsBar(1), introHead(), relation.node],
     submitLabel: "다 썼어요",
     onSubmit: async (body) => {
-      const { id } = await api("POST", "/api/sessions", body);
+      const { id } = await api("POST", "/api/sessions", { ...body, relation: relation.value() });
       setRole(id, "a");
       location.href = "/s/" + id;
     },

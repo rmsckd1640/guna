@@ -46,6 +46,11 @@ public class AnthropicInterpreter implements Interpreter, AutoCloseable {
 
   /** 테스트에서 가짜 서버로 보내려고 주소를 바꿀 수 있다. */
   AnthropicInterpreter(AiProperties properties, String baseUrl) {
+    this(properties, baseUrl, loadPrompt());
+  }
+
+  /** 지시문 시험이 다른 지시문과 견줘 보려고 지시문을 바꿔 넣을 수 있다 (설계서 10). */
+  AnthropicInterpreter(AiProperties properties, String baseUrl, String systemPrompt) {
     if (!properties.hasApiKey()) {
       throw new IllegalStateException("API 키가 없습니다.");
     }
@@ -59,7 +64,7 @@ public class AnthropicInterpreter implements Interpreter, AutoCloseable {
     }
     this.client = builder.build();
     this.properties = properties;
-    this.systemPrompt = loadPrompt();
+    this.systemPrompt = systemPrompt;
     this.promptVersion = version(systemPrompt);
   }
 

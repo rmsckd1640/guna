@@ -3,7 +3,7 @@ package com.guna.session;
 import java.util.Arrays;
 import java.util.Optional;
 
-/** A가 고른 관계 (R-07). AI에게만 넘기고 어떤 응답에도 넣지 않는다 (R-24). */
+/** A가 고른 관계 (R-07). 하루 통계에만 쓰고 AI에게 넘기지 않으며, 어떤 응답에도 넣지 않는다 (R-24). */
 public enum Relation {
   COUPLE("couple"),
   FAMILY("family"),

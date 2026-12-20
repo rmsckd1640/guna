@@ -38,7 +38,7 @@ guna/
 │       ├── static/             화면 (index.html, privacy.html과 그 js·css, favicon.svg)과 글꼴(fonts/)
 │       └── prompts/            AI 지시문
 ├── src/test/                   테스트
-├── docs/                       기획 문서, 작업 목록, 개발 규칙
+├── docs/                       기획 문서, 작업 목록, 개발 규칙, 운영 절차
 ├── .github/                    CI, PR 양식, Dependabot
 ├── .claude/                    AI 코딩 도구의 권한 설정, 훅
 ├── .githooks/                  git 훅 (pre-push)
@@ -58,6 +58,7 @@ guna/
 | [기술 설계서](docs/03-tech-design.md) | 이 서비스만의 구조와 결정: 테이블, API, 답 만들기, 삭제, 제한, 배포 |
 | [작업 목록](docs/04-tasks.md) | 할 일과 완료 조건 |
 | [개발 규칙](docs/05-conventions.md) | 어디서나 늘 지키는 코드 규칙과 작업 흐름 |
+| [운영 절차](docs/06-operations.md) | 공개 뒤 운영자가 하는 일: 장애 대응, 삭제·열람 요청 처리, 지표 조회 쿼리 |
 | 설정 값 (`application.yml`) | 숫자 제한의 실제 값. 문서의 숫자는 뜻을 설명하는 초안 값이고, 다르면 이 파일이 맞습니다 |
 | 코드 주석 | 구현 세부(요청 제한의 창 계산, 접속 기록의 주소 고르기 같은 것) |
 

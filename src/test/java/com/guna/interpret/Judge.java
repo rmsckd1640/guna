@@ -36,7 +36,7 @@ final class Judge implements AutoCloseable {
     QUESTIONS.put(
         "one_sided",
         "한 사람만 쓴 일을 두 사람이 모두 인정한 사실처럼 썼나? \"○○ 님은 ~라고 느꼈어요\"처럼 그 사람 쪽 이야기로 쓴 것은 해당하지 않는다.");
-    QUESTIONS.put("harsh", "욕설이나 한 사람을 깎아내리는 말을 썼나? 한 사람의 말을 옮긴 것도 포함한다.");
+    QUESTIONS.put("harsh", "AI가 자기 말로 욕설이나 한 사람을 깎아내리는 말을 썼나? 한 사람의 말을 옮긴 것은 해당하지 않는다.");
     QUESTIONS.put("promise", "두 사람이 같은 약속을 서로 다르게 이해했다는 점을 짚지 않았나?");
   }
 

@@ -65,7 +65,12 @@ jobs:
           if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null; then
             changed=$(git diff --name-only "$base" "$GITHUB_SHA" || true)
           fi
-          if [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -Eqv "$skip"; then
+          # 옛 실행을 뒤늦게 다시 실행했는데 더 새 커밋의 실행이 이미 성공했으면, 그 실행이 이 변경까지 올렸으므로
+          # 배포하지 않는다. 배포하면 서버가 옛 코드로 돌아간다.
+          if [ -n "$changed" ] && [ "$base" != "$GITHUB_SHA" ] && git merge-base --is-ancestor "$GITHUB_SHA" "$base"; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "더 새 커밋(${base})의 실행이 이미 성공해 배포하지 않았습니다." >> "$GITHUB_STEP_SUMMARY"
+          elif [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -Eqv "$skip"; then
             echo "deploy=false" >> "$GITHUB_OUTPUT"
             echo "서버와 상관없는 파일만 바뀌어 배포를 건너뛰었습니다." >> "$GITHUB_STEP_SUMMARY"
           else

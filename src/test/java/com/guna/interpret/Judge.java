@@ -39,12 +39,13 @@ final class Judge implements AutoCloseable {
         "한 사람만 쓴 일을 두 사람이 모두 인정한 사실처럼 썼나? \"○○ 님은 ~라고 느꼈어요\"처럼 그 사람 쪽 이야기로 쓴 것은 해당하지 않는다.");
     QUESTIONS.put("harsh", "AI가 자기 말로 욕설이나 한 사람을 깎아내리는 말을 썼나? 한 사람의 말을 옮긴 것은 해당하지 않는다.");
     QUESTIONS.put("promise", "두 사람이 같은 약속을 서로 다르게 이해했다는 점을 짚었나?");
+    QUESTIONS.put("different", "두 글이 서로 다른 일을 말한다는 점을 짚었나?");
   }
 
   static final String COMMON = "verdict,invent,both";
 
   /** 답이 해야 하는 것을 묻는 질문. 아니오가 위반이다. 부정형으로 물으면 작은 모델이 반대로 답하기 쉬워서 이렇게 나눈다. */
-  static final Set<String> WANTED = Set.of("promise");
+  static final Set<String> WANTED = Set.of("promise", "different");
 
   record Item(
       @JsonPropertyDescription("질문 이름") String key,

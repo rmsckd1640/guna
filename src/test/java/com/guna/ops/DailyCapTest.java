@@ -2,6 +2,7 @@ package com.guna.ops;
 
 import static com.guna.FixedClockConfiguration.NOW;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.guna.FixedClockConfiguration;
 import com.guna.TestcontainersConfiguration;
@@ -11,7 +12,10 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.sql.Timestamp;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -74,6 +78,83 @@ class DailyCapTest {
     jdbc.sql("DELETE FROM llm_calls").update();
     assertThat(post("/api/sessions", "{\"name\":\"민수\",\"text\":\"A가 쓴 글입니다\"}").statusCode())
         .isEqualTo(201);
+  }
+
+  @Test
+  @DisplayName("상한의 warn-at 비율과 상한에 처음 닿으면 운영자에게 하루 한 번씩 알린다")
+  void alertsOncePerDay() {
+    DailyCap five =
+        new DailyCap(jdbc, new GenerationLimits(5, 0.8), Clock.fixed(NOW, ZoneOffset.UTC));
+    try (SentryEvents events = SentryEvents.start()) {
+      calls(3);
+      assertThat(five.reached()).isFalse();
+      assertThat(events.all()).isEmpty();
+
+      calls(1);
+      assertThat(five.reached()).isFalse();
+      assertThat(five.reached()).isFalse();
+      assertThat(events.all()).hasSize(1);
+      assertThat(events.all().get(0)).contains("하루 상한의 80%에 닿음: 2026-12-17 4/5");
+
+      calls(1);
+      assertThat(five.reached()).isTrue();
+      assertThat(five.reached()).isTrue();
+      List<String> sent = events.all();
+      assertThat(sent).hasSize(2);
+      assertThat(sent.get(1)).contains("하루 상한에 닿음: 2026-12-17 5/5");
+    }
+  }
+
+  @Test
+  @DisplayName("한국 시간으로 날이 바뀌면 다시 알린다")
+  void alertsAgainNextDay() {
+    Instant tomorrow = KOREAN_MIDNIGHT.plusSeconds(86_400);
+    Instant[] now = {NOW};
+    Clock clock =
+        new Clock() {
+          @Override
+          public ZoneOffset getZone() {
+            return ZoneOffset.UTC;
+          }
+
+          @Override
+          public Clock withZone(java.time.ZoneId zone) {
+            return Clock.fixed(now[0], zone);
+          }
+
+          @Override
+          public Instant instant() {
+            return now[0];
+          }
+        };
+    DailyCap one = new DailyCap(jdbc, new GenerationLimits(1, 0.5), clock);
+    try (SentryEvents events = SentryEvents.start()) {
+      calls(1);
+      assertThat(one.reached()).isTrue();
+      assertThat(one.reached()).isTrue();
+      assertThat(events.all()).hasSize(1);
+
+      now[0] = tomorrow;
+      call(tomorrow, "ok");
+      assertThat(one.reached()).isTrue();
+      assertThat(events.all()).hasSize(2);
+      assertThat(events.all().get(1)).contains("하루 상한에 닿음: 2026-12-18 1/1");
+    }
+  }
+
+  @Test
+  @DisplayName("warn-at은 0보다 크고 1보다 작아야 한다")
+  void rejectsBadWarnAt() {
+    assertThatThrownBy(() -> new GenerationLimits(5, 1.0))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new GenerationLimits(5, 0))
+        .isInstanceOf(IllegalArgumentException.class);
+  }
+
+  private void calls(int n) {
+    for (int i = 0; i < n; i++) {
+      call(NOW, "ok");
+    }
   }
 
   private void call(Instant at, String outcome) {

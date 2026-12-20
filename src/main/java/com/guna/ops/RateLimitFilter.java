@@ -26,7 +26,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * getRemoteAddr()}만 읽고, IPv6는 앞 64비트로 묶어 센다 (R-50, D-2).
  */
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE + 2)
+@Order(Ordered.HIGHEST_PRECEDENCE + 3)
 public class RateLimitFilter extends OncePerRequestFilter {
 
   /** 명세서 1.7 */

@@ -26,7 +26,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * 요청도 횟수에 세기 위해서다.
  */
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE + 3)
+@Order(Ordered.HIGHEST_PRECEDENCE + 4)
 public class BodySizeFilter extends OncePerRequestFilter {
 
   private final int max;

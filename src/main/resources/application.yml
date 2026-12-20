@@ -98,6 +98,10 @@ server:
 sentry:
   environment: prod
 guna:
+  site:
+    # 다른 주소로 들어오면 대표 주소로 넘긴다 (설계서 4.3).
+    host: guna.kr
+    redirect-from: guna.fly.dev, www.guna.kr
   hsts:
     # 처음에는 하루. 도메인을 정하고(D-4) 문제가 없으면 늘린다.
     max-age: 1d

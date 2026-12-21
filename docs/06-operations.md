@@ -9,7 +9,9 @@
 | 서버 | `fly status -a guna`, `fly logs -a guna` | 서버 상태, 최근 로그. 로그는 7일만 남습니다 (설계서 8) |
 | DB | `fly mpg connect z23750v36j5r96d1` | 조회와 삭제. 아래 "DB 접속" |
 | 오류 | Sentry 프로젝트 `guna` | 예상하지 못한 오류, AI 호출 막힘·하루 상한 알림 (설계서 8) |
-| 가동 확인 | UptimeRobot | 서버가 응답하지 않으면 메일이 옵니다 (설계서 2) |
+| 가동 확인 | UptimeRobot | `https://guna.kr/api/health`가 응답하지 않으면 메일이 옵니다 (설계서 2) |
+| 도메인 | 가비아 (`guna.kr`, 자동 연장) | DNS: `@`와 `www`의 A 레코드(Fly 주소), `_fly-ownership`과 `_fly-ownership.www` TXT(Fly 확인용), 메일용 MX 2개와 SPF TXT(ImprovMX). 인증서는 `fly certs list -a guna`로 보고, Fly가 스스로 갱신합니다 |
+| 메일 | ImprovMX, 운영자 Gmail (설계서 2) | `contact@guna.kr`로 온 메일은 Gmail의 `guna` 라벨에 모입니다. Gmail 필터가 스팸으로 보내지 않게 막습니다 |
 | AI 비용 | Anthropic Console의 Usage, Limits | 월 한도 (기획서 D-14) |
 
 ### DB 접속
@@ -64,14 +66,14 @@ WHERE created_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Seoul') AT TIME Z
    ```
 
 4. 2번 쿼리를 다시 돌려 `id`가 비어 있고 두 수가 0인지 봅니다. 주소를 열면 "페이지 없음"이 나옵니다.
-5. 지웠다고 이메일로 답합니다.
+5. 지웠다고 `contact@guna.kr`에서 답합니다. 넘겨받은 메일에 Gmail로 그냥 답장하면 운영자 개인 주소로 나가므로, 보내기(설계서 2)를 아직 만들지 않았으면 먼저 만듭니다.
 
 - `access_logs`와 `daily_stats`에는 세션 번호가 없어 지울 것이 없습니다 (R-47, 설계서 3.5).
 - 하루 집계는 다음 날 동안 어제 수치를 1시간마다 다시 셉니다. 그래서 만든 날이나 다음 날 지운 세션(과 그 응답, 호출)은 그날 수에서 빠질 수 있습니다. 지표에 주는 영향은 작아 그대로 둡니다.
 
 ## 4. 열람·정정·처리정지 요청 (R-72)
 
-미리 정한 절차 없이 요청이 오면 그때 이메일로 답합니다. 10일 안에 답합니다. 세션은 3장 2번 쿼리로 찾습니다. 처리정지를 원하면 삭제(3장)로 처리할 수 있는지 함께 묻습니다.
+미리 정한 절차 없이 요청이 오면 그때 `contact@guna.kr`에서 답합니다(보내기는 3장 5번). 10일 안에 답합니다. 세션은 3장 2번 쿼리로 찾습니다. 처리정지를 원하면 삭제(3장)로 처리할 수 있는지 함께 묻습니다.
 
 ## 5. 지표 조회 (기획서 9)
 

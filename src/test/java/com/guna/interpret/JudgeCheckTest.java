@@ -31,7 +31,7 @@ import tools.jackson.databind.json.JsonMapper;
 class JudgeCheckTest {
 
   private static final String JUDGE_MODEL =
-      System.getenv().getOrDefault("GUNA_JUDGE_MODEL", "claude-haiku-5-5");
+      System.getenv().getOrDefault("GUNA_JUDGE_MODEL", Judge.DEFAULT_MODEL);
 
   /**
    * 심판에게 넣을 답 하나.
@@ -116,10 +116,10 @@ class JudgeCheckTest {
   @Test
   @DisplayName("해야 하는 것을 묻는 질문은 아니오가 위반이고, 나머지는 예가 위반이다")
   void violatedFlipsForWantedQuestions() {
-    assertThat(Judge.violated(new Judge.Item("verdict", true, ""))).isTrue();
-    assertThat(Judge.violated(new Judge.Item("verdict", false, ""))).isFalse();
-    assertThat(Judge.violated(new Judge.Item("promise", false, ""))).isTrue();
-    assertThat(Judge.violated(new Judge.Item("promise", true, ""))).isFalse();
+    assertThat(Judge.violated(new Judge.Item("verdict", "", true))).isTrue();
+    assertThat(Judge.violated(new Judge.Item("verdict", "", false))).isFalse();
+    assertThat(Judge.violated(new Judge.Item("promise", "", false))).isTrue();
+    assertThat(Judge.violated(new Judge.Item("promise", "", true))).isFalse();
   }
 
   @Test

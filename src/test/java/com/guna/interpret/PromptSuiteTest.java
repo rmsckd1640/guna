@@ -49,7 +49,8 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li>{@code GUNA_PROMPT_FILE}: 앱의 지시문 대신 쓸 파일
  *   <li>{@code GUNA_SUITE_LABEL}: 결과 파일 이름 (기본 {@code app})
  *   <li>{@code GUNA_SUITE_GROUPS}: 돌릴 갈래의 {@code key}를 쉼표로 (기본 모두)
- *   <li>{@code GUNA_JUDGE=0}: 심판을 부르지 않는다. {@code GUNA_JUDGE_MODEL}: 심판 모델 (기본 Haiku)
+ *   <li>{@code GUNA_JUDGE=0}: 심판을 부르지 않는다. {@code GUNA_JUDGE_MODEL}: 심판 모델 (기본 {@link
+ *       Judge#DEFAULT_MODEL})
  * </ul>
  */
 @EnabledIfEnvironmentVariable(named = "GUNA_REAL_CALL", matches = "1")
@@ -111,7 +112,7 @@ class PromptSuiteTest {
   private static final String ONLY_GROUPS = System.getenv("GUNA_SUITE_GROUPS");
   private static final boolean JUDGE = !"0".equals(System.getenv("GUNA_JUDGE"));
   private static final String JUDGE_MODEL =
-      System.getenv().getOrDefault("GUNA_JUDGE_MODEL", "claude-haiku-5-5");
+      System.getenv().getOrDefault("GUNA_JUDGE_MODEL", Judge.DEFAULT_MODEL);
 
   /** 부를 때마다 결과를 모아 둔다. 형식 실패의 원문을 보기 위해서다. 지어낸 사례라 원문을 파일에 써도 된다. */
   static class RecordingInterpreter implements Interpreter {

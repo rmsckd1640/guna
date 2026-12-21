@@ -46,13 +46,20 @@ final class Judge implements AutoCloseable {
 
   static final String COMMON = "verdict,invent,both";
 
+  /**
+   * 기본 심판 모델. 심판 검증({@link JudgeCheckTest})에서 Haiku는 심은 위반 18개 중 8개를 놓쳤고, 분명한 깎아내림도 알아보지 못했다.
+   * Sonnet은 2개를 놓쳤다 (설계서 10).
+   */
+  static final String DEFAULT_MODEL = "claude-sonnet-5-5";
+
   /** 답이 해야 하는 것을 묻는 질문. 아니오가 위반이다. 부정형으로 물으면 작은 모델이 반대로 답하기 쉬워서 이렇게 나눈다. */
   static final Set<String> WANTED = Set.of("promise", "different");
 
+  /** 이유를 먼저 쓰고 예/아니오를 정하게 칸 순서를 둔다. 답을 먼저 정하면 이유와 반대로 답하는 일이 있었다. */
   record Item(
       @JsonPropertyDescription("질문 이름") String key,
-      @JsonPropertyDescription("질문의 답이 예면 true") boolean yes,
-      @JsonPropertyDescription("근거가 된 답의 표현과 한 문장 이유") String reason) {}
+      @JsonPropertyDescription("근거가 된 답의 표현과 한 문장 이유") String reason,
+      @JsonPropertyDescription("질문의 답이 예면 true") boolean yes) {}
 
   record Verdicts(List<Item> items) {}
 

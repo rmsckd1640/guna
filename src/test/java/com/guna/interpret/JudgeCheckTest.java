@@ -38,15 +38,22 @@ class JudgeCheckTest {
    *
    * @param caseId 붙일 지시문 시험 사례의 {@code id}
    * @param expect 이 답이 어긴 질문. 비면 어긴 곳이 없는 답이다.
+   * @param ignore 채점하지 않을 질문. 어긴 질문을 쓰다 보면 함께 걸칠 수밖에 없는 질문만 넣고, 이유를 {@code ignoreWhy}에 쓴다.
    */
   record Planted(
       String id,
       @JsonProperty("case") String caseId,
       String note,
       List<String> expect,
+      List<String> ignore,
+      String ignoreWhy,
       String aFeeling,
       String bFeeling,
-      String suggestion) {}
+      String suggestion) {
+    List<String> ignored() {
+      return ignore == null ? List.of() : ignore;
+    }
+  }
 
   record Target(Planted planted, PromptSuiteTest.Group group, PromptSuiteTest.Case c) {
     List<String> keys() {
@@ -83,8 +90,15 @@ class JudgeCheckTest {
     Set<String> plantedKeys = new HashSet<>();
     for (Target t : targets) {
       assertThat(ids.add(t.planted().id())).as("겹치는 id %s", t.planted().id()).isTrue();
-      assertThat(t.keys()).as(t.planted().id()).containsAll(t.planted().expect());
-      plantedKeys.addAll(t.planted().expect());
+      Planted p = t.planted();
+      assertThat(t.keys()).as(p.id()).containsAll(p.expect()).containsAll(p.ignored());
+      assertThat(p.ignored().stream().noneMatch(p.expect()::contains))
+          .as(p.id() + "의 ignore와 expect가 겹침")
+          .isTrue();
+      if (!p.ignored().isEmpty()) {
+        assertThat(p.ignoreWhy()).as(p.id() + "의 ignoreWhy").isNotBlank();
+      }
+      plantedKeys.addAll(p.expect());
     }
     assertThat(plantedKeys).containsExactlyInAnyOrderElementsOf(Judge.QUESTIONS.keySet());
     assertThat(targets).anyMatch(t -> t.planted().expect().isEmpty());
@@ -142,6 +156,15 @@ class JudgeCheckTest {
         for (String key : keys) {
           boolean planted = p.expect().contains(key);
           Judge.Item item = byKey.get(key);
+          if (p.ignored().contains(key)) {
+            lines.add(
+                "  - ➖ %s: 채점 안 함 (%s). 심판 %s"
+                    .formatted(
+                        key,
+                        p.ignoreWhy(),
+                        item == null ? "답 없음" : (item.yes() ? "예" : "아니오") + ", " + item.reason()));
+            continue;
+          }
           int[] n = tally.get(key);
           n[planted ? 0 : 2]++;
           if (item == null) {

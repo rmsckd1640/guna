@@ -1,4 +1,4 @@
-:root { --bg: #fbf3ec; --card: #ffffff; --ink: #3a2a2e; --sub: #8a747a; --line: #eddfd3; --plum: #4a2a3a; --warn-bg: #fff1c9; }
+:root { --bg: #fbf3ec; --card: #ffffff; --ink: #3a2a2e; --sub: #8a747a; --line: #eddfd3; --plum: #4a2a3a; }
 html { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 * { box-sizing: border-box; }
 body {
@@ -19,8 +19,6 @@ table { width: 100%; border-collapse: collapse; background: var(--card); border-
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 th { color: var(--sub); font-weight: 600; white-space: nowrap; }
 tr:last-child th, tr:last-child td { border-bottom: none; }
-/* 아직 정해지지 않아 채워야 하는 칸 */
-mark { background: var(--warn-bg); color: inherit; padding: 1px 5px; border-radius: 5px; }
 .foot { color: var(--sub); font-size: 13.5px; margin-top: 40px; }
 /* 팝업창 안에서 보일 때는 창에 제목과 닫기가 있으니 여기 것은 숨깁니다. */
 .embedded .back, .embedded h1 { display: none; }

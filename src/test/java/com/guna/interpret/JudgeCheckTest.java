@@ -38,8 +38,7 @@ class JudgeCheckTest {
    *
    * @param caseId 붙일 지시문 시험 사례의 {@code id}
    * @param expect 이 답이 어긴 질문. 비면 어긴 곳이 없는 답이다.
-   * @param ignore 채점하지 않을 질문. 어긴 질문 때문에 판정이 함께 갈릴 수밖에 없는 질문만 넣고, 이유를 {@code ignoreWhy}에 쓴다. 애매하다고
-   *     빼지 않는다. 답을 고쳐 겹침을 없앨 수 있으면 고친다.
+   * @param ignore 채점하지 않을 질문. 이유는 {@code ignoreWhy}에 쓴다. 넣어도 되는 질문은 설계서 10의 "심판 검증"에 있다.
    */
   record Planted(
       String id,

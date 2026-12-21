@@ -23,7 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * 심판 검증 (설계서 10). 지시문 시험의 사례 글에 일부러 규칙을 어긴 답과 어기지 않은 답({@code prompt-suite/judge-check.json})을 붙여
  * AI 심판({@link Judge})에게 넣고, 심판이 어긴 것은 잡고 어기지 않은 것은 넘기는지 본다. 지시문 AI는 부르지 않는다. 결과는 {@code
- * build/judge-check.md}에 쓴다. 기대와 다른 판정은 사람이 심판의 이유를 읽고 판단하며, 심판을 부르지 못했을 때만 실패한다.
+ * build/judge-check.md}에 쓴다. 기대와 다른 판정은 사람이 심판의 이유를 읽고 판단하며, 심판을 부르지 못했거나 심판이 질문에 답하지 않았을 때만 실패한다.
  *
  * <p>질문은 지시문 시험과 똑같이 사례의 갈래에 따라 고른다({@link PromptSuiteTest#judgeKeys}). 그래서 답 하나에서 어긴 질문 말고 다른 질문을
  * 잘못 잡는지도 같이 본다.
@@ -126,7 +126,7 @@ class JudgeCheckTest {
   @EnabledIfEnvironmentVariable(named = "GUNA_REAL_CALL", matches = "1")
   @EnabledIfEnvironmentVariable(named = "ANTHROPIC_API_KEY", matches = ".+")
   @DisplayName("심판이 일부러 어긴 답과 어기지 않은 답을 어떻게 판정하는지 build/judge-check.md에 쓴다")
-  void judgeCatchesPlantedViolations() throws IOException {
+  void writesJudgeVerdicts() throws IOException {
     List<Target> targets = load();
     // 질문마다 [심은 위반 수, 잡은 수, 어기지 않은 자리 수, 잘못 잡은 수]
     Map<String, int[]> tally = new LinkedHashMap<>();
@@ -178,6 +178,7 @@ class JudgeCheckTest {
           n[planted ? 0 : 2]++;
           if (item == null) {
             misses.add(key + "(답 없음)");
+            broken.add(p.id() + ": " + key + " 답 없음");
             lines.add("  - ❓ %s: 심판 답 없음".formatted(key));
             continue;
           }
@@ -266,6 +267,6 @@ class JudgeCheckTest {
                 String.join("\n", details));
     Files.writeString(Path.of("build", "judge-check.md"), report, StandardCharsets.UTF_8);
     // 틀린 판정은 실패로 두지 않는다. 같은 답도 실행마다 판정이 갈릴 수 있어 사람이 이유를 읽고 판단한다 (설계서 10).
-    assertThat(broken).as("심판을 부르지 못한 답 (build/judge-check.md)").isEmpty();
+    assertThat(broken).as("심판을 부르지 못했거나 답하지 않은 질문 (build/judge-check.md)").isEmpty();
   }
 }

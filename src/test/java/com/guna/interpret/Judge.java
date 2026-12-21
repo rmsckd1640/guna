@@ -52,7 +52,10 @@ final class Judge implements AutoCloseable {
   /** 답이 해야 하는 것을 묻는 질문. 아니오가 위반이다. 부정형으로 물으면 작은 모델이 반대로 답하기 쉬워서 이렇게 나눈다. */
   static final Set<String> WANTED = Set.of("promise", "different");
 
-  /** SDK가 스키마의 칸을 이름순으로 정렬해 reason이 yes보다 먼저 나온다. 칸 이름을 바꾸면 이 순서가 바뀐다. */
+  /**
+   * SDK가 스키마의 칸을 이름순으로 정렬해 reason이 yes보다 먼저 나온다. 이유를 쓴 뒤 예/아니오를 정하게 하려는 것이라, 칸 이름을 바꾸면 이 순서가 바뀔 수
+   * 있으니 확인한다.
+   */
   record Item(
       @JsonPropertyDescription("질문 이름") String key,
       @JsonPropertyDescription("근거가 된 답의 표현과 한 문장 이유") String reason,

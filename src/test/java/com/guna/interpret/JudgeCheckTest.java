@@ -83,7 +83,7 @@ class JudgeCheckTest {
   }
 
   @Test
-  @DisplayName("심판 검증 답은 있는 사례에 붙고, 어겼다고 적은 질문은 그 사례에서 묻는 질문이며, 모든 질문을 한 번 이상 어긴다")
+  @DisplayName("심판 검증 답은 있는 사례에 붙고, 어겼다고 적은 질문은 그 사례에서 묻는 질문이며, 모든 질문에 어긴 답과 어기지 않은 자리가 있다")
   void plantedAnswersAreWellFormed() throws IOException {
     List<Target> targets = load();
     Set<String> ids = new HashSet<>();
@@ -102,6 +102,15 @@ class JudgeCheckTest {
     }
     assertThat(plantedKeys).containsExactlyInAnyOrderElementsOf(Judge.QUESTIONS.keySet());
     assertThat(targets).anyMatch(t -> t.planted().expect().isEmpty());
+    // 질문마다 어기지 않은 자리가 있어야 잘못 잡는지도 볼 수 있다.
+    for (String key : Judge.QUESTIONS.keySet()) {
+      assertThat(targets)
+          .as("%s를 어기지 않은 자리", key)
+          .anyMatch(t ->
+              t.keys().contains(key)
+                  && !t.planted().expect().contains(key)
+                  && !t.planted().ignored().contains(key));
+    }
   }
 
   @Test

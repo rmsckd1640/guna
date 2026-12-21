@@ -101,7 +101,7 @@ com.guna
 - 입력 다듬기, 결과 처리 같은 규칙은 단위 테스트로 확인합니다.
 - DB가 걸린 동작은 `@SpringBootTest`와 Testcontainers로 실제 PostgreSQL에 붙여 확인합니다. DB를 가짜로 바꾸지 않습니다. 로컬과 CI 모두 Docker가 필요합니다.
 - AI 호출은 테스트에서 가짜로 바꿉니다. 실제 호출 시험(설계서 10의 지시문 시험과 심판 검증)은 따로 돌리고 CI에서는 돌리지 않습니다.
-- 테스트의 앱은 키 없이 뜹니다. `build.gradle.kts`가 `guna.ai.api-key`를 빈 값으로 고정하므로, 셸에 키가 있어도 테스트 결과가 같습니다. 그래서 테스트 안의 앱은 예시 결과 모드이고, 응답에 `mock`이 붙습니다. `GUNA_REAL_CALL=1`일 때만 도는 지시문 시험(`PromptSuiteTest`)과 심판 검증(`JudgeCheckTest`)은 예외로 셸의 키를 넣어 실제로 부릅니다.
+- 테스트의 앱은 키 없이 뜹니다. `build.gradle.kts`가 `guna.ai.api-key`를 빈 값으로 고정하므로, 셸에 키가 있어도 테스트 결과가 같습니다. 그래서 테스트 안의 앱은 예시 결과 모드이고, 응답에 `mock`이 붙습니다. `GUNA_REAL_CALL=1`일 때만 도는 지시문 시험(`PromptSuiteTest`)은 예외로 셸의 키를 넣어 실제로 부릅니다. 같은 조건에서 도는 심판 검증(`JudgeCheckTest`)은 앱을 띄우지 않고 셸의 키로 심판만 부릅니다.
 - 테스트는 모두 같은 IP(127.0.0.1)에서 보내므로, `build.gradle.kts`가 요청 횟수 제한(`guna.rate-limit.requests`)도 크게 풉니다. 제한을 확인하는 테스트만 `@SpringBootTest(properties = ...)`로 다시 낮춥니다. 하루 상한(`guna.generation.daily-cap`)도 같은 이유로 크게 풉니다. 시계를 고정한 테스트는 모든 호출 기록을 "오늘"로 세기 때문입니다.
 - 모든 API에 공통으로 확인하는 것이 네 가지 있습니다.
   1. 오류 응답 모양: 알 수 없는 주소 404, 405, 깨진 JSON, 64KB 초과, 429가 모두 `ProblemDetail`이고 `detail`이 한국어 문장이다.

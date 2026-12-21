@@ -364,7 +364,7 @@ RETURNING generation;
 | `Content-Security-Policy` | `default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'` | 화면이 우리 서버의 파일만 쓰게 해서, 사용자 글이나 AI 답에 스크립트가 섞여도 실행되지 않게 합니다(XSS의 두 번째 방어선). `frame-ancestors`는 다른 사이트가 화면을 틀 안에 넣지 못하게 하고, 처리방침이 같은 사이트의 틀(`<iframe src="/privacy">`)로 열리므로 `'none'`이 아니라 `'self'`입니다. |
 | `Referrer-Policy` | `no-referrer` | 결과 링크는 아는 사람이면 누구나 여는 주소라, 다른 곳으로 주소가 새지 않게 합니다. |
 | `X-Robots-Tag` | `noindex`. `/s/`와 `/api/` 응답에만 | 검색엔진이 결과 화면을 색인하지 않게 합니다. 처음 화면 `/`과 처리방침은 검색에 나와야 하므로 붙이지 않습니다. |
-| `Strict-Transport-Security` | prod에서만(`guna.hsts.max-age`). 처음에는 `max-age=86400`(하루). | 첫 접속부터 HTTPS만 쓰게 합니다. 한번 길게 걸면 되돌리기 어려워서, 도메인을 정하고(D-4) 문제가 없으면 늘립니다. `includeSubDomains`와 `preload`는 그때 정합니다. |
+| `Strict-Transport-Security` | prod에서만(`guna.hsts.max-age`). `max-age=31536000`(1년). | 한 번 들어온 브라우저가 다음부터 HTTPS만 쓰게 합니다. 한번 길게 걸면 되돌리기 어려워서, 처음에는 하루로 두고 도메인(D-4)과 HTTPS를 확인한 뒤 공개 전에 늘렸습니다. `includeSubDomains`와 `preload`는 넣지 않습니다. 모든 하위 주소가 HTTPS여야 하고, `preload`는 브라우저 목록에서 빼는 데 몇 달이 걸리기 때문입니다. |
 
 - 대표 주소는 `guna.kr`입니다(`guna.site.host`). `guna.fly.dev`와 `www.guna.kr`(`guna.site.redirect-from`)로 들어오면 `SiteHostFilter`가 같은 경로와 쿼리로 `308` 넘깁니다. 링크와 검색 결과가 한 주소로 모이게 하려는 것입니다. `308`이라 POST도 본문째 다시 보냅니다. 다른 필터보다 먼저 돌아 넘기는 요청은 접속 기록과 요청 횟수에 세지 않고, 호스팅의 상태 확인이 끊기지 않게 `/api/health`는 넘기지 않습니다. local과 테스트는 넘길 주소가 없어 넘기지 않습니다.
 - `robots.txt`는 `/api/`만 막습니다. `/s/`를 막으면 검색엔진이 페이지를 열지 않아 `noindex`를 보지 못하고, 다른 곳에 링크가 걸리면 주소가 검색에 나올 수 있습니다 (Google 검색 센터 "noindex로 색인 차단" 문서).

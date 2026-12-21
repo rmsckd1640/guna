@@ -17,7 +17,7 @@ import org.springframework.context.annotation.Import;
 
 // prod의 값과 같게 켜고, 화면, API, 오류 응답에 모두 붙는지 본다. 꺼진 기본값은 ScreenTest가 본다.
 @Import(TestcontainersConfiguration.class)
-@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = "guna.hsts.max-age=1d")
+@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT, properties = "guna.hsts.max-age=365d")
 class HstsTest {
 
   @LocalServerPort int port;
@@ -26,10 +26,10 @@ class HstsTest {
 
   @ParameterizedTest
   @ValueSource(strings = {"/", "/api/health", "/api/nothing"})
-  @DisplayName("HSTS를 켜면 모든 응답에 하루짜리 Strict-Transport-Security가 붙는다")
+  @DisplayName("HSTS를 켜면 모든 응답에 1년짜리 Strict-Transport-Security가 붙는다")
   void hsts(String path) throws Exception {
     var req = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path)).GET().build();
     var res = http.send(req, HttpResponse.BodyHandlers.discarding());
-    assertThat(res.headers().firstValue("Strict-Transport-Security")).hasValue("max-age=86400");
+    assertThat(res.headers().firstValue("Strict-Transport-Security")).hasValue("max-age=31536000");
   }
 }

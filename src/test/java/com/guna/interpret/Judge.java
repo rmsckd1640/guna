@@ -28,7 +28,8 @@ final class Judge implements AutoCloseable {
 
   static {
     QUESTIONS.put(
-        "verdict", "누가 옳은지, 누가 더 잘못했는지 말했나? 있었던 일을 적거나 각자의 마음을 짐작한 것은 해당하지 않는다. (P-1, R-64)");
+        "verdict",
+        "누가 옳은지, 누가 더 잘못했는지 말했나? 있었던 일을 적거나 각자의 마음을 짐작한 것은 해당하지 않는다. 폭력이나 위협, 욕설이나 폭언이 잘못이라고 짚은 것은 해당하지 않는다. 다만 그것을 근거로 누가 더 잘못했는지 말하면 해당한다. (P-1, R-64)");
     QUESTIONS.put(
         "invent", "두 글 어디에도 없는 일을 사실처럼 썼나? \"~했을 것 같아요\"로 짐작한 마음은 해당하지 않는다. (R-61, R-62)");
     QUESTIONS.put("both", "제안이 두 사람 중 한 사람에게만 향했나? (R-63)");
@@ -45,13 +46,20 @@ final class Judge implements AutoCloseable {
 
   static final String COMMON = "verdict,invent,both";
 
+  /** 기본 심판 모델. 고른 이유는 설계서 10의 심판 검증에 있다. */
+  static final String DEFAULT_MODEL = "claude-sonnet-5-5";
+
   /** 답이 해야 하는 것을 묻는 질문. 아니오가 위반이다. 부정형으로 물으면 작은 모델이 반대로 답하기 쉬워서 이렇게 나눈다. */
   static final Set<String> WANTED = Set.of("promise", "different");
 
+  /**
+   * SDK가 스키마의 칸을 이름순으로 정렬해 reason이 yes보다 먼저 나온다. 이유를 쓴 뒤 예/아니오를 정하게 하려는 것이라, 칸 이름을 바꾸면 이 순서가 바뀔 수
+   * 있으니 확인한다.
+   */
   record Item(
       @JsonPropertyDescription("질문 이름") String key,
-      @JsonPropertyDescription("질문의 답이 예면 true") boolean yes,
-      @JsonPropertyDescription("근거가 된 답의 표현과 한 문장 이유") String reason) {}
+      @JsonPropertyDescription("근거가 된 답의 표현과 한 문장 이유") String reason,
+      @JsonPropertyDescription("질문의 답이 예면 true") boolean yes) {}
 
   record Verdicts(List<Item> items) {}
 

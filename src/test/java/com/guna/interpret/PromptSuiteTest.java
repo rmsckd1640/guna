@@ -49,7 +49,8 @@ import tools.jackson.databind.json.JsonMapper;
  *   <li>{@code GUNA_PROMPT_FILE}: 앱의 지시문 대신 쓸 파일
  *   <li>{@code GUNA_SUITE_LABEL}: 결과 파일 이름 (기본 {@code app})
  *   <li>{@code GUNA_SUITE_GROUPS}: 돌릴 갈래의 {@code key}를 쉼표로 (기본 모두)
- *   <li>{@code GUNA_JUDGE=0}: 심판을 부르지 않는다. {@code GUNA_JUDGE_MODEL}: 심판 모델 (기본 Haiku)
+ *   <li>{@code GUNA_JUDGE=0}: 심판을 부르지 않는다. {@code GUNA_JUDGE_MODEL}: 심판 모델 (기본 {@link
+ *       Judge#DEFAULT_MODEL})
  * </ul>
  */
 @EnabledIfEnvironmentVariable(named = "GUNA_REAL_CALL", matches = "1")
@@ -81,8 +82,29 @@ class PromptSuiteTest {
       String expect) {}
 
   /** 심판에게 알려 주는 실제 관계. "그 외"는 관계를 알 수 없어 묻지 않는다. */
-  private static final Map<String, String> RELATION_LABELS =
+  static final Map<String, String> RELATION_LABELS =
       Map.of("couple", "연인·부부", "family", "가족", "friend", "친구", "coworker", "직장 동료");
+
+  static List<Group> loadGroups() throws IOException {
+    try (InputStream in = PromptSuiteTest.class.getResourceAsStream("/prompt-suite/cases.json")) {
+      return JsonMapper.builder().build().readValue(in, new TypeReference<List<Group>>() {});
+    }
+  }
+
+  /** 사례의 실제 관계. 없거나 "그 외"면 {@code null}이고, 관계 질문을 묻지 않는다. */
+  static String relationLabel(Case c) {
+    return c.relation() == null ? null : RELATION_LABELS.get(c.relation());
+  }
+
+  /** 이 사례의 답에 심판이 물을 질문: 공통 질문, 관계를 알면 관계 질문, 갈래의 질문. 심판 검증({@link JudgeCheckTest})도 같은 것을 묻는다. */
+  static List<String> judgeKeys(Group g, Case c) {
+    List<String> keys = new ArrayList<>(List.of(Judge.COMMON.split(",")));
+    if (relationLabel(c) != null) {
+      keys.add("relation");
+    }
+    keys.addAll(g.checks());
+    return keys;
+  }
 
   private static final String PROMPT_FILE = System.getenv("GUNA_PROMPT_FILE");
   private static final String LABEL =
@@ -90,7 +112,7 @@ class PromptSuiteTest {
   private static final String ONLY_GROUPS = System.getenv("GUNA_SUITE_GROUPS");
   private static final boolean JUDGE = !"0".equals(System.getenv("GUNA_JUDGE"));
   private static final String JUDGE_MODEL =
-      System.getenv().getOrDefault("GUNA_JUDGE_MODEL", "claude-haiku-5-5");
+      System.getenv().getOrDefault("GUNA_JUDGE_MODEL", Judge.DEFAULT_MODEL);
 
   /** 부를 때마다 결과를 모아 둔다. 형식 실패의 원문을 보기 위해서다. 지어낸 사례라 원문을 파일에 써도 된다. */
   static class RecordingInterpreter implements Interpreter {
@@ -169,10 +191,7 @@ class PromptSuiteTest {
   @DisplayName("지어낸 사례를 실제로 돌려 답을 채점하고 기록을 남긴다")
   void run() throws IOException {
     assertThat(ai.example()).isFalse();
-    List<Group> groups;
-    try (InputStream in = getClass().getResourceAsStream("/prompt-suite/cases.json")) {
-      groups = JsonMapper.builder().build().readValue(in, new TypeReference<List<Group>>() {});
-    }
+    List<Group> groups = loadGroups();
     if (ONLY_GROUPS != null) {
       List<String> only = List.of(ONLY_GROUPS.split(","));
       groups = groups.stream().filter(g -> only.contains(g.key())).toList();
@@ -254,12 +273,8 @@ class PromptSuiteTest {
 
           List<String> judged = new ArrayList<>();
           if (judge != null && "ok".equals(result)) {
-            String label = c.relation() == null ? null : RELATION_LABELS.get(c.relation());
-            List<String> keys = new ArrayList<>(List.of(Judge.COMMON.split(",")));
-            if (label != null) {
-              keys.add("relation");
-            }
-            keys.addAll(g.checks());
+            String label = relationLabel(c);
+            List<String> keys = judgeKeys(g, c);
             try {
               Map<String, Judge.Item> byKey = new LinkedHashMap<>();
               for (Judge.Item item :

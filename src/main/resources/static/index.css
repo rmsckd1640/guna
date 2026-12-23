@@ -231,6 +231,48 @@ h1 + .card, h1 + .steps { margin-top: 24px; }
 .foot { font-size: 13px; color: var(--sub); margin-top: 32px; text-align: center; }
 .mock { background: var(--warn-bg); border-radius: 14px; padding: 10px 14px; font-size: 13.5px; margin-bottom: 20px; }
 
+/* 의견 보내기 (S-12): 두 말풍선이 번갈아 끄덕입니다. */
+.pair { display: block; overflow: visible; }
+.pair g, .pair ellipse { transform-box: fill-box; }
+.pair .eye { transform-origin: center; animation: blink 4.6s infinite; }
+.pair .nod-a { transform-origin: 50% 90%; animation: nod-a 4s ease-in-out infinite; }
+.pair .nod-b { transform-origin: 50% 90%; animation: nod-b 4s ease-in-out infinite; }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes nod-a { 0%, 40%, 100% { transform: none; } 10%, 28% { transform: translateY(3px) rotate(6deg); } 19% { transform: translateY(-1px); } }
+@keyframes nod-b { 0%, 50%, 90%, 100% { transform: none; } 60%, 78% { transform: translateY(3px) rotate(-6deg); } 69% { transform: translateY(-1px); } }
+.opinion-open { position: fixed; right: 8px; bottom: 8px; z-index: 5; padding: 8px; border: 0; background: none; transition: opacity 0.2s, transform 0.2s, visibility 0.2s; }
+.opinion-open:active { transform: translateY(2px); }
+.opinion-open .pair { width: 60px; transform-origin: 50% 100%; transition: transform 0.2s ease-out; }
+.opinion-open span { display: none; }
+@media (hover: hover) { .opinion-open:hover .pair { transform: scale(1.18); } }
+/* 본문 옆에 자리가 없는 화면에서는 글을 쓰는 동안 숨습니다. */
+@media (max-width: 999.98px) {
+  body:has(textarea:focus, input:focus) .opinion-open { opacity: 0; visibility: hidden; transform: translateY(12px); }
+}
+/* 자리가 있으면 본문 바로 오른쪽에 글과 함께 둡니다. */
+@media (min-width: 1000px) {
+  .opinion-open { right: auto; left: calc(50% + 320px); bottom: 32px; }
+  .opinion-open .pair { width: 92px; }
+  .opinion-open span { display: block; margin-top: 2px; font-size: 14px; line-height: 1.7; color: var(--sub); }
+  .opinion-open:hover span { color: var(--plum); }
+}
+dialog.opinion { width: min(92vw, 360px); }
+@media (min-width: 768px) { dialog.opinion { width: 400px; } }
+.opinion-body { padding: 22px 20px 20px; text-align: center; overflow-y: auto; }
+.opinion-body .pair { width: 104px; margin: 0 auto 16px; }
+.opinion-body textarea { display: block; min-height: 120px; }
+.opinion-body .count { margin: 6px 0 12px; font-size: 13px; color: var(--sub); text-align: right; }
+.opinion-body .error { margin: 0 0 12px; }
+.opinion-body .error:empty { display: none; }
+.opinion-body button { width: 100%; padding: 14px; margin: 0; }
+.opinion-body small { display: block; margin-top: 12px; font-size: 13px; color: var(--sub); }
+.opinion-body small a { color: inherit; }
+.opinion-body p { margin: 0 0 18px; font-size: 17px; font-weight: 700; color: var(--plum); }
+@media (prefers-reduced-motion: reduce) {
+  .pair .eye, .pair .nod-a, .pair .nod-b { animation: none; }
+  .opinion-open, .opinion-open .pair { transition: none; }
+}
+
 /* 화면 스크립트가 붙이는 간격 조정. CSP가 인라인 style 속성을 막아서 클래스로 둔다 (설계서 4.3). 앞의 규칙을 이기도록 맨 끝에 둔다. */
 .m-0 { margin: 0; }
 .mt-0 { margin-top: 0; }

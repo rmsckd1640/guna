@@ -119,3 +119,16 @@ SELECT sum(rel_couple) AS 연인, sum(rel_family) AS 가족, sum(rel_friend) AS 
     sum(rel_coworker) AS 동료, sum(rel_other) AS 기타, sum(rel_none) AS 안_고름
 FROM daily_stats WHERE day BETWEEN '2027-01-01' AND '2027-01-14';
 ```
+
+## 6. 의견 읽기 (F-16)
+
+새 의견이 와도 알림은 없습니다. 일주일에 한 번 읽습니다. 3개월이 지나면 지워지므로(R-49), 고칠 일은 작업 목록에 적습니다.
+
+```sql
+SELECT id, created_at AT TIME ZONE 'Asia/Seoul' AS 보낸_때, text
+FROM opinions
+ORDER BY created_at DESC
+LIMIT 50;
+```
+
+의견에는 세션 번호가 없어 3장의 삭제로 지워지지 않습니다. 보낸 사람이 지워 달라고 하면 보낸 때와 내용을 물어 위 쿼리로 찾고, `DELETE FROM opinions WHERE id = 번호;`로 지웁니다.

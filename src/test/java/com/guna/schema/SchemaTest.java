@@ -28,7 +28,7 @@ class SchemaTest {
   @Autowired JdbcClient jdbc;
 
   @Test
-  @DisplayName("Flyway가 V1을 적용해 다섯 테이블을 만든다")
+  @DisplayName("Flyway가 V 파일을 적용해 여섯 테이블을 만든다")
   void tablesExist() {
     var tables =
         jdbc.sql(
@@ -40,7 +40,7 @@ class SchemaTest {
             .list();
     assertThat(tables)
         .containsExactlyInAnyOrder(
-            "sessions", "feedback", "llm_calls", "access_logs", "daily_stats");
+            "sessions", "feedback", "llm_calls", "access_logs", "daily_stats", "opinions");
   }
 
   // 칸마다 허용 값을 모두 넣어 보고, 틀린 값 하나가 막히는지 본다.
@@ -80,6 +80,7 @@ class SchemaTest {
             "sessions_generating_idx",
             "feedback_session_who_key",
             "feedback_created_at_idx",
+            "opinions_created_at_idx",
             "llm_calls_session_id_idx",
             "llm_calls_created_at_idx",
             "access_logs_created_at_idx");

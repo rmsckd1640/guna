@@ -6,7 +6,7 @@ import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
-/** 글, 별칭, 한 줄을 다듬고 확인한다 (R-01~R-06). */
+/** 글, 별칭, 한 줄, 의견을 다듬고 확인한다 (R-01~R-06, R-08). */
 @Component
 public class InputRules {
 
@@ -31,12 +31,20 @@ public class InputRules {
 
   /** 글을 다듬고 확인한다. 태그를 지운 뒤 앞뒤 공백을 빼고 센다 (R-01, R-05). */
   public String text(String raw) {
-    String text = trim(removeTags(raw == null ? "" : raw));
+    return checked(trim(removeTags(raw == null ? "" : raw)), limits.textMax());
+  }
+
+  /** 의견을 다듬고 확인한다. AI에게 보내지 않으므로 태그는 그대로 둔다 (R-08). */
+  public String opinion(String raw) {
+    return checked(trim(raw == null ? "" : raw), limits.opinionMax());
+  }
+
+  private static String checked(String text, int max) {
     if (text.isEmpty()) {
       throw new ApiException(HttpStatus.BAD_REQUEST, EMPTY_TEXT);
     }
-    // 화면이 2,000자에서 더 받지 않으므로, 넘는 글은 화면을 거치지 않은 요청이다 (명세서 1.7).
-    if (text.length() > limits.textMax()) {
+    // 화면이 정한 글자 수에서 더 받지 않으므로, 넘는 글은 화면을 거치지 않은 요청이다 (명세서 1.7).
+    if (text.length() > max) {
       throw new ApiException(HttpStatus.BAD_REQUEST, ApiException.DEFAULT_DETAIL);
     }
     return text;

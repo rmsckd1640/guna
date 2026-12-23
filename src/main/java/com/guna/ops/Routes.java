@@ -6,8 +6,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 접속 기록(설계서 3.4)과 요청 횟수 제한(설계서 7)이 보는 요청. 화면 첫 접속과 보내는 요청(A-01, A-03, A-04, A-05)이다. 보내는 요청은 횟수 제한이
- * 세는 요청과 같다.
+ * 접속 기록(설계서 3.4)과 요청 횟수 제한(설계서 7)이 보는 요청. 화면 첫 접속과 보내는 요청(A-01, A-03, A-04, A-05, A-07)이다. 보내는 요청은
+ * 횟수 제한이 세는 요청과 같다.
  */
 final class Routes {
 
@@ -23,7 +23,8 @@ final class Routes {
           new Route(
               "POST",
               Pattern.compile("/api/sessions/[^/]+/(b|retry|feedback)"),
-              "/api/sessions/{id}/$1"));
+              "/api/sessions/{id}/$1"),
+          new Route("POST", Pattern.compile("/api/opinions"), "/api/opinions"));
 
   private Routes() {}
 
@@ -32,7 +33,7 @@ final class Routes {
     return saved(request.getMethod(), path(request));
   }
 
-  /** 보내는 요청(A-01, A-03, A-04, A-05)인지. */
+  /** 보내는 요청(A-01, A-03, A-04, A-05, A-07)인지. */
   static boolean send(HttpServletRequest request) {
     return "POST".equals(request.getMethod()) && saved(request) != null;
   }

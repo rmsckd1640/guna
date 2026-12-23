@@ -15,20 +15,22 @@ class LimitsTest {
   @Test
   @DisplayName("글자 수 설정이 0 이하이면 앱이 뜨지 않는다")
   void inputCounts() {
-    assertThatThrownBy(() -> new InputLimits(0, 8, 300, KB64))
+    assertThatThrownBy(() -> new InputLimits(0, 8, 300, 500, KB64))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> new InputLimits(2000, -1, 300, KB64))
+    assertThatThrownBy(() -> new InputLimits(2000, -1, 300, 500, KB64))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> new InputLimits(2000, 8, 0, KB64))
+    assertThatThrownBy(() -> new InputLimits(2000, 8, 0, 500, KB64))
+        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> new InputLimits(2000, 8, 300, 0, KB64))
         .isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test
   @DisplayName("본문 크기 설정이 없거나 0이면 앱이 뜨지 않는다")
   void bodyMax() {
-    assertThatThrownBy(() -> new InputLimits(2000, 8, 300, null))
+    assertThatThrownBy(() -> new InputLimits(2000, 8, 300, 500, null))
         .isInstanceOf(IllegalArgumentException.class);
-    assertThatThrownBy(() -> new InputLimits(2000, 8, 300, DataSize.ofBytes(0)))
+    assertThatThrownBy(() -> new InputLimits(2000, 8, 300, 500, DataSize.ofBytes(0)))
         .isInstanceOf(IllegalArgumentException.class);
   }
 

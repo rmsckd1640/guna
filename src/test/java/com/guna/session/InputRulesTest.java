@@ -20,7 +20,7 @@ import org.springframework.util.unit.DataSize;
 class InputRulesTest {
 
   private final InputRules rules =
-      new InputRules(new InputLimits(2000, 8, 300, DataSize.ofKilobytes(64)));
+      new InputRules(new InputLimits(2000, 8, 300, 500, DataSize.ofKilobytes(64)));
 
   private static void assertRejected(Runnable call, String detail) {
     assertThatThrownBy(call::run)

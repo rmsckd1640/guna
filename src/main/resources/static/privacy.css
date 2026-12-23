@@ -11,16 +11,18 @@ a { color: var(--plum); }
 .back { font-size: 14px; text-decoration: none; }
 h1 { font-size: 26px; letter-spacing: -0.8px; color: var(--plum); margin: 20px 0 6px; }
 h2 { font-size: 17px; color: var(--plum); margin: 34px 0 8px; }
+h3 { font-size: 15.5px; color: var(--plum); margin: 22px 0 8px; }
 p { margin: 8px 0; }
 ul { margin: 8px 0; padding-left: 20px; }
 .lead { color: var(--sub); margin-bottom: 8px; }
-.wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 12px; overflow: hidden; font-size: 14.5px; }
 th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
-th { color: var(--sub); font-weight: 600; white-space: nowrap; }
+th { width: 40%; color: var(--sub); font-weight: 600; }
+td { overflow-wrap: anywhere; }
 tr:last-child th, tr:last-child td { border-bottom: none; }
+thead tr:last-child th { border-bottom: 1px solid var(--line); font-size: 13px; }
 .foot { color: var(--sub); font-size: 13.5px; margin-top: 40px; }
 /* 팝업창 안에서 보일 때는 창에 제목과 닫기가 있으니 여기 것은 숨깁니다. */
 .embedded .back, .embedded h1 { display: none; }
 .embedded main { padding-top: 20px; padding-bottom: 32px; }
-.embedded h1 + h2 { margin-top: 0; }
+.embedded h1 + p { margin-top: 0; }

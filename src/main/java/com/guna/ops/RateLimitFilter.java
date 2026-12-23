@@ -19,8 +19,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * 같은 IP에서 보내는 요청(A-01, A-03, A-04, A-05)이 너무 많으면 {@code 429}와 {@code Retry-After}로 답한다 (R-50, 설계서
- * 7).
+ * 같은 IP에서 보내는 요청(A-01, A-03, A-04, A-05, A-07)이 너무 많으면 {@code 429}와 {@code Retry-After}로 답한다 (R-50,
+ * 설계서 7).
  *
  * <p>접속 기록 필터 안쪽에서 돌아 {@code 429}도 접속 기록에 남는다. 본문 크기 필터보다 바깥에서 돌아, 본문이 너무 큰 요청도 횟수에 센다. IP는 {@code
  * getRemoteAddr()}만 읽고, IPv6는 앞 64비트로 묶어 센다 (R-50, D-2).

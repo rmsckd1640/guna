@@ -14,7 +14,7 @@
 | 빌드 | Gradle, Kotlin DSL | |
 | 웹 | `spring-boot-starter-webmvc` | 부트 4에서 `starter-web`의 이름이 바뀌었습니다. |
 | DB | PostgreSQL | |
-| DB 접근 | `JdbcClient` (`spring-boot-starter-jdbc`) | 테이블이 다섯 개이고 서로 관계가 없으며, 상태 변경이 조건 붙은 UPDATE라 SQL을 직접 보고 검토하는 쪽이 쉽습니다. JPA와 Spring Data JDBC는 쓰지 않습니다. |
+| DB 접근 | `JdbcClient` (`spring-boot-starter-jdbc`) | 테이블이 여섯 개이고 서로 관계가 없으며, 상태 변경이 조건 붙은 UPDATE라 SQL을 직접 보고 검토하는 쪽이 쉽습니다. JPA와 Spring Data JDBC는 쓰지 않습니다. |
 | 스키마 변경 | Flyway | `spring-boot-starter-flyway`와 `flyway-database-postgresql`이 함께 필요합니다. |
 | 포매터 | Spotless + google-java-format (공백 2칸, 100자) | 가장 많이 쓰이고 자바 25를 공식 지원해서 골랐습니다. |
 | 테스트 | JUnit Jupiter(부트가 정한 버전), AssertJ, Testcontainers 2.x(`testcontainers-postgresql`), `spring-boot-testcontainers` | 테스트 스타터는 `spring-boot-starter-webmvc-test`처럼 기술별로 나뉘어 있습니다. |
@@ -32,6 +32,7 @@ com.guna
 ├── session      세션 만들기, 조회, B 글 받기, 다시 시도 (A-01~A-04), 멈춘 생성 복구 (설계서 5.4)
 ├── interpret    AI 호출, 지시문 읽기, 결과 처리, 생성 실행기 (설계서 5), 예시 결과 모드 (설계서 9)
 ├── feedback     "맞아요 / 달라요" (A-05)
+├── opinion      의견 보내기 (A-07)
 ├── ops          상태 확인 (A-06), 요청 제한, 하루 상한, 접속 기록, 삭제 작업, 하루 집계, 오류 추적 (설계서 8)
 └── common       오류 응답, 설정 값, 화면 주소 연결
 ```
@@ -79,14 +80,14 @@ com.guna
 ## 6. 로그
 
 - 남기는 것: 세션 번호, 상태, `generation`, 처리한 줄 수, 글 길이, 토큰 수, 걸린 시간, 예외 클래스 이름, 상태 코드, 형식 실패 이유와 칸 이름.
-- 남기지 않는 것: 글, 별칭, 한 줄, 관계, 요청 본문, `e.getMessage()`(본문 일부가 섞일 수 있음).
+- 남기지 않는 것: 글, 별칭, 한 줄, 관계, 의견, 요청 본문, `e.getMessage()`(본문 일부가 섞일 수 있음).
 - 주소의 세션 번호와 IP는 가려서 남기고, 보관은 90일 이하입니다 (R-22, R-23).
 - 오류 추적 도구에는 예외 종류와 메시지를 지운 스택 추적, 글이 없는 알림 문장(날짜, 횟수, 상태 코드 같은 값만 붙임)만 보냅니다. 요청 본문, 주소, 머리글, 사용자 정보는 보내지 않습니다 (설계서 8).
 - 예외 객체를 로거에 넘기지 않습니다. `log.error("...", e)`는 스택 추적 첫 줄에 메시지가 찍히므로, `e.getClass().getName()`만 남깁니다.
 
 ## 7. DB
 
-- 테이블과 열 이름은 snake_case입니다. 테이블 이름은 설계서 3장을 그대로 씁니다 (`sessions`, `feedback`, `llm_calls`, `access_logs`, `daily_stats`).
+- 테이블과 열 이름은 snake_case입니다. 테이블 이름은 설계서 3장을 그대로 씁니다 (`sessions`, `feedback`, `llm_calls`, `access_logs`, `daily_stats`, `opinions`).
 - 시각 열은 `timestamptz`이고 UTC로 저장합니다. 하루 경계(R-51, `daily_stats.day`)만 `Asia/Seoul`로 계산합니다.
 - SQL에 `now()`나 기한 숫자(`interval '7 days'`)를 쓰지 않습니다. 시각은 `Clock`에서, 기한은 설정 값으로 자바에서 계산해 넘깁니다.
 - 상태를 바꾸는 UPDATE, 트랜잭션 범위, 늦게 끝난 생성을 거르는 `generation` 비교는 설계서 5.1을 따릅니다.

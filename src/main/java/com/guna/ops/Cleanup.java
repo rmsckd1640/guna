@@ -11,12 +11,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 삭제 작업 (설계서 6). {@code sessions}, {@code feedback}, {@code llm_calls}, {@code access_logs}에 직접
- * SQL을 쓴다 (개발 규칙 2).
+ * 삭제 작업 (설계서 6). {@code sessions}, {@code feedback}, {@code opinions}, {@code llm_calls}, {@code
+ * access_logs}에 직접 SQL을 쓴다 (개발 규칙 2).
  *
  * <ul>
  *   <li>{@code expires_at}이 지난 세션과 그 세션의 응답, 호출 기록 (R-40, R-41)
- *   <li>보관 기간이 지난 응답, 접속 기록, 호출 기록 (R-42, R-43, R-46)
+ *   <li>보관 기간이 지난 응답, 의견, 접속 기록, 호출 기록 (R-42, R-43, R-46, R-49)
  * </ul>
  *
  * <p>모두 조건 붙은 DELETE라 여러 번 돌아도 결과가 같다. 기한 직후 지우지 못해도 API는 {@code view_until}로 막는다 (R-44).
@@ -37,9 +37,9 @@ public class Cleanup {
   }
 
   /** 지운 줄 수. 로그에는 이 숫자만 남긴다 (R-22). */
-  public record Deleted(int sessions, int feedback, int llmCalls, int accessLogs) {
+  public record Deleted(int sessions, int feedback, int opinions, int llmCalls, int accessLogs) {
     boolean any() {
-      return sessions + feedback + llmCalls + accessLogs > 0;
+      return sessions + feedback + opinions + llmCalls + accessLogs > 0;
     }
   }
 
@@ -61,16 +61,19 @@ public class Cleanup {
     int sessions = delete("DELETE FROM sessions WHERE expires_at <= :at", now);
     feedback +=
         delete("DELETE FROM feedback WHERE created_at <= :at", now.minus(limits.feedback()));
+    int opinions =
+        delete("DELETE FROM opinions WHERE created_at <= :at", now.minus(limits.opinions()));
     llmCalls +=
         delete("DELETE FROM llm_calls WHERE created_at <= :at", now.minus(limits.llmCalls()));
     int accessLogs =
         delete("DELETE FROM access_logs WHERE created_at <= :at", now.minus(limits.accessLogs()));
-    Deleted deleted = new Deleted(sessions, feedback, llmCalls, accessLogs);
+    Deleted deleted = new Deleted(sessions, feedback, opinions, llmCalls, accessLogs);
     if (deleted.any()) {
       log.info(
-          "기한이 지난 데이터를 지움: sessions={} feedback={} llmCalls={} accessLogs={}",
+          "기한이 지난 데이터를 지움: sessions={} feedback={} opinions={} llmCalls={} accessLogs={}",
           sessions,
           feedback,
+          opinions,
           llmCalls,
           accessLogs);
     }

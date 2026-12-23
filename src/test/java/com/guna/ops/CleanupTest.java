@@ -89,7 +89,7 @@ class CleanupTest {
   }
 
   @Test
-  @DisplayName("응답, 호출 기록, 접속 기록은 남긴 때부터 90일이 지나면 지운다 (R-42, R-43, R-46)")
+  @DisplayName("응답, 의견, 호출 기록, 접속 기록은 남긴 때부터 90일이 지나면 지운다 (R-42, R-43, R-46, R-49)")
   void ninetyDayRecords() {
     String id =
         session(NOW.minus(DAY.multipliedBy(2)), NOW.plus(DAY), NOW.plus(DAY.multipliedBy(88)));
@@ -105,6 +105,10 @@ class CleanupTest {
     String recentPath = "/recent-" + UUID.randomUUID();
     accessLog(oldPath, old);
     accessLog(recentPath, recent);
+    String oldOpinion = "old-" + UUID.randomUUID();
+    String recentOpinion = "recent-" + UUID.randomUUID();
+    opinion(oldOpinion, old);
+    opinion(recentOpinion, recent);
 
     cleanup.run();
 
@@ -114,6 +118,8 @@ class CleanupTest {
     assertThat(exists("llm_calls", "session_id", otherId)).isTrue();
     assertThat(exists("access_logs", "path", oldPath)).isFalse();
     assertThat(exists("access_logs", "path", recentPath)).isTrue();
+    assertThat(exists("opinions", "text", oldOpinion)).isFalse();
+    assertThat(exists("opinions", "text", recentOpinion)).isTrue();
     // 세션은 보관 기한 전이라 그대로다.
     assertThat(exists("sessions", "id", id)).isTrue();
   }
@@ -125,7 +131,7 @@ class CleanupTest {
     session(created, created.plus(DAY.multipliedBy(7)), created.plus(DAY.multipliedBy(90)));
 
     assertThat(cleanup.run().sessions()).isPositive();
-    assertThat(cleanup.run()).isEqualTo(new Cleanup.Deleted(0, 0, 0, 0));
+    assertThat(cleanup.run()).isEqualTo(new Cleanup.Deleted(0, 0, 0, 0, 0));
   }
 
   /** A-01로 만들되, 만든 때를 바꿔 기한을 지난 것처럼 만든다. 기한은 A-01이 정한 3일을 그대로 쓴다. */
@@ -186,6 +192,13 @@ class CleanupTest {
             VALUES (:id, 'model', 'v', 1, 'ok', :at)
             """)
         .param("id", sessionId)
+        .param("at", Timestamp.from(at))
+        .update();
+  }
+
+  private void opinion(String text, Instant at) {
+    jdbc.sql("INSERT INTO opinions (text, created_at) VALUES (:text, :at)")
+        .param("text", text)
         .param("at", Timestamp.from(at))
         .update();
   }

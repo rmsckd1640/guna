@@ -24,6 +24,7 @@ guna:
     text-max: 2000
     name-max: 8
     note-max: 300
+    opinion-max: 500
     body-max: 64KB
   session:
     wait-for-b: 3d
@@ -31,13 +32,14 @@ guna:
     keep: 90d
     # 답이 온 때부터 결과를 볼 수 있는 기간 (R-48)
     result-view: 7d
-  # 같은 IP에서 보내는 요청(A-01, A-03, A-04, A-05)을 합쳐 per 동안 requests번까지 받는다 (R-50, D-5 초안값).
+  # 같은 IP에서 보내는 요청(A-01, A-03, A-04, A-05, A-07)을 합쳐 per 동안 requests번까지 받는다 (R-50, D-5 초안값).
   rate-limit:
     requests: 10
     per: 1m
   retention:
-    # 응답은 마지막으로 응답한 때부터, 접속 기록과 호출 기록은 남긴 때부터 센다 (R-42, R-43, R-46).
+    # 응답은 마지막으로 응답한 때부터, 의견, 접속 기록, 호출 기록은 남긴 때부터 센다 (R-42, R-43, R-46, R-49).
     feedback: 90d
+    opinions: 90d
     access-logs: 90d
     llm-calls: 90d
     # 삭제 작업 주기 (설계서 6)

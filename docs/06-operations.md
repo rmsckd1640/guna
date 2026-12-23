@@ -1,6 +1,6 @@
 # 운영 절차
 
-서비스를 공개한 뒤 운영자가 하는 일입니다. 장애 대응, 삭제·열람 요청 처리, 지표 조회를 다룹니다. 왜 그렇게 동작하는지는 [기술 설계서](03-tech-design.md)에, 규칙(R)은 [기능 명세서](02-functional-spec.md)에 있습니다.
+서비스를 공개한 뒤 운영자가 하는 일입니다. 장애 대응, 삭제·열람 요청 처리, 지표 조회, 의견 읽기를 다룹니다. 왜 그렇게 동작하는지는 [기술 설계서](03-tech-design.md)에, 규칙(R)은 [기능 명세서](02-functional-spec.md)에 있습니다.
 
 ## 1. 들어가는 곳
 
@@ -66,7 +66,7 @@ WHERE created_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Seoul') AT TIME Z
    ```
 
 4. 2번 쿼리를 다시 돌려 `id`가 비어 있고 두 수가 0인지 봅니다. 주소를 열면 "페이지 없음"이 나옵니다.
-5. 지웠다고 `contact@guna.kr`에서 답합니다. 답한 뒤 요청 메일과 답장을 Gmail에서 지우고 휴지통도 비웁니다(처리방침 3번). 넘겨받은 메일에 Gmail로 그냥 답장하면 운영자 개인 주소로 나가므로, 보내기(설계서 2)를 아직 만들지 않았으면 먼저 만듭니다.
+5. 지웠다고 `contact@guna.kr`에서 답합니다. 답한 뒤 요청 메일과 답장을 Gmail에서 지우고 휴지통도 비웁니다(처리방침 1번). 넘겨받은 메일에 Gmail로 그냥 답장하면 운영자 개인 주소로 나가므로, 보내기(설계서 2)를 아직 만들지 않았으면 먼저 만듭니다.
 
 - `access_logs`와 `daily_stats`에는 세션 번호가 없어 지울 것이 없습니다 (R-47, 설계서 3.5).
 - 하루 집계는 다음 날 동안 어제 수치를 1시간마다 다시 셉니다. 그래서 만든 날이나 다음 날 지운 세션(과 그 응답, 호출)은 그날 수에서 빠질 수 있습니다. 지표에 주는 영향은 작아 그대로 둡니다.
@@ -119,3 +119,16 @@ SELECT sum(rel_couple) AS 연인, sum(rel_family) AS 가족, sum(rel_friend) AS 
     sum(rel_coworker) AS 동료, sum(rel_other) AS 기타, sum(rel_none) AS 안_고름
 FROM daily_stats WHERE day BETWEEN '2027-01-01' AND '2027-01-14';
 ```
+
+## 6. 의견 읽기 (F-16)
+
+새 의견이 와도 알림은 없습니다. 일주일에 한 번 읽습니다. 3개월이 지나면 지워지므로(R-49), 고칠 일은 작업 목록에 적습니다.
+
+```sql
+SELECT id, created_at AT TIME ZONE 'Asia/Seoul' AS 보낸_때, text
+FROM opinions
+ORDER BY created_at DESC
+LIMIT 50;
+```
+
+의견에는 세션 번호가 없어 3장의 삭제로 지워지지 않습니다. 보낸 사람이 지워 달라고 하면 보낸 때와 내용을 물어 위 쿼리로 찾고, `DELETE FROM opinions WHERE id = 번호;`로 지웁니다.

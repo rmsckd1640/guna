@@ -219,6 +219,66 @@ function openGuide() {
   guideDialog.scrollTop = 0;
 }
 
+/* ---------- 의견 보내기 (S-12) ---------- */
+const OPINION_MAX = 500;
+// 눈, 웃는 입, 볼. 두 말풍선이 같은 얼굴을 씁니다.
+const FACE = '<ellipse class="eye" cx="17" cy="13" rx="2.1" ry="2.7" fill="#3a2a2e"/><ellipse class="eye" cx="29" cy="13" rx="2.1" ry="2.7" fill="#3a2a2e"/><path d="M19.5 18q3.5 3.6 7 0" fill="none" stroke="#3a2a2e" stroke-width="1.9" stroke-linecap="round"/><ellipse cx="12" cy="18" rx="2.6" ry="1.6" fill="#fff" opacity=".38"/><ellipse cx="34" cy="18" rx="2.6" ry="1.6" fill="#fff" opacity=".38"/>';
+ICON.pair = '<svg class="pair" viewBox="-2 -4 92 58" aria-hidden="true"><g class="nod-a"><path d="M8 0h30a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H20l-9 8v-8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill="#E8785A"/>' + FACE + '</g><g transform="translate(42 10)"><g class="nod-b"><path d="M8 0h30a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8h-3v8l-9-8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill="#2F8F83" stroke="#fbf3ec" stroke-width="2.5" paint-order="stroke"/>' + FACE + "</g></g></svg>";
+
+let opinionDialog = null;
+function openOpinion() {
+  if (!opinionDialog) {
+    const body = el("div", { class: "opinion-body" }, opinionForm(() => {
+      body.replaceChildren(icon("pair"), el("p", { role: "status" }, "고마워요, 잘 읽어볼게요"),
+        el("button", { type: "button", onclick: () => opinionDialog.close() }, "닫기"));
+      opinionDialog.focus(); // 누른 버튼이 사라지므로 초점을 창으로 옮깁니다.
+      sent = true;
+    }));
+    let sent = false;
+    opinionDialog = el("dialog", { class: "guide opinion", "aria-label": "의견 보내기", tabindex: "-1" },
+      el("div", { class: "guide-head" },
+        el("b", {}, "의견 보내기"),
+        el("button", { type: "button", onclick: () => opinionDialog.close() }, "닫기")),
+      body);
+    // 바깥을 눌러야 닫힙니다. 글을 끌어 선택하다 바깥에서 손을 떼면 닫지 않습니다.
+    let pressedOutside = false;
+    opinionDialog.addEventListener("pointerdown", (e) => { pressedOutside = e.target === opinionDialog; });
+    opinionDialog.addEventListener("click", (e) => { if (pressedOutside && e.target === opinionDialog) opinionDialog.close(); });
+    // 보낸 뒤에 닫으면 다음에는 빈 창으로 엽니다. 보내기 전에 닫으면 쓰던 글을 그대로 둡니다.
+    opinionDialog.addEventListener("close", () => { if (sent) { opinionDialog.remove(); opinionDialog = null; } });
+    document.body.append(opinionDialog);
+  }
+  opinionDialog.showModal();
+  opinionDialog.focus(); // 닫기 버튼 대신 창에 초점을 둬 휴대폰에서 버튼 테두리가 보이지 않게 합니다.
+}
+
+function opinionForm(onSent) {
+  const text = el("textarea", { "aria-label": "의견", maxlength: OPINION_MAX, placeholder: "좋았던 점, 아쉬웠던 점을 적어주세요." });
+  const count = el("div", { class: "count" }, "0 / " + OPINION_MAX);
+  const error = el("div", { class: "error", role: "alert" });
+  const send = el("button", { class: "primary", type: "submit", disabled: true }, "보내기");
+  text.addEventListener("input", () => {
+    const n = text.value.trim().length;
+    count.textContent = n + " / " + OPINION_MAX;
+    send.disabled = n < 1;
+  });
+  return el("form", { onsubmit: async (e) => {
+      e.preventDefault();
+      error.textContent = "";
+      send.disabled = true;
+      text.readOnly = true;
+      try { await api("POST", "/api/opinions", { text: text.value.trim() }); }
+      catch (err) { error.textContent = err.message; send.disabled = false; text.readOnly = false; return; }
+      onSent();
+    } },
+    icon("pair"), text, count, error, send,
+    el("small", {}, "답장이 필요하면 ", el("a", { href: "mailto:contact@guna.kr" }, "contact@guna.kr")));
+}
+
+// 모든 화면에 떠 있는 캐릭터. 화면을 다시 그려도 남도록 #app 밖에 둡니다.
+document.body.append(el("button", { type: "button", class: "opinion-open", "aria-label": "의견 보내기", onclick: openOpinion },
+  icon("pair"), el("span", {}, "의견 보내기")));
+
 // 관계 고르기 (S-01, R-07). 하나만 고르고, 다시 누르면 풀린다. 고른 값은 통계에만 쓰고 AI에게 넘기지 않는다 (R-24).
 const RELATIONS = [["couple", "연인·부부"], ["family", "가족"], ["friend", "친구"], ["coworker", "직장 동료"], ["other", "그 외"]];
 function relationPicker() {

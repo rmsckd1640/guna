@@ -4,7 +4,7 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * 요청 횟수 제한 (R-50, 설계서 7). 같은 IP에서 보내는 요청(A-01, A-03, A-04, A-05)을 합쳐 {@code per} 동안 {@code
+ * 요청 횟수 제한 (R-50, 설계서 7). 같은 IP에서 보내는 요청(A-01, A-03, A-04, A-05, A-07)을 합쳐 {@code per} 동안 {@code
  * requests}번까지 받는다.
  *
  * @param requests 받는 횟수

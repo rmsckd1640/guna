@@ -15,8 +15,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.ContentCachingResponseWrapper;
 
 /**
- * 접속 기록을 남긴다 (R-43, R-47, 설계서 3.4). 화면 첫 접속과 보내는 요청(A-01, A-03, A-04, A-05)만 남긴다. 상태 조회(A-02)와
- * {@code /api/health}는 자주 와서 남기지 않는다.
+ * 접속 기록을 남긴다 (R-43, R-47, 설계서 3.4). 화면 첫 접속과 보내는 요청(A-01, A-03, A-04, A-05, A-07)만 남긴다. 상태
+ * 조회(A-02)와 {@code /api/health}는 자주 와서 남기지 않는다.
  *
  * <p>요청 횟수 제한과 본문 크기 필터보다 바깥에서 돌아, 막힌 요청({@code 429}, {@code 413})도 응답 코드와 함께 남긴다. IP는 {@code
  * getRemoteAddr()}만 읽는다. 프록시 뒤에서 실제 IP로 바꾸는 일은 부트 설정({@code server.forward-headers-strategy})에 맡긴다

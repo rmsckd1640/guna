@@ -32,10 +32,12 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 /* 아래쪽 그림자로 솟아 보이고, 누르면 그만큼 들어갑니다. */
 .howto { font-size: 14px; font-weight: 700; padding: 8px 16px; border-radius: 999px; border-color: #e3d2c4; box-shadow: 0 3px 0 #e3d2c4; }
 .howto:active { transform: translateY(3px); box-shadow: none; }
-.promise { list-style: none; margin: 14px 0 20px; padding: 0; display: grid; gap: 6px; font-size: 15px; color: var(--plum); }
+/* 내려간 동안에도 버튼 맨 위에서 누른 클릭이 빗나가지 않게 원래 자리까지 받습니다. */
+.howto:active::before { content: ""; position: absolute; inset: -5px 0 0; }
+.promise { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 6px; font-size: 15px; color: var(--plum); }
 .promise li { position: relative; padding-left: 24px; }
 .promise li::before { content: ""; position: absolute; left: 4px; top: .38em; width: 5px; height: 9px; border: solid var(--b); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.howto-row { margin: -8px 0 20px; }
+.howto-row { margin: 0 0 28px; }
 .tips { margin: 0 0 24px; color: var(--sub); }
 .tips b { color: var(--plum); font-weight: 700; }
 .tips ol { margin: 2px 0 0; padding-left: 22px; }
@@ -193,7 +195,7 @@ button:focus-visible { outline: 3px solid var(--a); outline-offset: 2px; }
 .side { border-radius: 14px; padding: 12px 14px; font-size: 15px; }
 .side.a { background: var(--a-bg); }
 .side.b { background: var(--b-bg); }
-h1 + form, h1 + .card, h1 + .steps { margin-top: 24px; }
+h1 + .card, h1 + .steps { margin-top: 24px; }
 @media (max-width: 480px) { .sides { grid-template-columns: 1fr; } h1 { font-size: 26px; } }
 .common { display: flex; gap: 14px; align-items: flex-start; background: var(--plum); color: #fdf3ec; border-radius: 22px; padding: 20px; font-weight: 500; }
 .common svg { flex: none; width: 44px; height: 36px; margin-top: 2px; }

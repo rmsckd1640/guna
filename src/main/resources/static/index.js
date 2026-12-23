@@ -143,7 +143,7 @@ const introHead = (now) => [
   el("p", { class: "lead intro" }, "갈등을 겪고 있는 두 사람이 서로에게 ", el("b", {}, "“아, 그랬구나”"), " 할 수 있게, ", el("span", {}, "편들지 않고 도와주는 AI")),
   el("ul", { class: "promise" },
     el("li", {}, "누가 잘못했는지 따지지 않아요"),
-    el("li", {}, "두 사람의 마음을 각각 풀어줘요"),
+    el("li", {}, "두 사람의 마음을 각각 헤아려줘요"),
     el("li", {}, "쓴 글은 상대방에게 보이지 않아요")),
   el("div", { class: "howto-row" }, el("button", { type: "button", class: "howto", onclick: () => openGuide() }, "사용 방법 보기")),
   stepsBar(now),

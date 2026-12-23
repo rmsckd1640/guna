@@ -165,15 +165,18 @@ const gmWrite = (key, name, text) => el("div", { class: "gm-card " + key },
 const gmHeart = (key, name, text) => el("div", { class: "gm-heart " + key },
   el("div", { class: "gm-who" }, el("i", {}, name)), text);
 const GUIDE_STEPS = [
-  { title: "A가 먼저 이야기를 적어요", desc: "별칭은 비워도 돼요.", strong: "적은 글은 상대방에게 보이지 않아요.",
+  { title: "A가 먼저 이야기를 적어요", desc: "별칭은 비워도 돼요.", strong: "쓴 글은 상대방에게 보이지 않아요.",
     art: () => gmWrite("a", "민지", "1주년인데 준호가 당일 아침에 저녁 약속을 미뤘어요. 나만 이 날을 기다린 것 같았어요.") },
   { title: "B에게 링크를 보내요", desc: "같은 기기에서 이어서 쓸 수도 있어요.",
-    art: () => el("div", { class: "gm-card" },
-      el("div", { class: "gm-title" }, "B에게 링크 전달하기"),
-      el("div", { class: "gm-link" }, el("span", {}, "B에게 보낼 링크"), el("span", {}, "링크 복사"))) },
+    art: () => [
+      el("div", { class: "gm-card" },
+        el("div", { class: "gm-title" }, "B에게 링크 전달하기"),
+        el("div", { class: "gm-link" }, el("span", {}, "B에게 보낼 링크"), el("span", {}, "링크 복사"))),
+      el("div", { class: "gm-wide" }, "여기서 작성하기"),
+    ] },
   { title: "B도 자기 이야기를 적어요", desc: "다 쓰면 결과를 만들기 시작해요.",
     art: () => gmWrite("b", "준호", "1주년 날 아침에 갑자기 회사 일이 터져서 저녁 약속을 미뤘어요. 미안하다고 했는데 민지가 계속 말을 안 해요.") },
-  { title: "각자의 마음을 헤아리고, 두 사람에게 제안을 해줘요", desc: "누가 옳은지는 말하지 않아요.",
+  { title: "AI가 두 사람의 마음을 헤아려줘요", desc: "두 사람에게 제안도 해줘요. 누가 잘못했는지 따지지 않아요.",
     art: () => [
       el("div", { class: "gm-label" }, "각자의 마음"),
       gmHeart("a", "민지", "민지는 그날을 많이 기다렸던 만큼, 사과를 들었어도 실망하고 서운한 마음이 컸을 것 같아요."),

@@ -136,12 +136,13 @@ function stepsBar(now) {
     return el("div", { class: state, "aria-label": n + "단계 " + label + note }, el("i", {}, String(n)), el("b", {}, label, state === "done" ? checkMark() : null));
   }));
 }
-const introHead = () => [
+// 소개를 먼저 읽고 단계를 보게 단계 표시를 사용 방법 버튼 아래에 둡니다.
+const introHead = (now) => [
   el("h1", {}, el("span", { class: "a" }, "어디서 "), el("span", { class: "b" }, "엇갈렸는지")),
-  el("ul", { class: "bullets" },
-    el("li", {}, "AI가 갈등을 중립의 입장에서 풀어줘요."),
-    el("li", {}, "누가 더 잘못했나 따지지 않아요.")),
-  el("div", { class: "howto-row" }, el("button", { type: "button", class: "howto", onclick: () => openGuide() }, "사용 방법")),
+  // AI가 답한다는 것을 쓰기 전에 알리는 문장입니다 (P-4).
+  el("p", { class: "lead intro" }, "갈등을 겪고 있는 두 사람이 서로에게 ", el("b", {}, "“아, 그랬구나”"), " 할 수 있게, ", el("span", {}, "편들지 않고 도와주는 AI")),
+  el("div", { class: "howto-row" }, el("button", { type: "button", class: "howto", onclick: () => openGuide() }, "사용 방법 보기")),
+  stepsBar(now),
   el("div", { class: "tips" },
     el("b", {}, "이렇게 써주면 좋아요"),
     el("ol", {},
@@ -228,7 +229,7 @@ function relationPicker() {
 function renderHome() {
   const relation = relationPicker();
   show(writeForm({
-    intro: [stepsBar(1), introHead(), relation.node],
+    intro: [introHead(1), relation.node],
     submitLabel: "다 썼어요",
     onSubmit: async (body) => {
       const { id } = await api("POST", "/api/sessions", { ...body, relation: relation.value() });
@@ -243,9 +244,9 @@ function renderWaiting(s) {
   const input = el("input", { type: "text", readonly: true, value: link, "aria-label": "B에게 보낼 링크" });
   const copy = copyButton("링크 복사", link);
   show(
-    stepsBar(2),
     el("h1", {}, "B의 이야기도 들어볼게요"),
     el("p", { class: "lead" }, "B가 다 쓰면 결과창으로 이동해요."),
+    stepsBar(2),
     el("div", { class: "card" },
       el("div", { class: "opt-title mb-10" }, "B에게 링크 전달하기"),
       el("div", { class: "linkbox" }, input, copy),
@@ -261,8 +262,8 @@ function renderPartnerForm(s) {
     side: "b",
     // 같은 기기에서 이어 쓸 때는 먼저 쓴 사람 기준으로, 링크로 온 사람에게는 그 사람 기준으로 단계를 보여줍니다.
     intro: forceWriteAsB
-      ? [stepsBar(2), el("h1", {}, "B의 이야기를 적어주세요")]
-      : [stepsBar(2), introHead()],
+      ? [el("h1", {}, "B의 이야기를 적어주세요"), stepsBar(2)]
+      : introHead(2),
     submitLabel: "결과 보기",
     onSubmit: async (body) => {
       await api("POST", "/api/sessions/" + s.id + "/b", body);
@@ -276,9 +277,9 @@ function renderPartnerForm(s) {
 
 function renderGenerating(s) {
   show(
-    stepsBar(3),
     el("h1", {}, "두 사람의 글을 읽고 있어요"),
     el("p", { class: "lead" }, "보통 30초 내외로 결과가 나와요. 조금만 기다려주세요."),
+    stepsBar(3),
     el("p", { class: "foot" }, el("span", { class: "dots" }, el("i"), el("i"), el("i"))));
 }
 
@@ -288,7 +289,7 @@ function renderError(s) {
     await api("POST", "/api/sessions/" + s.id + "/retry").catch(() => {});
     load();
   } }, "다시 시도하기");
-  show(stepsBar(3), el("h1", {}, "해석을 만들지 못했어요"), el("p", { class: "lead" }, s.error || "잠시 뒤 다시 시도해주세요. 두 사람의 글은 그대로 있어요."), btn);
+  show(el("h1", {}, "해석을 만들지 못했어요"), el("p", { class: "lead" }, s.error || "잠시 뒤 다시 시도해주세요. 두 사람의 글은 그대로 있어요."), stepsBar(3), btn);
 }
 
 function feedbackBlock(s, who) {

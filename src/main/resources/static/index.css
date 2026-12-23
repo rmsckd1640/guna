@@ -41,6 +41,8 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 .chips button { border-radius: 999px; padding: 7px 14px; font-size: 14px; font-weight: 600; }
 .chips button[aria-pressed="true"] { background: var(--plum); border-color: var(--plum); color: #fff; }
 dialog.guide { border: none; border-radius: 22px; padding: 0; width: min(92vw, 420px); max-height: 88vh; background: var(--bg); color: var(--ink); }
+/* 열 때 창 자체에 초점을 둡니다(index.js). 창에는 테두리를 그리지 않고, Tab을 누르면 닫기 버튼에 테두리가 보입니다. */
+dialog.guide:focus { outline: none; }
 dialog.guide::backdrop { background: rgba(58, 42, 46, 0.5); }
 .guide-head { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; background: var(--bg); border-bottom: 1px solid var(--line); }
 .guide-head b { font-size: 18px; font-weight: 800; color: var(--plum); letter-spacing: -0.5px; }

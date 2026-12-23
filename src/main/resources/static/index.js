@@ -179,7 +179,7 @@ const GUIDE_STEPS = [
 let policyDialog = null;
 function openPolicy() {
   if (!policyDialog) {
-    policyDialog = el("dialog", { class: "guide policy", "aria-label": "개인정보 처리방침" },
+    policyDialog = el("dialog", { class: "guide policy", "aria-label": "개인정보 처리방침", tabindex: "-1" },
       el("div", { class: "guide-head" },
         el("b", {}, "개인정보 처리방침"),
         el("button", { type: "button", onclick: () => policyDialog.close() }, "닫기")),
@@ -188,12 +188,13 @@ function openPolicy() {
     document.body.append(policyDialog);
   }
   policyDialog.showModal();
+  policyDialog.focus(); // 닫기 버튼 대신 창에 초점을 둬 휴대폰에서 버튼 테두리가 보이지 않게 합니다.
 }
 
 let guideDialog = null;
 function openGuide() {
   if (!guideDialog) {
-    guideDialog = el("dialog", { class: "guide", "aria-label": "사용 방법" },
+    guideDialog = el("dialog", { class: "guide", "aria-label": "사용 방법", tabindex: "-1" },
       el("div", { class: "guide-head" },
         el("b", {}, "이렇게 진행돼요"),
         el("button", { type: "button", onclick: () => guideDialog.close() }, "닫기")),
@@ -207,6 +208,7 @@ function openGuide() {
     document.body.append(guideDialog);
   }
   guideDialog.showModal();
+  guideDialog.focus(); // 닫기 버튼 대신 창에 초점을 둬 휴대폰에서 버튼 테두리가 보이지 않게 합니다.
   guideDialog.scrollTop = 0;
 }
 

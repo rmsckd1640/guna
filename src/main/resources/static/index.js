@@ -240,7 +240,10 @@ function openOpinion() {
         el("b", {}, "의견 보내기"),
         el("button", { type: "button", onclick: () => opinionDialog.close() }, "닫기")),
       body);
-    opinionDialog.addEventListener("click", (e) => { if (e.target === opinionDialog) opinionDialog.close(); });
+    // 바깥을 눌러야 닫힙니다. 글을 끌어 선택하다 바깥에서 손을 떼면 닫지 않습니다.
+    let pressedOutside = false;
+    opinionDialog.addEventListener("pointerdown", (e) => { pressedOutside = e.target === opinionDialog; });
+    opinionDialog.addEventListener("click", (e) => { if (pressedOutside && e.target === opinionDialog) opinionDialog.close(); });
     // 보낸 뒤에 닫으면 다음에는 빈 창으로 엽니다. 보내기 전에 닫으면 쓰던 글을 그대로 둡니다.
     opinionDialog.addEventListener("close", () => { if (sent) { opinionDialog.remove(); opinionDialog = null; } });
     document.body.append(opinionDialog);

@@ -56,6 +56,7 @@ class RateLimitTest {
     assertThat(blocked.body()).contains("\"status\":429", "\"detail\":\"" + RateLimitFilter.DETAIL);
     assertThat(post("/api/sessions", "{\"name\":\"민수\",\"text\":\"A가 쓴 글입니다\"}").statusCode())
         .isEqualTo(429);
+    assertThat(post("/api/opinions", "{\"text\":\"의견입니다\"}").statusCode()).isEqualTo(429);
 
     // 상태 조회와 화면은 세지 않는다.
     assertThat(get("/api/sessions/" + id).statusCode()).isEqualTo(200);
@@ -72,6 +73,7 @@ class RateLimitTest {
             "POST /api/sessions/{id}/b 200",
             "POST /api/sessions/{id}/feedback 429",
             "POST /api/sessions 429",
+            "POST /api/opinions 429",
             "GET /s/{id} 200");
   }
 

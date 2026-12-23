@@ -21,6 +21,8 @@ th { width: 40%; color: var(--sub); font-weight: 600; }
 td { overflow-wrap: anywhere; }
 tr:last-child th, tr:last-child td { border-bottom: none; }
 thead tr:last-child th { border-bottom: 1px solid var(--line); font-size: 13px; }
+.goals th, .goals td { width: 36%; padding: 10px; }
+.goals tr > :first-child { width: 28%; }
 .foot { color: var(--sub); font-size: 13.5px; margin-top: 40px; }
 /* 팝업창 안에서 보일 때는 창에 제목과 닫기가 있으니 여기 것은 숨깁니다. */
 .embedded .back, .embedded h1 { display: none; }

@@ -81,6 +81,7 @@ class ErrorResponseTest {
     assertThat(limits.textMax()).isEqualTo(2000);
     assertThat(limits.nameMax()).isEqualTo(8);
     assertThat(limits.noteMax()).isEqualTo(300);
+    assertThat(limits.opinionMax()).isEqualTo(500);
     assertThat(limits.bodyMax()).isEqualTo(DataSize.ofKilobytes(64));
   }
 

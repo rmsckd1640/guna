@@ -245,9 +245,9 @@ h1 + .card, h1 + .steps { margin-top: 24px; }
 .opinion-open .pair { width: 60px; transform-origin: 50% 100%; transition: transform 0.2s ease-out; }
 .opinion-open span { display: none; }
 @media (hover: hover) { .opinion-open:hover .pair { transform: scale(1.18); } }
-/* 본문 옆에 자리가 없는 화면에서는 글을 쓰는 동안 숨습니다. */
+/* 본문 옆에 자리가 없는 화면에서는 글을 쓰는 동안 숨습니다. 의견 창에 쓸 때는 그대로 둡니다. */
 @media (max-width: 999.98px) {
-  body:has(textarea:focus, input:focus) .opinion-open { opacity: 0; visibility: hidden; transform: translateY(12px); }
+  body:has(#app textarea:focus, #app input:focus) .opinion-open { opacity: 0; visibility: hidden; transform: translateY(12px); }
 }
 /* 자리가 있으면 본문 바로 오른쪽에 글과 함께 둡니다. */
 @media (min-width: 1000px) {

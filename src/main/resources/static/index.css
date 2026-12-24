@@ -115,7 +115,7 @@ form.b .formhead b { color: var(--b-deep); }
 
 /* 진행 단계: 두 캐릭터가 차례로 쓰고 마지막에 만납니다. 지금 차례만 또렷하고 둥실거립니다. */
 .steps { display: flex; margin: 0 0 28px; }
-.howto-row + .steps { margin-top: 34px; }
+h2.start { margin: 44px 0 22px; font-size: 20px; }
 .steps div { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .steps div + div::before { content: ""; position: absolute; top: 23px; right: calc(50% + 44px); left: calc(-50% + 44px); border-top: 2px dotted #d9c6b8; }
 .steps .buddy { position: relative; display: flex; align-items: center; height: 48px; }

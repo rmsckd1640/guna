@@ -93,12 +93,13 @@ const roleKey = (id) => "grg:role:" + id;
 const getRole = (id) => localStorage.getItem(roleKey(id));
 const setRole = (id, role) => localStorage.setItem(roleKey(id), role);
 
-/* ---------- 작성 폼 (A와 B가 같이 씀) ---------- */
+/* ---------- 작성 폼 (두 사람이 같이 씀) ---------- */
+// A와 B는 별칭을 비웠을 때의 이름으로만 화면에 나옵니다 (R-03).
 function writeForm({ intro, submitLabel, onSubmit, side }) {
   const slot = side === "b" ? "B" : "A";
-  const head = el("b", {}, slot + " 이야기");
+  const head = el("b", {}, "내 이야기");
   const name = el("input", { type: "text", id: "name", maxlength: NAME_MAX, "aria-label": "별칭 (선택)", placeholder: "비우면 " + slot + "로 표시돼요", autocomplete: "off" });
-  name.addEventListener("input", () => (head.textContent = (name.value.trim() || slot) + " 이야기"));
+  name.addEventListener("input", () => (head.textContent = (name.value.trim() || "내") + " 이야기"));
   const text = el("textarea", { id: "text", "aria-label": "이야기", maxlength: TEXT_MAX, placeholder: "무슨 일이 있었나요?" });
   const count = el("span", {}, "0 / " + TEXT_MAX);
   const need = el("span", {});
@@ -149,7 +150,7 @@ function stepsBar(now, failed = false) {
       el("span", { class: "buddy" }, icon(name), state === "done" ? checkMark() : null), el("b", {}, label));
   }));
 }
-// 소개를 먼저 읽고 단계를 보게 단계 표시를 사용 방법 버튼 아래에 둡니다.
+// 소개를 먼저 읽고, "이제 이야기를 써볼까요?"부터 글쓰기가 시작됩니다.
 const introHead = (now) => [
   el("h1", {}, el("span", { class: "a" }, "서로 더 "), el("span", { class: "b" }, "지치기 전에")),
   // AI가 답한다는 것을 쓰기 전에 알리는 문장입니다 (P-4).
@@ -161,6 +162,7 @@ const introHead = (now) => [
     el("li", {}, "누가 옳은지 따지지 않아요"),
     el("li", {}, "쓴 글은 상대방에게 보이지 않아요")),
   el("div", { class: "howto-row" }, el("button", { type: "button", class: "howto", onclick: () => openGuide() }, "사용 방법 보기")),
+  el("h2", { class: "start" }, "이제 이야기를 써볼까요?"),
   stepsBar(now),
   el("div", { class: "tips" },
     el("b", {}, "이렇게 써주면 좋아요"),
@@ -178,16 +180,16 @@ const gmWrite = (key, name, text) => el("div", { class: "gm-card " + key },
 const gmHeart = (key, name, text) => el("div", { class: "gm-heart " + key },
   el("div", { class: "gm-who" }, el("i", {}, name)), text);
 const GUIDE_STEPS = [
-  { title: "A가 먼저 이야기를 적어요", desc: "별칭은 비워도 돼요.", strong: "쓴 글은 상대방에게 보이지 않아요.",
+  { title: "한 사람이 먼저 이야기를 적어요", desc: "별칭은 비워도 돼요.", strong: "쓴 글은 상대방에게 보이지 않아요.",
     art: () => gmWrite("a", "민지", "준호랑 연락 문제로 자꾸 부딪혀요. 답장이 몇 시간씩 없으면 저한테 관심이 없는 것 같아 서운해요.") },
-  { title: "B에게 링크를 보내요", desc: "같은 기기에서 이어서 쓸 수도 있어요.",
+  { title: "상대방에게 링크를 보내요", desc: "같은 기기에서 이어서 쓸 수도 있어요.",
     art: () => [
       el("div", { class: "gm-card" },
-        el("div", { class: "gm-title" }, "B에게 링크 전달하기"),
-        el("div", { class: "gm-link" }, el("span", {}, "B에게 보낼 링크"), el("span", {}, "링크 복사"))),
+        el("div", { class: "gm-title" }, "상대방에게 링크 전달하기"),
+        el("div", { class: "gm-link" }, el("span", {}, "상대방에게 보낼 링크"), el("span", {}, "링크 복사"))),
       el("div", { class: "gm-wide" }, "여기서 작성하기"),
     ] },
-  { title: "B도 자기 이야기를 적어요", desc: "다 쓰면 결과를 만들기 시작해요.",
+  { title: "상대방도 자기 이야기를 적어요", desc: "다 쓰면 결과를 만들기 시작해요.",
     art: () => gmWrite("b", "준호", "민지랑 연락 문제로 자꾸 부딪혀요. 일할 때는 휴대폰을 잘 못 보는데, 답이 늦다고 서운해해서 부담스러워요.") },
   { title: "AI가 두 사람의 마음을 헤아려줘요", desc: "두 사람에게 제안도 해줘요. 누가 옳은지 따지지 않아요.",
     art: () => [
@@ -322,19 +324,19 @@ function renderHome() {
 
 function renderWaiting(s) {
   const link = location.origin + "/s/" + s.id;
-  const input = el("input", { type: "text", readonly: true, value: link, "aria-label": "B에게 보낼 링크" });
+  const input = el("input", { type: "text", readonly: true, value: link, "aria-label": "상대방에게 보낼 링크" });
   const copy = copyButton("링크 복사", link);
   show(
-    el("h1", {}, "B의 이야기도 들어볼게요"),
-    el("p", { class: "lead" }, "B가 다 쓰면 결과창으로 이동해요."),
+    el("h1", {}, "상대방 이야기도 들어볼게요"),
+    el("p", { class: "lead" }, "상대방이 다 쓰면 결과창으로 이동해요."),
     stepsBar(2),
     el("div", { class: "card" },
-      el("div", { class: "opt-title mb-10" }, "B에게 링크 전달하기"),
+      el("div", { class: "opt-title mb-10" }, "상대방에게 링크 전달하기"),
       el("div", { class: "linkbox" }, input, copy),
       // 기한 안내 (R-40, D-12)
-      el("p", { class: "foot foot-left" }, "3일 안에 B가 쓰지 않으면 지워져요.")),
+      el("p", { class: "foot foot-left" }, "3일 안에 상대방이 쓰지 않으면 지워져요.")),
     el("button", { type: "button", class: "wide", onclick: () => { forceWriteAsB = true; renderPartnerForm(s); } }, "여기서 작성하기"),
-    el("p", { class: "foot" }, el("span", { class: "dots" }, el("i"), el("i"), el("i")), el("br"), "B의 글을 기다리는 중이에요"));
+    el("p", { class: "foot" }, el("span", { class: "dots" }, el("i"), el("i"), el("i")), el("br"), "상대방의 글을 기다리는 중이에요"));
 }
 
 function renderPartnerForm(s) {
@@ -343,7 +345,7 @@ function renderPartnerForm(s) {
     side: "b",
     // 같은 기기에서 이어 쓸 때는 먼저 쓴 사람 기준으로, 링크로 온 사람에게는 그 사람 기준으로 단계를 보여줍니다.
     intro: forceWriteAsB
-      ? [el("h1", {}, "B의 이야기를 적어주세요"), stepsBar(2)]
+      ? [el("h1", {}, "이어서 이야기를 적어주세요"), stepsBar(2)]
       : introHead(2),
     submitLabel: "결과 보기",
     onSubmit: async (body) => {

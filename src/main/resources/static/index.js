@@ -343,7 +343,6 @@ function renderPartnerForm(s) {
   stopPolling();
   show(writeForm({
     side: "b",
-    // 같은 기기에서 이어 쓸 때는 먼저 쓴 사람 기준으로, 링크로 온 사람에게는 그 사람 기준으로 단계를 보여줍니다.
     intro: forceWriteAsB
       ? [el("h1", {}, "이어서 이야기를 적어주세요"), stepsBar(2)]
       : introHead(2),

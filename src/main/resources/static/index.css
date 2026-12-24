@@ -113,21 +113,21 @@ p { margin: 0 0 12px; }
 form.b .formhead b { color: var(--b-deep); }
 .formhead span { font-size: 13px; color: var(--sub); }
 
-.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 28px; }
-.steps div { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
-.steps b { display: inline-flex; align-items: center; color: var(--plum); font-size: 15px; line-height: 22px; white-space: nowrap; }
-@media (max-width: 480px) { .steps div { flex-direction: column; gap: 6px; padding: 12px 4px; } .steps b { font-size: 14px; } }
-.steps i { display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: 50%; font-style: normal; font-size: 12px; font-weight: 800; color: #fff; flex: none; }
-.steps .check { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-left: 6px; border-radius: 50%; background: #2fa36b; flex: none; }
+/* 진행 단계: 두 캐릭터가 차례로 쓰고 마지막에 만납니다. 지금 차례만 또렷하고 둥실거립니다. */
+.steps { display: flex; margin: 0 0 28px; }
+h2.start { margin: 44px 0 22px; font-size: 20px; }
+.steps div { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.steps div + div::before { content: ""; position: absolute; top: 23px; right: calc(50% + 44px); left: calc(-50% + 44px); border-top: 2px dotted #d9c6b8; }
+.steps .buddy { position: relative; display: flex; align-items: center; height: 48px; }
+.steps .buddy > svg { height: 38px; }
+.steps b { color: var(--plum); font-size: 14px; line-height: 20px; white-space: nowrap; }
+.steps .done .buddy > svg, .steps .todo .buddy > svg { opacity: 0.4; }
+.steps .done b, .steps .todo b { color: var(--sub); font-weight: 500; }
+.steps .now .buddy > svg { height: 46px; animation: drift 3.2s ease-in-out infinite; }
+.steps .check { position: absolute; top: 0; right: -6px; display: flex; align-items: center; justify-content: center; width: 17px; height: 17px; border-radius: 50%; background: #2fa36b; }
 .steps .check svg { width: 10px; height: 10px; }
-.steps div.todo { opacity: 0.4; }
-.steps div.done { background: #efe3d9; border-color: #efe3d9; }
-.steps div.done b { color: var(--sub); }
-.steps div.todo i { background: #b9aeb2 !important; }
-.steps div.now { border-color: var(--plum); border-width: 1.5px; }
-.steps div:nth-child(1) i { background: var(--a); }
-.steps div:nth-child(2) i { background: var(--b); }
-.steps div:nth-child(3) i { background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
+@keyframes drift { 0%, 100% { transform: translateY(2px) rotate(-2deg); } 50% { transform: translateY(-6px) rotate(2deg); } }
+@media (prefers-reduced-motion: reduce) { .steps .now .buddy > svg { animation: none; } }
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px; }
 .card + .card { margin-top: 12px; }

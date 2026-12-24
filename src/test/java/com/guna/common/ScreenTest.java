@@ -22,7 +22,7 @@ import org.springframework.context.annotation.Import;
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 class ScreenTest {
 
-  private static final String INDEX_TITLE = "<title>그랬구나</title>";
+  private static final String INDEX_TITLE = "<title>그랬구나 - 갈등을 함께 고민해주는 AI</title>";
   private static final String PRIVACY_TITLE = "<title>개인정보 처리방침 · 그랬구나</title>";
 
   private static final String FONT_DIR = "/fonts/pretendard-1.3.9/";
@@ -42,6 +42,25 @@ class ScreenTest {
         .hasValueSatisfying(v -> assertThat(v).startsWith("text/html"));
     assertThat(res.body()).contains(INDEX_TITLE);
     assertCommonHeaders(res);
+  }
+
+  @Test
+  @DisplayName("두 사람의 링크는 처음 화면과 같은 미리보기를 주고, 처음 화면 주소를 적지 않는다")
+  void sessionPreview() throws Exception {
+    var body = get("/s/abc123").body();
+    assertThat(body).isEqualTo(get("/").body());
+    assertThat(body)
+        .contains("<meta property=\"og:title\"", "<meta property=\"og:description\"")
+        .doesNotContain("property=\"og:url\"", "rel=\"canonical\"");
+  }
+
+  @Test
+  @DisplayName("미리보기 그림은 화면에 적은 주소에 있다")
+  void shareImage() throws Exception {
+    assertThat(get("/").body()).contains("content=\"https://guna.kr/share.png\"");
+    var res = get("/share.png");
+    assertThat(res.statusCode()).isEqualTo(200);
+    assertThat(res.headers().firstValue("Content-Type")).hasValue("image/png");
   }
 
   @Test

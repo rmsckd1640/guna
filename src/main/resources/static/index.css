@@ -47,6 +47,8 @@ header.top { display: flex; align-items: center; justify-content: space-between;
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .chips button { border-radius: 999px; padding: 7px 14px; font-size: 14px; font-weight: 600; }
 .chips button[aria-pressed="true"] { background: var(--plum); border-color: var(--plum); color: #fff; }
+/* 폰에서 다섯 버튼이 한 줄에 들어가게 좌우 여백만 줄입니다. */
+@media (max-width: 480px) { .chips { gap: 4px; } .chips button { padding: 7px 9px; } }
 dialog.guide { border: none; border-radius: 22px; padding: 0; width: min(92vw, 420px); max-height: 88vh; background: var(--bg); color: var(--ink); }
 /* 열 때 창 자체에 초점을 둡니다(index.js). 창에는 테두리를 그리지 않고, Tab을 누르면 닫기 버튼에 테두리가 보입니다. */
 dialog.guide:focus { outline: none; }
@@ -102,8 +104,7 @@ h2 { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight:
 h2::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--a); box-shadow: 9px 0 0 var(--b); margin-right: 9px; }
 p { margin: 0 0 12px; }
 .lead { color: var(--sub); margin-bottom: 24px; }
-.lead.intro b { color: var(--plum); white-space: nowrap; }
-.lead.intro span { display: inline-block; }
+.lead.intro b { color: var(--plum); }
 
 .bullets { margin: 0 0 24px; padding: 0; list-style: none; color: var(--sub); }
 .bullets li { position: relative; padding-left: 16px; }

@@ -51,7 +51,7 @@ class SchemaTest {
       textBlock =
           """
           sessions    | state         | waiting generating done error
-          sessions    | relation      | couple family friend coworker other
+          sessions    | relation      | couple family friend acquaintance
           sessions    | result_status | ok insufficient
           sessions    | error_code    | temporary capacity
           feedback    | who           | a b

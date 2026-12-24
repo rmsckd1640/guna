@@ -145,7 +145,7 @@ const introHead = (now) => [
     el("li", {}, "로그인이 필요 없어요"),
     el("li", {}, "한 사람씩 자기 이야기를 적어요"),
     el("li", {}, "AI가 두 사람의 마음을 각각 헤아려줘요"),
-    el("li", {}, "누가 잘못했는지 따지지 않아요"),
+    el("li", {}, "누가 옳은지 따지지 않아요"),
     el("li", {}, "쓴 글은 상대방에게 보이지 않아요")),
   el("div", { class: "howto-row" }, el("button", { type: "button", class: "howto", onclick: () => openGuide() }, "사용 방법 보기")),
   stepsBar(now),
@@ -176,7 +176,7 @@ const GUIDE_STEPS = [
     ] },
   { title: "B도 자기 이야기를 적어요", desc: "다 쓰면 결과를 만들기 시작해요.",
     art: () => gmWrite("b", "준호", "민지랑 연락 문제로 자꾸 부딪혀요. 일할 때는 휴대폰을 잘 못 보는데, 답이 늦다고 서운해해서 부담스러워요.") },
-  { title: "AI가 두 사람의 마음을 헤아려줘요", desc: "두 사람에게 제안도 해줘요. 누가 잘못했는지 따지지 않아요.",
+  { title: "AI가 두 사람의 마음을 헤아려줘요", desc: "두 사람에게 제안도 해줘요. 누가 옳은지 따지지 않아요.",
     art: () => [
       el("div", { class: "gm-label" }, "각자의 마음"),
       gmHeart("a", "민지", "민지는 답장 횟수보다, 준호가 나를 생각하고 있다는 걸 느끼고 싶었을 것 같아요."),
@@ -283,7 +283,7 @@ document.body.append(el("button", { type: "button", class: "opinion-open", "aria
   icon("pair"), el("span", {}, "의견 보내기")));
 
 // 관계 고르기 (S-01, R-07). 하나만 고르고, 다시 누르면 풀린다. 고른 값은 통계에만 쓰고 AI에게 넘기지 않는다 (R-24).
-const RELATIONS = [["couple", "연인·부부"], ["family", "가족"], ["friend", "친구"], ["coworker", "직장 동료"], ["other", "그 외"]];
+const RELATIONS = [["couple", "연인·부부"], ["family", "가족"], ["friend", "친구"], ["acquaintance", "지인"]];
 function relationPicker() {
   let chosen = null;
   const buttons = RELATIONS.map(([value, label]) => el("button", { type: "button", "aria-pressed": "false", onclick: () => {

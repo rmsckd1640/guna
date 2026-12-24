@@ -48,14 +48,14 @@ public class DailyStats {
                 day, sessions_created, b_submitted, done_ok, done_insufficient,
                 generation_errors, generations, fb_yes, fb_no,
                 input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, model,
-                rel_couple, rel_family, rel_friend, rel_coworker, rel_other, rel_none)
+                rel_couple, rel_family, rel_friend, rel_acquaintance, rel_none)
             SELECT :day, s.created, s.b_submitted, s.done_ok, s.done_insufficient,
                 c.errors, c.calls, f.yes, f.no,
                 c.input_tokens, c.output_tokens, c.cache_read_tokens, c.cache_write_tokens,
                 (SELECT model FROM llm_calls
                  WHERE created_at >= :from AND created_at < :to
                  GROUP BY model ORDER BY count(*) DESC, model LIMIT 1),
-                s.couple, s.family, s.friend, s.coworker, s.other, s.none
+                s.couple, s.family, s.friend, s.acquaintance, s.none
             FROM (
                 SELECT
                     count(*) FILTER (WHERE created_at >= :from AND created_at < :to) AS created,
@@ -72,9 +72,7 @@ public class DailyStats {
                     count(*) FILTER (WHERE created_at >= :from AND created_at < :to
                         AND relation = 'friend') AS friend,
                     count(*) FILTER (WHERE created_at >= :from AND created_at < :to
-                        AND relation = 'coworker') AS coworker,
-                    count(*) FILTER (WHERE created_at >= :from AND created_at < :to
-                        AND relation = 'other') AS other,
+                        AND relation = 'acquaintance') AS acquaintance,
                     count(*) FILTER (WHERE created_at >= :from AND created_at < :to
                         AND relation IS NULL) AS none
                 FROM sessions) s,
@@ -109,8 +107,7 @@ public class DailyStats {
                 rel_couple = EXCLUDED.rel_couple,
                 rel_family = EXCLUDED.rel_family,
                 rel_friend = EXCLUDED.rel_friend,
-                rel_coworker = EXCLUDED.rel_coworker,
-                rel_other = EXCLUDED.rel_other,
+                rel_acquaintance = EXCLUDED.rel_acquaintance,
                 rel_none = EXCLUDED.rel_none
             """)
         .param("day", day)

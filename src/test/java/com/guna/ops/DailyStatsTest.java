@@ -45,14 +45,16 @@ class DailyStatsTest {
   void countsKoreanYesterday() {
     session(START, null, null, null, "couple");
     session(END.minusMillis(1), null, null, null, null);
+    session(INSIDE, null, null, null, "acquaintance");
     session(START.minusMillis(1), null, null, null, "couple");
     session(END, null, null, null, "couple");
 
     assertThat(stats.run()).isEqualTo(YESTERDAY);
 
     Map<String, Object> row = row();
-    assertThat(row.get("sessions_created")).isEqualTo(2);
+    assertThat(row.get("sessions_created")).isEqualTo(3);
     assertThat(row.get("rel_couple")).isEqualTo(1);
+    assertThat(row.get("rel_acquaintance")).isEqualTo(1);
     assertThat(row.get("rel_none")).isEqualTo(1);
     assertThat(row.get("rel_family")).isEqualTo(0);
   }

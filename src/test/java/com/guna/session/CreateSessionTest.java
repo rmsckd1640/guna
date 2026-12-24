@@ -83,7 +83,7 @@ class CreateSessionTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"couple", "family", "friend", "coworker", "other"})
+  @ValueSource(strings = {"couple", "family", "friend", "acquaintance"})
   @DisplayName("정해진 관계 값은 그대로 저장한다 (R-07)")
   void relation(String relation) throws Exception {
     var row = row(createdId("{\"text\":\"글\",\"relation\":\"" + relation + "\"}"));
@@ -91,7 +91,17 @@ class CreateSessionTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"\"lover\"", "\"Couple\"", "\" couple\"", "\"\"", "null", "3"})
+  @ValueSource(
+      strings = {
+        "\"lover\"",
+        "\"coworker\"",
+        "\"other\"",
+        "\"Couple\"",
+        "\" couple\"",
+        "\"\"",
+        "null",
+        "3"
+      })
   @DisplayName("정해지지 않은 관계 값은 비운다 (R-07)")
   void unknownRelation(String relation) throws Exception {
     var row = row(createdId("{\"text\":\"글\",\"relation\":" + relation + "}"));

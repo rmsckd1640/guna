@@ -116,7 +116,7 @@ WHERE day BETWEEN '2027-01-01' AND '2027-01-14';
 
 ```sql
 SELECT sum(rel_couple) AS 연인, sum(rel_family) AS 가족, sum(rel_friend) AS 친구,
-    sum(rel_coworker) AS 동료, sum(rel_other) AS 기타, sum(rel_none) AS 안_고름
+    sum(rel_acquaintance) AS 지인, sum(rel_none) AS 안_고름
 FROM daily_stats WHERE day BETWEEN '2027-01-01' AND '2027-01-14';
 ```
 

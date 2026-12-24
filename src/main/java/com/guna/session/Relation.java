@@ -8,8 +8,7 @@ public enum Relation {
   COUPLE("couple"),
   FAMILY("family"),
   FRIEND("friend"),
-  COWORKER("coworker"),
-  OTHER("other");
+  ACQUAINTANCE("acquaintance");
 
   private final String value;
 

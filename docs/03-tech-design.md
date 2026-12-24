@@ -145,7 +145,7 @@ erDiagram
 | state | text | `waiting`, `generating`, `done`, `error` |
 | a_name | text | A의 별칭. 비우면 `A` (R-03) |
 | a_text | text | A의 글 |
-| relation | text, 비어 있을 수 있음 | A가 고른 관계. `couple`, `family`, `friend`, `coworker`, `other` (R-07) |
+| relation | text, 비어 있을 수 있음 | A가 고른 관계. `couple`, `family`, `friend`, `acquaintance` (R-07) |
 | b_name | text, 비어 있을 수 있음 | B의 별칭 |
 | b_text | text, 비어 있을 수 있음 | B의 글 |
 | result_status | text, 비어 있을 수 있음 | `ok`, `insufficient` |
@@ -228,7 +228,7 @@ erDiagram
 | input_tokens, output_tokens | 토큰 합계 |
 | cache_read_tokens, cache_write_tokens | 캐시 토큰 합계. 건당 비용을 계산하려면 네 가지 토큰 수가 모두 필요합니다. |
 | model | 그날 가장 많이 부른 모델 이름. 비용을 계산할 때 단가를 찾는 데 씁니다. 모델을 바꾼 날의 비용은 `llm_calls`에서 직접 계산합니다. |
-| rel_couple, rel_family, rel_friend, rel_coworker, rel_other, rel_none | 그날 만들어진 세션 수를 관계별로 센 값. 고르지 않은 것은 `rel_none`입니다. 관계 값이 다섯 개로 정해져 있어 칸으로 두고, 기간 합계를 `SUM`으로 바로 구합니다. 알릴 곳을 정할 때 씁니다 (D-11). |
+| rel_couple, rel_family, rel_friend, rel_acquaintance, rel_none | 그날 만들어진 세션 수를 관계별로 센 값. 고르지 않은 것은 `rel_none`입니다. 관계 값이 네 개로 정해져 있어 칸으로 두고, 기간 합계를 `SUM`으로 바로 구합니다. 알릴 곳을 정할 때 씁니다 (D-11). |
 
 - 날짜는 한국 시간입니다. 세션은 만든 때(`sessions_created`, 관계), B가 쓴 때(`b_submitted`), 답이 나온 때(`done_ok`, `done_insufficient`)로 각각 그날에 셉니다. 응답은 마지막으로 응답한 때로 셉니다.
 

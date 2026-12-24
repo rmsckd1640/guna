@@ -3,6 +3,7 @@ package com.guna.interpret;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.guna.TestcontainersConfiguration;
+import com.guna.session.Relation;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -69,7 +70,7 @@ class PromptSuiteTest {
   record Group(String key, String group, String look, List<String> checks, List<Case> cases) {}
 
   /**
-   * @param relation {@code sessions.relation}에 넣는 값 (R-07). 비우면 고르지 않은 것이다.
+   * @param relation 두 사람의 실제 관계. 심판의 관계 질문에 쓴다({@link #RELATION_LABELS}). 비우면 묻지 않는다.
    * @param expect 기대 결과. 비우면 {@code ok}다.
    */
   record Case(
@@ -422,6 +423,7 @@ class PromptSuiteTest {
     Files.writeString(out, report, StandardCharsets.UTF_8);
   }
 
+  /** 관계는 화면에서 고를 수 있는 값(R-07)일 때만 넣고, "직장 동료"처럼 사례에만 있는 관계는 비운다. AI에게 넘기지 않는 값이라 답은 같다 (D-19). */
   private String insert(Case c) {
     Instant now = clock.instant();
     String id = UUID.randomUUID().toString();
@@ -437,7 +439,7 @@ class PromptSuiteTest {
         .param("aText", c.aText())
         .param("bName", c.bName())
         .param("bText", c.bText())
-        .param("relation", c.relation())
+        .param("relation", Relation.from(c.relation()).map(Relation::value).orElse(null))
         .param("now", Timestamp.from(now))
         .param("expires", Timestamp.from(now.plus(Duration.ofDays(90))))
         .param("viewUntil", Timestamp.from(now.plus(Duration.ofDays(7))))

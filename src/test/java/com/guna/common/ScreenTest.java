@@ -8,7 +8,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,8 +23,6 @@ import org.springframework.context.annotation.Import;
 class ScreenTest {
 
   private static final String INDEX_TITLE = "<title>그랬구나 - 갈등을 함께 고민해주는 AI</title>";
-  private static final String SESSION_OG_DESCRIPTION =
-      "<meta property=\"og:description\" content=\"상대방이 당신의 이야기를 기다리고 있어요.";
   private static final String PRIVACY_TITLE = "<title>개인정보 처리방침 · 그랬구나</title>";
 
   private static final String FONT_DIR = "/fonts/pretendard-1.3.9/";
@@ -36,8 +33,8 @@ class ScreenTest {
   private final HttpClient http = HttpClient.newHttpClient();
 
   @ParameterizedTest
-  @ValueSource(strings = {"/", "/anything", "/a/b/c"})
-  @DisplayName("처음 화면과 그 밖의 화면 주소는 index.html을 준다")
+  @ValueSource(strings = {"/", "/s/abc123", "/s/abc123/", "/anything", "/a/b/c"})
+  @DisplayName("처음 화면, 결과 주소, 그 밖의 화면 주소는 index.html을 준다")
   void index(String path) throws Exception {
     var res = get(path);
     assertThat(res.statusCode()).isEqualTo(200);
@@ -47,22 +44,14 @@ class ScreenTest {
     assertCommonHeaders(res);
   }
 
-  @ParameterizedTest
-  @ValueSource(strings = {"/s/abc123", "/s/abc123/"})
-  @DisplayName("두 사람의 링크는 받는 사람에게 맞춘 미리보기를 주고, 주소의 세션 번호를 넣지 않는다")
-  void session(String path) throws Exception {
-    var res = get(path);
-    assertThat(res.statusCode()).isEqualTo(200);
-    assertThat(res.headers().firstValue("Content-Type"))
-        .hasValueSatisfying(v -> assertThat(v).startsWith("text/html"));
-    assertThat(res.body()).contains(SESSION_OG_DESCRIPTION).doesNotContain(INDEX_TITLE, "abc123");
-    assertCommonHeaders(res);
-  }
-
   @Test
-  @DisplayName("두 사람의 링크와 처음 화면은 제목과 미리보기만 다르다")
-  void sameScreen() throws Exception {
-    assertThat(screenOnly(get("/s/abc123").body())).isEqualTo(screenOnly(get("/").body()));
+  @DisplayName("두 사람의 링크는 처음 화면과 같은 미리보기를 주고, 처음 화면 주소를 적지 않는다")
+  void sessionPreview() throws Exception {
+    var body = get("/s/abc123").body();
+    assertThat(body).isEqualTo(get("/").body());
+    assertThat(body)
+        .contains("<meta property=\"og:title\"", "<meta property=\"og:description\"")
+        .doesNotContain("property=\"og:url\"", "rel=\"canonical\"");
   }
 
   @Test
@@ -150,7 +139,7 @@ class ScreenTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"/", "/s/abc123", "/privacy"})
+  @ValueSource(strings = {"/", "/privacy"})
   @DisplayName("화면에는 인라인 스크립트, 스타일, 이벤트 속성이 없다 (CSP 전체를 켤 수 있게)")
   void noInline(String path) throws Exception {
     var body = get(path).body();
@@ -185,14 +174,6 @@ class ScreenTest {
     assertThat(res.headers().firstValue("Content-Type"))
         .hasValueSatisfying(v -> assertThat(v).startsWith(parts[1]));
     assertCommonHeaders(res);
-  }
-
-  /** 제목, 미리보기, 주석 줄을 뺀 나머지. */
-  private static String screenOnly(String html) {
-    return html.lines()
-        .filter(l -> !l.matches("<(title|link rel=\"canonical\"|!--).*"))
-        .filter(l -> !l.matches("<meta (property=\"og:|name=\"(description|robots|twitter:)).*"))
-        .collect(Collectors.joining("\n"));
   }
 
   private void assertCommonHeaders(HttpResponse<String> res) {

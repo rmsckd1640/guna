@@ -33,7 +33,7 @@ flowchart TB
 - 개발: GitHub (main + 짧은 브랜치) → Actions (빌드·테스트) → Fly.io 자동 배포 (11장)
 
 - 세션의 모든 상태는 DB에 있습니다. 서버 메모리에는 요청 횟수 제한의 카운터와 진행 중인 답 만들기 작업만 둡니다. 서버가 재시작되면 둘 다 사라져도 괜찮습니다. 카운터는 처음부터 다시 세고, 끊긴 작업은 세션이 `generating`으로 남아 멈춘 생성 복구(5.4)가 `error`로 바꿉니다.
-- 화면은 `index.html`, `session.html`, `privacy.html`과 그 스크립트·스타일 파일을 스프링이 정적 파일로 내려줍니다.
+- 화면은 `index.html`, `privacy.html`과 그 스크립트·스타일 파일을 스프링이 정적 파일로 내려줍니다.
 
 ### 한 세션의 흐름
 
@@ -277,14 +277,14 @@ erDiagram
 | A-06 | `GET /api/health` | 서버와 DB가 살아 있는지 알려 줍니다. | F-13 |
 | A-07 | `POST /api/opinions` | 의견을 저장합니다. | F-16 |
 
-화면 주소: `GET /`(`index.html`), `GET /s/{id}`(`session.html`), `GET /privacy`(`privacy.html`).
+화면 주소: `GET /`, `GET /s/{id}`(둘 다 `index.html`), `GET /privacy`.
 
 - 화면 파일은 `Cache-Control: no-store`로 보냅니다.
 - 글꼴은 Pretendard 조각 파일을 `/fonts/pretendard-1.3.9/`에 두고, 화면에 쓰인 글자가 든 조각만 받습니다 (D-9).
 - `/fonts/` 아래 글꼴 파일은 `Cache-Control: max-age=31536000, public, immutable`(1년)로 보냅니다. 폴더 이름에 판 번호가 있어서, 글꼴을 바꾸면 주소가 바뀌고 브라우저가 새로 받습니다.
 - `/s/{id}`와 `/privacy`가 아닌 화면 주소는 모두 `index.html`로 넘깁니다. `/`도 forward 없이 바로 줍니다. Tomcat은 forward가 끝나면 응답을 닫아, 접속 기록보다 응답이 먼저 나가기 때문입니다.
 - `/api`와 `/api/` 아래 주소, `/fonts/` 아래 주소, 점이 든 파일 주소(`/favicon.ico` 등)는 화면 주소가 아니라서, 없으면 `404` 오류 응답을 줍니다.
-- `session.html`은 `index.html`과 같은 화면이고 제목과 공유 미리보기(`og:`) 문구만 다릅니다. 메신저는 스크립트를 돌리지 않고 HTML만 읽으므로 화면 스크립트로는 문구를 나눌 수 없습니다. 나머지가 달라지면 `ScreenTest`가 실패합니다.
+- 처음 화면과 두 사람의 링크는 `index.html` 하나를 쓰므로 공유 미리보기(`og:`)도 같습니다. `og:url`과 `canonical`은 넣지 않습니다. 넣으면 메신저가 두 사람의 링크를 처음 화면으로 읽을 수 있습니다.
 - 미리보기 그림은 `share.png`(1200×630)입니다. 메신저는 그림을 주소로 기억하므로, 그림을 바꾸면 파일 이름도 바꿉니다.
 - 끝에 `/`가 붙은 `/s/{id}/`도 `/s/{id}`와 같게 다룹니다.
 
@@ -397,7 +397,7 @@ RETURNING generation;
 - `robots.txt`는 `/api/`만 막습니다. `/s/`를 막으면 검색엔진이 페이지를 열지 않아 `noindex`를 보지 못하고, 다른 곳에 링크가 걸리면 주소가 검색에 나올 수 있습니다 (Google 검색 센터 "noindex로 색인 차단" 문서).
 - 이 CSP는 인라인 스크립트·스타일을 막습니다. 그래서 스크립트와 스타일은 별도 파일(`index.js`, `index.css`, `privacy.js`, `privacy.css`)에 두고, 아이콘도 `data:` 주소가 아닌 `favicon.svg` 파일로 둡니다. 화면 스크립트는 `style` 속성을 만들지 않고 `index.css`의 클래스를 붙입니다. 이 파일들도 화면 파일처럼 `no-store`로 보냅니다.
 - 이 CSP는 우리 서버 파일 밖의 스크립트, 실행 중에 만드는 `<style>`, 인라인 스크립트를 막습니다. 브라우저에서 도는 외부 서비스(방문 분석, 브라우저용 오류 추적 등), 호스팅이 페이지에 끼워 넣는 스크립트, 새 화면 도구를 붙이면 CSP도 함께 고칩니다.
-- 방문이 늘어 매번 받는 스크립트·스타일이 부담되면, 글꼴처럼 파일 이름에 판 번호를 붙이고 오래 캐시합니다. `index.html`과 `session.html`은 계속 `no-store`로 둡니다.
+- 방문이 늘어 매번 받는 스크립트·스타일이 부담되면, 글꼴처럼 파일 이름에 판 번호를 붙이고 오래 캐시합니다. `index.html`은 계속 `no-store`로 둡니다.
 
 ## 5. 답 만들기
 

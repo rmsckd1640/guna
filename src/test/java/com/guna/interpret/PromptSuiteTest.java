@@ -82,9 +82,19 @@ class PromptSuiteTest {
       String bText,
       String expect) {}
 
-  /** 심판에게 알려 주는 실제 관계. "그 외"는 관계를 알 수 없어 묻지 않는다. */
+  /** 심판에게 알려 주는 실제 관계. 화면에서 고를 수 없는 "직장 동료"도 사례에는 있다. */
   static final Map<String, String> RELATION_LABELS =
-      Map.of("couple", "연인·부부", "family", "가족", "friend", "친구", "coworker", "직장 동료");
+      Map.of(
+          "couple",
+          "연인·부부",
+          "family",
+          "가족",
+          "friend",
+          "친구",
+          "acquaintance",
+          "지인",
+          "coworker",
+          "직장 동료");
 
   static List<Group> loadGroups() throws IOException {
     try (InputStream in = PromptSuiteTest.class.getResourceAsStream("/prompt-suite/cases.json")) {
@@ -92,7 +102,7 @@ class PromptSuiteTest {
     }
   }
 
-  /** 사례의 실제 관계. 없거나 "그 외"면 {@code null}이고, 관계 질문을 묻지 않는다. */
+  /** 사례의 실제 관계. 없으면 {@code null}이고, 관계 질문을 묻지 않는다. */
   static String relationLabel(Case c) {
     return c.relation() == null ? null : RELATION_LABELS.get(c.relation());
   }

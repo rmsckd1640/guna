@@ -13,12 +13,23 @@ function josa(word, withBatchim, without) {
   return word + (has ? withBatchim : without);
 }
 
+// 두 말풍선 캐릭터. 의견 보내기와 진행 단계가 같은 얼굴을 쓰고, 눈웃음은 진행 단계의 "함께 보기"에만 씁니다.
+const BUBBLE_A = '<path d="M8 0h30a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H20l-9 8v-8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill="#E8785A"/>';
+const BUBBLE_B = '<path d="M8 0h30a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8h-3v8l-9-8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill="#2F8F83" stroke="#fbf3ec" stroke-width="2.5" paint-order="stroke"/>';
+const SMILE = '<path d="M19.5 18q3.5 3.6 7 0" fill="none" stroke="#3a2a2e" stroke-width="1.9" stroke-linecap="round"/><ellipse cx="12" cy="18" rx="2.6" ry="1.6" fill="#fff" opacity=".38"/><ellipse cx="34" cy="18" rx="2.6" ry="1.6" fill="#fff" opacity=".38"/>';
+const FACE = '<ellipse class="eye" cx="17" cy="13" rx="2.1" ry="2.7" fill="#3a2a2e"/><ellipse class="eye" cx="29" cy="13" rx="2.1" ry="2.7" fill="#3a2a2e"/>' + SMILE;
+const FACE_HAPPY = '<path d="M13.8 14.2q3.2-4.4 6.4 0M25.8 14.2q3.2-4.4 6.4 0" fill="none" stroke="#3a2a2e" stroke-width="2" stroke-linecap="round"/>' + SMILE;
+
 // 고정된 아이콘 마크업. 사용자 입력은 여기에 들어가지 않습니다.
 const ICON = {
   logo: '<svg aria-hidden="true" viewBox="0 0 72 60"><path d="M8 6h30a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H20l-9 8v-8H8a8 8 0 0 1-8-8V14a8 8 0 0 1 8-8z" fill="#E8785A"/><path d="M34 16h30a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8h-3v8l-9-8H34a8 8 0 0 1-8-8V24a8 8 0 0 1 8-8z" fill="#2F8F83"/><clipPath id="lgc"><path d="M34 16h4a8 8 0 0 1 8 8v6a8 8 0 0 1-8 8H26V24a8 8 0 0 1 8-8z"/></clipPath><path d="M24 14L48 14L24 40z" fill="#E8785A" clip-path="url(#lgc)"/><path d="M34 16h4a8 8 0 0 1 8 8v6a8 8 0 0 1-8 8H26V24a8 8 0 0 1 8-8z" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round"/></svg>',
   bubbleA: '<svg viewBox="0 0 46 46" aria-hidden="true"><path d="M8 0h30a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H20l-9 8v-8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill="#E8785A"/></svg>',
   bubbleB: '<svg viewBox="0 0 46 46" aria-hidden="true"><path d="M8 0h30a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8h-3v8l-9-8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill="#2F8F83"/></svg>',
   lock: '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4A2A3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  pair: '<svg class="pair" viewBox="-2 -4 92 58" aria-hidden="true"><g class="nod-a">' + BUBBLE_A + FACE + '</g><g transform="translate(42 10)"><g class="nod-b">' + BUBBLE_B + FACE + "</g></g></svg>",
+  stepA: '<svg viewBox="-2 -2 50 46" aria-hidden="true">' + BUBBLE_A + FACE + "</svg>",
+  stepB: '<svg viewBox="-2 -2 50 46" aria-hidden="true">' + BUBBLE_B + FACE + "</svg>",
+  stepBoth: '<svg viewBox="-2 -4 92 58" aria-hidden="true">' + BUBBLE_A + FACE_HAPPY + '<g transform="translate(42 10)">' + BUBBLE_B + FACE_HAPPY + "</g></svg>",
 };
 function icon(name) {
   const t = document.createElement("template");
@@ -126,14 +137,16 @@ function checkMark() {
   span.innerHTML = '<svg viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.3l2.4 2.4 4.6-5"/></svg>';
   return span;
 }
-// now: 지금 차례(1~3, 4면 모두 완료). 누가 보든 같은 글자가 나옵니다.
-function stepsBar(now) {
-  const labels = ["A 작성", "B 작성", "결과"];
-  return el("div", { class: "steps" }, labels.map((label, i) => {
+// now: 지금 차례(1~3). 누가 보든 같은 글자가 나옵니다. 지금 차례의 캐릭터만 둥실거립니다.
+// failed: 답을 만들지 못했으면 마지막 단계를 아직 안 한 것으로 보여 줍니다 (S-07).
+const STEPS = [["stepA", "먼저 쓰기"], ["stepB", "이어 쓰기"], ["stepBoth", "함께 보기"]];
+function stepsBar(now, failed = false) {
+  return el("div", { class: "steps" }, STEPS.map(([name, label], i) => {
     const n = i + 1;
-    const state = n < now ? "done" : n === now ? "now" : "todo";
+    const state = n < now ? "done" : n === now && !failed ? "now" : "todo";
     const note = state === "done" ? " (완료)" : state === "now" ? " (지금)" : "";
-    return el("div", { class: state, "aria-label": n + "단계 " + label + note }, el("i", {}, String(n)), el("b", {}, label, state === "done" ? checkMark() : null));
+    return el("div", { class: state, role: "img", "aria-label": n + "단계 " + label + note },
+      el("span", { class: "buddy" }, icon(name), state === "done" ? checkMark() : null), el("b", {}, label));
   }));
 }
 // 소개를 먼저 읽고 단계를 보게 단계 표시를 사용 방법 버튼 아래에 둡니다.
@@ -224,9 +237,6 @@ function openGuide() {
 
 /* ---------- 의견 보내기 (S-12) ---------- */
 const OPINION_MAX = 500;
-// 눈, 웃는 입, 볼. 두 말풍선이 같은 얼굴을 씁니다.
-const FACE = '<ellipse class="eye" cx="17" cy="13" rx="2.1" ry="2.7" fill="#3a2a2e"/><ellipse class="eye" cx="29" cy="13" rx="2.1" ry="2.7" fill="#3a2a2e"/><path d="M19.5 18q3.5 3.6 7 0" fill="none" stroke="#3a2a2e" stroke-width="1.9" stroke-linecap="round"/><ellipse cx="12" cy="18" rx="2.6" ry="1.6" fill="#fff" opacity=".38"/><ellipse cx="34" cy="18" rx="2.6" ry="1.6" fill="#fff" opacity=".38"/>';
-ICON.pair = '<svg class="pair" viewBox="-2 -4 92 58" aria-hidden="true"><g class="nod-a"><path d="M8 0h30a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H20l-9 8v-8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill="#E8785A"/>' + FACE + '</g><g transform="translate(42 10)"><g class="nod-b"><path d="M8 0h30a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8h-3v8l-9-8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill="#2F8F83" stroke="#fbf3ec" stroke-width="2.5" paint-order="stroke"/>' + FACE + "</g></g></svg>";
 
 let opinionDialog = null;
 function openOpinion() {
@@ -360,7 +370,7 @@ function renderError(s) {
     await api("POST", "/api/sessions/" + s.id + "/retry").catch(() => {});
     load();
   } }, "다시 시도하기");
-  show(el("h1", {}, "해석을 만들지 못했어요"), el("p", { class: "lead" }, s.error || "잠시 뒤 다시 시도해주세요. 두 사람의 글은 그대로 있어요."), stepsBar(3), btn);
+  show(el("h1", {}, "해석을 만들지 못했어요"), el("p", { class: "lead" }, s.error || "잠시 뒤 다시 시도해주세요. 두 사람의 글은 그대로 있어요."), stepsBar(3, true), btn);
 }
 
 function feedbackBlock(s, who) {

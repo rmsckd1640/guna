@@ -23,9 +23,9 @@ import org.springframework.context.annotation.Import;
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 class ScreenTest {
 
-  private static final String INDEX_TITLE = "<title>그랬구나 - 갈등 해결 AI 서비스</title>";
-  private static final String SESSION_OG_TITLE =
-      "<meta property=\"og:title\" content=\"서로의 마음을 들어보는 자리예요\">";
+  private static final String INDEX_TITLE = "<title>그랬구나 - 갈등을 함께 고민해주는 AI</title>";
+  private static final String SESSION_OG_DESCRIPTION =
+      "<meta property=\"og:description\" content=\"상대방이 당신의 이야기를 기다리고 있어요.";
   private static final String PRIVACY_TITLE = "<title>개인정보 처리방침 · 그랬구나</title>";
 
   private static final String FONT_DIR = "/fonts/pretendard-1.3.9/";
@@ -55,7 +55,7 @@ class ScreenTest {
     assertThat(res.statusCode()).isEqualTo(200);
     assertThat(res.headers().firstValue("Content-Type"))
         .hasValueSatisfying(v -> assertThat(v).startsWith("text/html"));
-    assertThat(res.body()).contains(SESSION_OG_TITLE).doesNotContain(INDEX_TITLE, "abc123");
+    assertThat(res.body()).contains(SESSION_OG_DESCRIPTION).doesNotContain(INDEX_TITLE, "abc123");
     assertCommonHeaders(res);
   }
 

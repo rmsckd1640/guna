@@ -138,9 +138,9 @@ function stepsBar(now) {
 }
 // 소개를 먼저 읽고 단계를 보게 단계 표시를 사용 방법 버튼 아래에 둡니다.
 const introHead = (now) => [
-  el("h1", {}, el("span", { class: "a" }, "어디서 "), el("span", { class: "b" }, "엇갈렸는지")),
+  el("h1", {}, el("span", { class: "a" }, "서로 더 "), el("span", { class: "b" }, "지치기 전에")),
   // AI가 답한다는 것을 쓰기 전에 알리는 문장입니다 (P-4).
-  el("p", { class: "lead intro" }, "갈등을 겪고 있는 두 사람이 서로에게 ", el("b", {}, "“아, 그랬구나”"), " 할 수 있게 ", el("span", {}, "도와주는 AI")),
+  el("p", { class: "lead intro" }, "대화할수록 제자리라면 각자 따로 적어보세요. ", el("br"), el("b", {}, "AI가 서로의 입장을 헤아리고 타협점을 제안해줘요.")),
   el("ul", { class: "promise" },
     el("li", {}, "로그인이 필요 없어요"),
     el("li", {}, "한 사람씩 자기 이야기를 적어요"),
@@ -153,7 +153,7 @@ const introHead = (now) => [
     el("b", {}, "이렇게 써주면 좋아요"),
     el("ol", {},
       el("li", {}, "무슨 일이 있었는지"),
-      el("li", {}, "그때 어떤 마음이었는지"),
+      el("li", {}, "내 마음이나 생각은 어땠는지"),
       el("li", {}, "상대방에게 무엇을 바랐는지"))),
 ];
 
@@ -409,7 +409,7 @@ function renderResult(s) {
         el("div", { class: "opt-title mb-8" }, "이렇게 적어보세요"),
         el("ul", { class: "bullets m-0" },
           el("li", {}, "무슨 일이 있었는지"),
-          el("li", {}, "그때 어떤 마음이었는지"),
+          el("li", {}, "내 마음이나 생각은 어땠는지"),
           el("li", {}, "상대방에게 무엇을 바랐는지"))),
       el("button", { class: "primary", type: "button", onclick: () => (location.href = "/") }, "다시 쓰기"));
     return;

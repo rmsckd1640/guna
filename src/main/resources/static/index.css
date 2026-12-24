@@ -102,8 +102,7 @@ h2 { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight:
 h2::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--a); box-shadow: 9px 0 0 var(--b); margin-right: 9px; }
 p { margin: 0 0 12px; }
 .lead { color: var(--sub); margin-bottom: 24px; }
-.lead.intro b { color: var(--plum); white-space: nowrap; }
-.lead.intro span { display: inline-block; }
+.lead.intro b { color: var(--plum); }
 
 .bullets { margin: 0 0 24px; padding: 0; list-style: none; color: var(--sub); }
 .bullets li { position: relative; padding-left: 16px; }

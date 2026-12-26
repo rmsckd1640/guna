@@ -14,7 +14,7 @@ function josa(word, withBatchim, without) {
 }
 
 // 두 말풍선 캐릭터. 주황은 아웅이, 초록은 다웅이입니다. 이용자에게 말을 거는 의견 보내기와 진행 단계에서는 웃습니다.
-// 눈웃음은 진행 단계의 "함께 보기"에만, 삐진 얼굴은 서운했던 일을 적은 사용 방법의 예시에만 씁니다.
+// 눈웃음은 진행 단계의 "함께 보기"에만, 삐진 얼굴은 부딪힌 일을 적은 사용 방법의 예시에만 씁니다.
 const BUBBLE_A = '<path d="M8 0h30a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H20l-9 8v-8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill="#E8785A"/>';
 const BUBBLE_B = '<path d="M8 0h30a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8h-3v8l-9-8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill="#2F8F83" stroke="#fbf3ec" stroke-width="2.5" paint-order="stroke"/>';
 const CHEEKS = '<ellipse cx="12" cy="18" rx="2.6" ry="1.6" fill="#fff" opacity=".38"/><ellipse cx="34" cy="18" rx="2.6" ry="1.6" fill="#fff" opacity=".38"/>';

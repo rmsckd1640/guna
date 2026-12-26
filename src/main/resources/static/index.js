@@ -13,12 +13,15 @@ function josa(word, withBatchim, without) {
   return word + (has ? withBatchim : without);
 }
 
-// 두 말풍선 캐릭터. 주황은 아웅이, 초록은 다웅이입니다. 의견 보내기, 진행 단계, 사용 방법이 같은 얼굴을 쓰고, 눈웃음은 진행 단계의 "함께 보기"에만 씁니다.
+// 두 말풍선 캐릭터. 주황은 아웅이, 초록은 다웅이입니다. 이용자에게 말을 거는 의견 보내기와 진행 단계에서는 웃습니다.
+// 눈웃음은 진행 단계의 "함께 보기"에만, 삐진 얼굴은 부딪힌 일을 적은 사용 방법의 예시에만 씁니다.
 const BUBBLE_A = '<path d="M8 0h30a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H20l-9 8v-8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill="#E8785A"/>';
 const BUBBLE_B = '<path d="M8 0h30a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8h-3v8l-9-8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill="#2F8F83" stroke="#fbf3ec" stroke-width="2.5" paint-order="stroke"/>';
-const SMILE = '<path d="M19.5 18q3.5 3.6 7 0" fill="none" stroke="#3a2a2e" stroke-width="1.9" stroke-linecap="round"/><ellipse cx="12" cy="18" rx="2.6" ry="1.6" fill="#fff" opacity=".38"/><ellipse cx="34" cy="18" rx="2.6" ry="1.6" fill="#fff" opacity=".38"/>';
+const CHEEKS = '<ellipse cx="12" cy="18" rx="2.6" ry="1.6" fill="#fff" opacity=".38"/><ellipse cx="34" cy="18" rx="2.6" ry="1.6" fill="#fff" opacity=".38"/>';
+const SMILE = '<path d="M19.5 18q3.5 3.6 7 0" fill="none" stroke="#3a2a2e" stroke-width="1.9" stroke-linecap="round"/>' + CHEEKS;
 const FACE = '<ellipse class="eye" cx="17" cy="13" rx="2.1" ry="2.7" fill="#3a2a2e"/><ellipse class="eye" cx="29" cy="13" rx="2.1" ry="2.7" fill="#3a2a2e"/>' + SMILE;
 const FACE_HAPPY = '<path d="M13.8 14.2q3.2-4.4 6.4 0M25.8 14.2q3.2-4.4 6.4 0" fill="none" stroke="#3a2a2e" stroke-width="2" stroke-linecap="round"/>' + SMILE;
+const FACE_SULKY = '<ellipse cx="17" cy="13.4" rx="2.1" ry="2.5" fill="#3a2a2e"/><ellipse cx="29" cy="13.4" rx="2.1" ry="2.5" fill="#3a2a2e"/><path d="M13.6 10.2h6.8M25.6 10.2h6.8" fill="none" stroke="#3a2a2e" stroke-width="2" stroke-linecap="round"/><path d="M20.5 20q2.5 -2.2 5 0" fill="none" stroke="#3a2a2e" stroke-width="1.9" stroke-linecap="round"/>' + CHEEKS;
 
 // 고정된 아이콘 마크업. 사용자 입력은 여기에 들어가지 않습니다.
 const ICON = {
@@ -30,6 +33,8 @@ const ICON = {
   stepA: '<svg viewBox="-2 -2 50 46" aria-hidden="true">' + BUBBLE_A + FACE + "</svg>",
   stepB: '<svg viewBox="-2 -2 50 46" aria-hidden="true">' + BUBBLE_B + FACE + "</svg>",
   stepBoth: '<svg viewBox="-2 -4 92 58" aria-hidden="true">' + BUBBLE_A + FACE_HAPPY + '<g transform="translate(42 10)">' + BUBBLE_B + FACE_HAPPY + "</g></svg>",
+  sulkyA: '<svg viewBox="-2 -2 50 46" aria-hidden="true">' + BUBBLE_A + FACE_SULKY + "</svg>",
+  sulkyB: '<svg viewBox="-2 -2 50 46" aria-hidden="true">' + BUBBLE_B + FACE_SULKY + "</svg>",
 };
 function icon(name) {
   const t = document.createElement("template");
@@ -175,7 +180,7 @@ const introHead = (now) => [
 /* ---------- 사용 방법 (작은 그림으로 흐름 보여주기) ---------- */
 // 그림 속 글은 예시입니다. 실제 사용자 글이 아닙니다.
 const gmWrite = (key, name, text) => el("div", { class: "gm-card " + key },
-  el("div", { class: "gm-head" }, icon(key === "a" ? "stepA" : "stepB"), name + " 이야기"),
+  el("div", { class: "gm-head" }, icon(key === "a" ? "sulkyA" : "sulkyB"), name + " 이야기"),
   el("div", { class: "gm-text" }, text));
 const gmHeart = (key, name, text) => el("div", { class: "gm-heart " + key },
   el("div", { class: "gm-who" }, el("i", {}, name)), text);

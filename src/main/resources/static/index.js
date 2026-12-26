@@ -13,7 +13,7 @@ function josa(word, withBatchim, without) {
   return word + (has ? withBatchim : without);
 }
 
-// 두 말풍선 캐릭터. 의견 보내기와 진행 단계가 같은 얼굴을 쓰고, 눈웃음은 진행 단계의 "함께 보기"에만 씁니다.
+// 두 말풍선 캐릭터. 주황은 아웅이, 초록은 다웅이입니다. 의견 보내기, 진행 단계, 사용 방법이 같은 얼굴을 쓰고, 눈웃음은 진행 단계의 "함께 보기"에만 씁니다.
 const BUBBLE_A = '<path d="M8 0h30a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8H20l-9 8v-8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill="#E8785A"/>';
 const BUBBLE_B = '<path d="M8 0h30a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8h-3v8l-9-8H8a8 8 0 0 1-8-8V8a8 8 0 0 1 8-8z" fill="#2F8F83" stroke="#fbf3ec" stroke-width="2.5" paint-order="stroke"/>';
 const SMILE = '<path d="M19.5 18q3.5 3.6 7 0" fill="none" stroke="#3a2a2e" stroke-width="1.9" stroke-linecap="round"/><ellipse cx="12" cy="18" rx="2.6" ry="1.6" fill="#fff" opacity=".38"/><ellipse cx="34" cy="18" rx="2.6" ry="1.6" fill="#fff" opacity=".38"/>';
@@ -156,7 +156,7 @@ const introHead = (now) => [
   // AI가 답한다는 것을 쓰기 전에 알리는 문장입니다 (P-4).
   el("p", { class: "lead intro" }, "대화할수록 제자리라면 각자 따로 적어보세요. ", el("br"), el("b", {}, "AI가 서로의 입장을 헤아리고 타협점을 제안해줘요.")),
   el("ul", { class: "promise" },
-    el("li", {}, "로그인이 필요 없어요"),
+    el("li", {}, "로그인 없이 익명으로 써요"),
     el("li", {}, "한 사람씩 자기 이야기를 적어요"),
     el("li", {}, "AI가 두 사람의 마음을 각각 헤아려줘요"),
     el("li", {}, "누가 옳은지 따지지 않아요"),
@@ -175,29 +175,29 @@ const introHead = (now) => [
 /* ---------- 사용 방법 (작은 그림으로 흐름 보여주기) ---------- */
 // 그림 속 글은 예시입니다. 실제 사용자 글이 아닙니다.
 const gmWrite = (key, name, text) => el("div", { class: "gm-card " + key },
-  el("div", { class: "gm-head" }, icon(key === "a" ? "bubbleA" : "bubbleB"), name + " 이야기"),
+  el("div", { class: "gm-head" }, icon(key === "a" ? "stepA" : "stepB"), name + " 이야기"),
   el("div", { class: "gm-text" }, text));
 const gmHeart = (key, name, text) => el("div", { class: "gm-heart " + key },
   el("div", { class: "gm-who" }, el("i", {}, name)), text);
 const GUIDE_STEPS = [
   { title: "한 사람이 먼저 이야기를 적어요", desc: "별칭은 비워도 돼요.", strong: "쓴 글은 상대방에게 보이지 않아요.",
-    art: () => gmWrite("a", "민지", "준호랑 연락 문제로 자꾸 부딪혀요. 답장이 몇 시간씩 없으면 저한테 관심이 없는 것 같아 서운해요.") },
+    art: () => gmWrite("a", "아웅이", "다웅이랑 연락 문제로 자꾸 부딪혀요. 답장이 몇 시간씩 없으면 저한테 관심이 없는 것 같아 서운해요.") },
   { title: "상대방에게 링크를 보내요", desc: "같은 기기에서 이어서 쓸 수도 있어요.",
     art: () => [
       el("div", { class: "gm-card" },
         el("div", { class: "gm-title" }, "상대방에게 링크 전달하기"),
-        el("div", { class: "gm-link" }, el("span", {}, "상대방에게 보낼 링크"), el("span", {}, "링크 복사"))),
+        el("div", { class: "gm-link" }, el("span", {}, location.origin + "/s/k3Fx9Qa"), el("span", {}, "링크 복사"))),
       el("div", { class: "gm-wide" }, "여기서 작성하기"),
     ] },
   { title: "상대방도 자기 이야기를 적어요", desc: "다 쓰면 결과를 만들기 시작해요.",
-    art: () => gmWrite("b", "준호", "민지랑 연락 문제로 자꾸 부딪혀요. 일할 때는 휴대폰을 잘 못 보는데, 답이 늦다고 서운해해서 부담스러워요.") },
+    art: () => gmWrite("b", "다웅이", "아웅이랑 연락 문제로 자꾸 부딪혀요. 일할 때는 휴대폰을 잘 못 보는데, 답이 늦다고 서운해해서 부담스러워요.") },
   { title: "AI가 두 사람의 마음을 헤아려줘요", desc: "두 사람에게 제안도 해줘요. 누가 옳은지 따지지 않아요.",
     art: () => [
       el("div", { class: "gm-label" }, "각자의 마음"),
-      gmHeart("a", "민지", "민지는 답장 횟수보다, 준호가 나를 생각하고 있다는 걸 느끼고 싶었을 것 같아요."),
-      gmHeart("b", "준호", "준호는 마음이 식은 게 아니라, 일하느라 답할 틈이 없어 난감했을 것 같아요."),
+      gmHeart("a", "아웅이", "아웅이는 답장 횟수보다, 다웅이가 나를 생각하고 있다는 걸 느끼고 싶었을 것 같아요."),
+      gmHeart("b", "다웅이", "다웅이는 마음이 식은 게 아니라, 일하느라 답할 틈이 없어 난감했을 것 같아요."),
       el("div", { class: "gm-label" }, "이렇게 해보면 어때요?"),
-      el("div", { class: "gm-card" }, "준호는 바쁠 때 “이따 연락할게” 한마디만 남기고, 민지는 일이 끝날 때까지 기다려주면 어떨까요?"),
+      el("div", { class: "gm-card" }, "다웅이는 바쁠 때 “이따 연락할게” 한마디만 남기고, 아웅이는 일이 끝날 때까지 기다려주면 어떨까요?"),
     ] },
 ];
 // 개인정보 처리방침 팝업: /privacy 페이지를 그대로 창 안에 보여줍니다.
@@ -339,13 +339,19 @@ function renderWaiting(s) {
     el("p", { class: "foot" }, el("span", { class: "dots" }, el("i"), el("i"), el("i")), el("br"), "상대방의 글을 기다리는 중이에요"));
 }
 
+// 먼저 쓴 사람이 다른 브라우저에서 링크를 열면 역할 기록이 없어 이 화면이 나옵니다 (R-32).
+// 글이 사라진 줄 알고 또 쓰지 않게 맨 위에서 알려 줍니다.
+const firstWrittenNote = () => el("div", { class: "written" },
+  el("b", {}, "한 사람이 먼저 적었어요"),
+  "이미 썼다면 기다려주세요. 둘 다 쓰면 이 링크에서 결과를 볼 수 있어요.");
+
 function renderPartnerForm(s) {
   stopPolling();
   show(writeForm({
     side: "b",
     intro: forceWriteAsB
       ? [el("h1", {}, "이어서 이야기를 적어주세요"), stepsBar(2)]
-      : introHead(2),
+      : [firstWrittenNote(), introHead(2)],
     submitLabel: "결과 보기",
     onSubmit: async (body) => {
       await api("POST", "/api/sessions/" + s.id + "/b", body);

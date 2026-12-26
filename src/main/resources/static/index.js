@@ -186,7 +186,7 @@ const GUIDE_STEPS = [
     art: () => [
       el("div", { class: "gm-card" },
         el("div", { class: "gm-title" }, "상대방에게 링크 전달하기"),
-        el("div", { class: "gm-link" }, el("span", {}, location.origin + "/s/k3Fx9Qa"), el("span", {}, "링크 복사"))),
+        el("div", { class: "gm-link" }, el("span", {}, "https://guna.kr/..."), el("span", {}, "링크 복사"))),
       el("div", { class: "gm-wide" }, "여기서 작성하기"),
     ] },
   { title: "상대방도 자기 이야기를 적어요", desc: "다 쓰면 결과를 만들기 시작해요.",

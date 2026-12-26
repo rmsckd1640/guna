@@ -343,7 +343,7 @@ function renderWaiting(s) {
 // 글이 사라진 줄 알고 또 쓰지 않게 맨 위에서 알려 줍니다.
 const firstWrittenNote = () => el("div", { class: "written" },
   el("b", {}, "한 사람이 먼저 적었어요"),
-  "이제 다른 한 사람이 적을 차례예요. 이미 썼다면 조금만 기다려주세요.");
+  "이제 다른 한 사람이 적을 차례예요. 이미 썼다면 나중에 이 링크를 다시 열어주세요.");
 
 function renderPartnerForm(s) {
   stopPolling();
